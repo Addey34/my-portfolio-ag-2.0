@@ -371,8 +371,19 @@ function boot(): void {
   const fps = new URLSearchParams(window.location.search).has('fps')
     ? createFpsProbe()
     : null;
+  let livingScroll = -1;
   gsap.ticker.add(() => {
     const now = performance.now();
+    // La scène mobile et la lecture occupent deux bandes disjointes du viewport.
+    // Le découpage suit le scroll natif sur l'horloge existante, sans listener ajouté.
+    if (
+      innerWidth <= 860 &&
+      document.body.dataset.living &&
+      window.scrollY !== livingScroll
+    ) {
+      livingScroll = window.scrollY;
+      storyRoot?.style.setProperty('--living-scroll', `${livingScroll}px`);
+    }
     visual.render(now);
     sceneLab?.update(now);
     choreographer.update(now);

@@ -67,6 +67,9 @@ export class SmoothScroll {
     options: SmoothScrollOptions = {}
   ): void {
     if (this.lenis) {
+      // Un dépliant peut changer la hauteur avant le ResizeObserver de Lenis.
+      // Rafraîchir sa limite avant un saut évite de tronquer la destination.
+      this.lenis.resize();
       this.lenis.scrollTo(target, { offset, ...options });
       return;
     }
