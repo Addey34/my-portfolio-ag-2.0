@@ -1,5 +1,6 @@
 import { getLocale, onLocaleChange } from '@/i18n';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { executionProjection, publishSculpture } from './sculptureProjection';
 import {
   AigenExecutionModel,
   EXECUTION_CAPACITY,
@@ -213,6 +214,7 @@ export function mountAigenExecutionLab(mount: HTMLElement): { reset(): void } {
     root.dataset.active = snapshot.active ?? '';
     root.dataset.pending = String(snapshot.pending);
     root.dataset.count = String(snapshot.tasks.length);
+    publishSculpture(mount, executionProjection(snapshot));
     intro.textContent = words.intro;
     stages[0].title.textContent = words.web;
     stages[0].value.textContent = words.webNote;

@@ -3,11 +3,98 @@ import {
   activeSculpture,
   knowledgeProjection,
   syncProjection,
+  executionProjection,
+  resilienceProjection,
 } from './sculptureProjection';
+import { AigenExecutionModel } from './aigenExecutionModel';
+import { SiteguardianResilienceModel } from './siteguardianResilienceModel';
 import { LudoraSyncModel } from './ludoraSyncModel';
 import { MagnotesKnowledgeModel } from './magnotesKnowledgeModel';
 
 describe('projections de sculptures', () => {
+  it('conserve les états et identifiants de la chaîne, même après annulation et relance', () => {
+    vi.useFakeTimers();
+    try {
+      const model = new AigenExecutionModel({
+        after(delay, task) {
+          const id = setTimeout(task, delay);
+          return () => clearTimeout(id);
+        },
+      });
+      model.submit(true);
+      model.submit();
+      const queued = executionProjection(model.snapshot());
+      expect(queued).toMatchObject({
+        kind: 'aigen',
+        tasks: [
+          { id: 'J01', state: 'queued' },
+          { id: 'J02', state: 'queued' },
+        ],
+      });
+      vi.advanceTimersByTime(300);
+      expect(executionProjection(model.snapshot())).toMatchObject({
+        active: 'J01',
+        tasks: [{ state: 'running' }, { state: 'queued' }],
+      });
+      model.cancel('J02');
+      vi.runAllTimers();
+      expect(executionProjection(model.snapshot())).toMatchObject({
+        tasks: [{ state: 'failed' }, { state: 'cancelled' }],
+      });
+      model.retry('J01');
+      vi.runAllTimers();
+      expect(executionProjection(model.snapshot())).toMatchObject({
+        tasks: [
+          { id: 'J01', attempt: 2, state: 'succeeded' },
+          { state: 'cancelled' },
+        ],
+      });
+      expect(queued).toMatchObject({
+        tasks: [{ state: 'queued' }, { state: 'queued' }],
+      });
+      model.reset();
+      expect(executionProjection(model.snapshot())).toMatchObject({
+        tasks: [],
+        active: null,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('transmet hystérésis, rechute et rétablissement sans réinterpréter les seuils', () => {
+    const model = new SiteguardianResilienceModel();
+    model.probe('failure');
+    expect(resilienceProjection(model.snapshot())).toMatchObject({
+      diagnostic: { state: 'suspected', failures: 1, active: null },
+    });
+    model.probe('failure');
+    model.probe('failure');
+    model.probe('success');
+    const recovering = resilienceProjection(model.snapshot());
+    expect(recovering).toMatchObject({
+      diagnostic: {
+        state: 'recovering',
+        active: 'I01',
+        opened: 1,
+        thresholds: { failure: 3, recovery: 3 },
+      },
+    });
+    model.probe('failure');
+    const relapse = resilienceProjection(model.snapshot());
+    if (relapse.scene !== 'studies' || relapse.kind !== 'siteguardian')
+      throw new Error('Projection inattendue');
+    expect(
+      relapse.diagnostic.history[relapse.diagnostic.history.length - 1]?.event
+    ).toBe('relapse');
+    expect(relapse.diagnostic.active).toBe('I01');
+    model.probe('success');
+    model.probe('success');
+    model.probe('success');
+    expect(resilienceProjection(model.snapshot())).toMatchObject({
+      diagnostic: { state: 'operational', resolved: 1, active: null },
+    });
+    expect(recovering).toMatchObject({ diagnostic: { state: 'recovering' } });
+  });
   it('suit la transmission, la validation et la convergence réelles', () => {
     vi.useFakeTimers();
     const model = new LudoraSyncModel({

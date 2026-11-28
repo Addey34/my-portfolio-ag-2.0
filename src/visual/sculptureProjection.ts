@@ -1,7 +1,20 @@
 import type { LudoraSyncModel } from './ludoraSyncModel';
 import type { MagnotesKnowledgeModel, NoteId } from './magnotesKnowledgeModel';
+import type { AigenExecutionModel } from './aigenExecutionModel';
+import type { SiteguardianResilienceModel } from './siteguardianResilienceModel';
 
 export type SculptureProjection =
+  | {
+      readonly scene: 'studies';
+      readonly kind: 'aigen';
+      readonly tasks: ReturnType<AigenExecutionModel['snapshot']>['tasks'];
+      readonly active: string | null;
+    }
+  | {
+      readonly scene: 'studies';
+      readonly kind: 'siteguardian';
+      readonly diagnostic: ReturnType<SiteguardianResilienceModel['snapshot']>;
+    }
   | { readonly scene: 'galaxy'; readonly radii: readonly number[] }
   | {
       readonly scene: 'ludora';
@@ -22,6 +35,24 @@ export type SculptureProjection =
       }>;
     };
 export type KnowledgeView = 'graph' | 'kanban' | 'timeline';
+
+/** Les instantanés sont des copies du modèle autoritaire, sans règle recopiée. */
+export function executionProjection(
+  state: ReturnType<AigenExecutionModel['snapshot']>
+): SculptureProjection {
+  return {
+    scene: 'studies',
+    kind: 'aigen',
+    tasks: state.tasks,
+    active: state.active,
+  };
+}
+
+export function resilienceProjection(
+  state: ReturnType<SiteguardianResilienceModel['snapshot']>
+): SculptureProjection {
+  return { scene: 'studies', kind: 'siteguardian', diagnostic: state };
+}
 
 export function activeSculpture(
   scene: string,

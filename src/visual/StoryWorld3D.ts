@@ -80,10 +80,10 @@ const SCENE_FRAMING: Record<VisualScene, number> = {
   stack: 1.04,
   solutions: 1.04,
   selection: 1,
-  galaxy: 1.12,
-  ludora: 1.12,
-  magnotes: 1.12,
-  studies: 1.04,
+  galaxy: 1.38,
+  ludora: 1.27,
+  magnotes: 1.54,
+  studies: 1.24,
   contact: 1.06,
 };
 const SCENE_FRAMING_COMPACT: Record<VisualScene, number> = {
@@ -308,6 +308,7 @@ export class StoryWorld3D {
   /** Scènes dont la forme vient d'un GLB fini : les anciennes animations par pièce les ignorent. */
   private readonly craftedScenes = new Set<VisualScene>();
   private readonly craftedNodes = new Map<string, Object3D>();
+  private readonly executionTickets: Mesh[] = [];
   /** Poses de repos des pièces déplacées par la métamorphose, rétablies à chaque image. */
   private readonly morphRest = new Map<
     Object3D,
@@ -612,6 +613,7 @@ export class StoryWorld3D {
 
   setPaused(paused: boolean): void {
     this.paused = paused;
+    this.canvas.toggleAttribute('data-paused', paused);
     this.canvas.style.visibility = paused ? 'hidden' : '';
     if (!paused) {
       this.lastFrame = 0;
@@ -936,9 +938,30 @@ export class StoryWorld3D {
               : 3.3 - 2.6 * Math.sin(Math.PI * Math.sqrt(clockAgProgress))
             : COMPACT_ANCHOR_Y;
     } else {
-      this.world.position.y = 0;
+      // La lampe reste fixe ; les œuvres prennent des hauteurs et profondeurs propres.
+      const heights: Partial<Record<VisualScene, number>> = {
+        galaxy: 0.45,
+        ludora: 0.12,
+        magnotes: 0.48,
+        studies: 0.15,
+      };
+      const fromHeight = heights[this.previousScene] ?? 0;
+      this.world.position.y =
+        fromHeight + ((heights[scene] ?? 0) - fromHeight) * mix;
     }
-    // Sur bureau, l'axe de l'horloge reste l'axe des objets suivants.
+    // Sur bureau, Ludora ouvre le contrechamp sans déplacer la lampe.
+    if (!this.compact && !this.heroTablet) {
+      const leftPresence =
+        scene === 'ludora'
+          ? mix
+          : this.previousScene === 'ludora'
+            ? 1 - mix
+            : 0;
+      const leftX =
+        ((-11.516 * this.canvas.clientWidth) / this.canvas.clientHeight) * 0.17;
+      this.world.position.x =
+        this.desktopFormCenterX * (1 - leftPresence) + leftX * leftPresence;
+    }
     this.world.position.y -=
       0.8 * (this.compact || this.heroTablet ? identityPresence : 1);
     if (this.compact) {
@@ -973,11 +996,18 @@ export class StoryWorld3D {
     if (this.compact && state?.sculpture?.scene === scene) {
       this.world.position.set(
         0,
-        11.516 * (0.5 - 176 / this.canvas.clientHeight),
+        11.516 *
+          (0.5 -
+            ((64 + Math.min(300, Math.max(220, innerHeight * 0.32))) / 2 + 18) /
+              this.canvas.clientHeight),
         0
       );
       this.world.scale.setScalar(
-        state.sculpture.scene === 'galaxy' ? 0.46 : 0.72
+        state.sculpture.scene === 'galaxy'
+          ? 0.54
+          : state.sculpture.scene === 'studies'
+            ? 1.08
+            : 0.88
       );
     }
     for (let index = 0; index < NODE_COUNT; index += 1) {
@@ -1237,9 +1267,15 @@ export class StoryWorld3D {
                 'DICE__tile_1_pivot',
                 'DICE__tile_4_pivot',
               ].map((name) => this.craftedNodes.get(name))
-            : ['NOTE__01_pivot', 'NOTE__02_pivot', 'NOTE__03_pivot'].map(
-                (name) => this.craftedNodes.get(name)
-              );
+            : projection.scene === 'studies'
+              ? projection.kind === 'aigen'
+                ? this.executionTickets
+                : ['EYE__eye_pivot', 'EYE__gimbal_spin'].map((name) =>
+                    this.craftedNodes.get(name)
+                  )
+              : ['NOTE__01_pivot', 'NOTE__02_pivot', 'NOTE__03_pivot'].map(
+                  (name) => this.craftedNodes.get(name)
+                );
       this.canvas.dataset.sculpturePose = JSON.stringify(
         parts.map((part) =>
           part
@@ -3056,6 +3092,9 @@ export class StoryWorld3D {
     if (!group || !book) return;
     group.scale.setScalar((this.compact ? 1.2 : 1.04) * (0.75 + 0.25 * appear));
     group.position.y = this.compact ? 0.3 : 0;
+    // Le registre vivant se décale de la lampe : les fiches hautes restent entières.
+    group.position.x =
+      this.compact && this.state?.sculpture?.scene === 'magnotes' ? 0.8 : 0;
     group.rotation.set(0.42, 0.28, 0);
     book.position.y =
       (this.craftedBase.get('BOOK__book_pivot')?.y ?? 0) +
@@ -3117,7 +3156,20 @@ export class StoryWorld3D {
       '/models/studies_artifacts.glb',
       'studies',
       this.collectCraftedNode,
-      () => undefined
+      (root) => {
+        // Quatre bons métalliques : seule géométrie ajoutée, matériau déjà qualifié.
+        const material = this.features.get('studies')?.materials[0];
+        if (!material) return;
+        const geometry = new BoxGeometry(0.7, 0.48, 0.055);
+        for (let index = 0; index < 4; index++) {
+          const ticket = new Mesh(geometry, material);
+          ticket.name = `AIGEN__ticket_${index + 1}`;
+          ticket.layers.set(2);
+          ticket.visible = false;
+          root.add(ticket);
+          this.executionTickets.push(ticket);
+        }
+      }
     );
   }
 
@@ -3127,8 +3179,20 @@ export class StoryWorld3D {
     const gimbal = this.craftedNodes.get('EYE__gimbal_spin');
     const lens = this.craftedNodes.get('LENS__lens_pivot');
     if (!group || !eye || !gimbal || !lens) return;
+    const projection = this.state?.sculpture;
+    const live =
+      projection?.scene === 'studies' && this.state?.scene === 'studies'
+        ? projection
+        : undefined;
+    eye.visible = !live || live.kind === 'siteguardian';
+    lens.visible = !live || live.kind === 'aigen';
+    eye.position.copy(this.craftedBase.get(eye.name)!);
+    lens.position.copy(this.craftedBase.get(lens.name)!);
+    if (live?.kind === 'aigen') lens.position.set(0, 0.15, 0);
+    if (live?.kind === 'siteguardian') eye.position.set(0, 0, 0);
     group.scale.setScalar(
-      (this.compact ? 0.66 : 0.85) * (0.75 + 0.25 * appear)
+      (live ? (this.compact ? 1.08 : 1.3) : this.compact ? 0.66 : 0.85) *
+        (0.75 + 0.25 * appear)
     );
     group.rotation.set(-0.05, 0.2, 0);
     // L'œil balaie lentement la scène ; l'anneau de veille tourne autour.
@@ -3137,12 +3201,63 @@ export class StoryWorld3D {
       Math.sin(time * 0.4) * 0.35 + (1 - appear) * 1.2,
       0
     );
-    gimbal.rotation.y = time * 0.5 + (1 - appear) * 3;
+    gimbal.rotation.set(0, time * 0.5 + (1 - appear) * 3, 0);
     lens.rotation.set(
       Math.sin(time * 0.5) * 0.1,
       -0.25 + Math.sin(time * 0.35) * 0.3 - (1 - appear) * 1.2,
       Math.sin(time * 0.3) * 0.08
     );
+    if (live?.kind === 'aigen') {
+      const task = live.tasks.find((item) => item.id === live.active);
+      // Le fût se déploie avec les paliers autoritaires, sans horloge de simulation.
+      lens.rotation.set(-0.16, 0.85 + (task?.progress ?? 0) * 0.006, -0.12);
+      lens.scale.setScalar(task ? 1 + task.progress * 0.002 : 1);
+    } else lens.scale.setScalar(1);
+    this.executionTickets.forEach((ticket, index) => {
+      const task = live?.kind === 'aigen' ? live.tasks[index] : undefined;
+      ticket.visible = Boolean(task);
+      if (!task) return;
+      const queued = task.state === 'queued';
+      const running = task.state === 'running';
+      const failed = task.state === 'failed';
+      const cancelled = task.state === 'cancelled';
+      ticket.position.set(
+        queued ? -1.1 : running ? 0.55 : 1.15,
+        queued
+          ? 0.25 - index * 0.42
+          : running
+            ? -0.25 + task.progress * 0.003
+            : 0.25 - index * 0.42,
+        running ? 0.65 : 0.1
+      );
+      ticket.rotation.set(
+        cancelled ? 1.3 : -0.12,
+        failed ? -0.8 : 0.18,
+        failed ? -0.5 : cancelled ? 0.7 : 0
+      );
+      ticket.scale.setScalar(running ? 1.15 : cancelled ? 0.65 : 1);
+    });
+    if (live?.kind === 'siteguardian') {
+      const data = live.diagnostic;
+      const latest = data.history[data.history.length - 1];
+      const failure = Math.min(1, data.failures / data.thresholds.failure);
+      const recovery = Math.min(1, data.successes / data.thresholds.recovery);
+      // L'œil se détourne à l'incident, puis revient ; la rechute garde le même identifiant.
+      eye.rotation.set(
+        data.state === 'recovering' ? -0.25 * (1 - recovery) : failure * 0.32,
+        data.state === 'incident'
+          ? -0.65
+          : data.state === 'suspected'
+            ? 0.3
+            : 0,
+        latest?.event === 'relapse' ? -0.28 : 0
+      );
+      gimbal.rotation.set(
+        0,
+        failure * 1.2 - recovery * 0.8,
+        data.state === 'operational' ? 0 : 0.45
+      );
+    }
   }
 
   private loadContactLetter(): void {

@@ -1,6 +1,7 @@
 import { getLocale, onLocaleChange } from '@/i18n';
 import '../styles/resilience.css';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { resilienceProjection, publishSculpture } from './sculptureProjection';
 import {
   HISTORY_LIMIT,
   SCENARIOS,
@@ -217,6 +218,7 @@ export function mountSiteguardianResilienceLab(mount: HTMLElement): {
     root.dataset.opened = String(data.opened);
     root.dataset.resolved = String(data.resolved);
     root.dataset.active = data.active ?? '';
+    publishSculpture(mount, resilienceProjection(data));
     intro.textContent = words.intro;
     state.textContent = words[data.state];
     incident.textContent = `${words.active} · ${data.active ?? words.none}`;

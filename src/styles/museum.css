@@ -183,7 +183,82 @@
 .living-caption {
   display: none;
 }
-body[data-living]:has(#world-3d:not([hidden])) .living-caption {
+body:is([data-living='aigen'], [data-living='siteguardian']):has(
+    #world-3d:not([hidden]):not([data-paused])
+  )
+  .exhibit-plaque {
+  visibility: hidden;
+}
+/* Les réserves sont des repères de capacité, pas quatre affiches vides. */
+.execution__ticket[data-state='empty'] {
+  min-height: 0;
+  padding-block: 0.45rem;
+  background: transparent;
+  border-top: 1px dashed var(--hair);
+}
+.execution__ticket[data-state='empty'] .execution__empty {
+  margin: 0;
+}
+.execution__tasks {
+  align-items: start;
+}
+.execution__log > li[aria-hidden='true'],
+.sync-lab__log > li:empty {
+  display: none;
+}
+@media (min-width: 981px) {
+  .exhibit-plaque[data-scene='galaxy'],
+  .exhibit-plaque[data-scene='ludora'] {
+    bottom: 5%;
+  }
+  #galaxy .chapter__name {
+    font-size: clamp(5rem, 8vw, 8rem);
+  }
+  #galaxy .chapter__panel-shell {
+    max-width: min(42vw, 38rem);
+  }
+  #ludora .chapter__panel-shell {
+    margin-left: 38vw;
+    max-width: min(39vw, 35rem);
+  }
+  #ludora .chapter__name {
+    font-size: clamp(4rem, 6.5vw, 6.5rem);
+  }
+  #ludora .chapter__head {
+    padding-top: clamp(9rem, 23svh, 14rem);
+  }
+  #magnotes .chapter__panel-shell {
+    max-width: min(40vw, 36rem);
+  }
+  #magnotes .chapter__name {
+    font-size: clamp(3.8rem, 6vw, 6rem);
+    letter-spacing: -0.065em;
+  }
+  #magnotes .chapter__head {
+    padding-block: 2rem;
+    border-block: 1px solid var(--editorial-rule);
+  }
+  .instrument-exhibit {
+    max-width: 35rem;
+  }
+  .study {
+    max-width: min(47vw, 43rem);
+  }
+  .study + .study {
+    margin-left: 3.5vw;
+    margin-top: 5rem;
+  }
+  .exhibit-plaque[data-scene='ludora'] {
+    left: 24%;
+  }
+  body[data-living='ludora']:has(#world-3d:not([hidden]):not([data-paused]))
+    .living-caption {
+    left: 24%;
+    right: auto;
+  }
+}
+body[data-living]:has(#world-3d:not([hidden]):not([data-paused]))
+  .living-caption {
   display: block;
   position: fixed;
   right: 4%;
@@ -195,16 +270,24 @@ body[data-living]:has(#world-3d:not([hidden])) .living-caption {
   color: var(--muted);
 }
 @media (max-width: 860px) {
-  body[data-living]:has(#world-3d:not([hidden])) .story-background {
+  body[data-living]:has(#world-3d:not([hidden]):not([data-paused]))
+    .story-background {
     z-index: 24;
-    clip-path: inset(64px 0 calc(100% - 260px) 0);
+    clip-path: inset(64px 0 calc(100% - clamp(220px, 32svh, 300px)) 0);
     background: #080c12;
+  }
+  body[data-living]:has(#world-3d:not([hidden]):not([data-paused]))
+    #scroll-root {
+    clip-path: inset(
+      calc(var(--living-scroll, 0px) + clamp(220px, 32svh, 300px)) 0 0
+    );
   }
   body[data-living] #world-3d {
     mask-image: none;
   }
-  body[data-living]:has(#world-3d:not([hidden])) .living-caption {
-    top: 244px;
+  body[data-living]:has(#world-3d:not([hidden]):not([data-paused]))
+    .living-caption {
+    top: calc(clamp(220px, 32svh, 300px) - 17px);
     bottom: auto;
     right: 4%;
     width: 92%;
@@ -213,13 +296,16 @@ body[data-living]:has(#world-3d:not([hidden])) .living-caption {
     font-size: 0.58rem;
   }
   @media (max-height: 740px) {
-    body[data-living]:has(#world-3d:not([hidden])) .exhibit-plaque {
+    body[data-living]:has(#world-3d:not([hidden]):not([data-paused]))
+      .exhibit-plaque {
       visibility: hidden;
     }
   }
   body[data-living] .instrument-exhibit button,
+  body[data-living] .instrument-exhibit summary,
+  body[data-living] .instrument-exhibit a,
   body[data-living] .instrument-exhibit select,
   body[data-living] .instrument-exhibit input {
-    scroll-margin-top: 265px;
+    scroll-margin-top: calc(clamp(220px, 32svh, 300px) + 12px);
   }
 }
