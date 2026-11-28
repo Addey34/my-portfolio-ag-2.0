@@ -27,7 +27,9 @@ const settle = (page) =>
       })
   );
 const navigate = async (page, id) => {
-  await page.locator(`[data-rail="${id}"]`).click();
+  await page
+    .locator(id === 'contact' ? '.hud__btn--link' : `[data-rail="${id}"]`)
+    .click();
   await settle(page);
 };
 const frameSample = (page) =>
@@ -84,7 +86,7 @@ for (const [profile, engine, options] of [
   );
   for (const phase of mode === 'perf'
     ? ['before', 'after', 'after', 'before']
-    : [mode]) {
+    : [mode === 'refresh' ? 'after' : mode]) {
     const folder = `${root}/${phase}`;
     await mkdir(folder, { recursive: true });
     const page = await browser.newPage({ ...options, locale: 'fr-FR' });
@@ -117,17 +119,19 @@ for (const [profile, engine, options] of [
       });
     for (const id of mode === 'perf'
       ? ['intro', 'stack', 'freelance', 'contact']
-      : [
-          'intro',
-          'stack',
-          'freelance',
-          'projects-intro',
-          'galaxy',
-          'ludora',
-          'magnotes',
-          'studies',
-          'contact',
-        ]) {
+      : mode === 'refresh'
+        ? ['intro']
+        : [
+            'intro',
+            'stack',
+            'freelance',
+            'projects-intro',
+            'galaxy',
+            'ludora',
+            'magnotes',
+            'studies',
+            'contact',
+          ]) {
       const sampling = mode === 'perf' ? frameSample(page) : null;
       await navigate(page, id);
       if (sampling) measurements.push({ id, ...(await sampling) });
@@ -139,7 +143,7 @@ for (const [profile, engine, options] of [
         });
       }
     }
-    if (mode !== 'perf' && phase === 'after') {
+    if (mode === 'after') {
       await page.close();
       // Chaque vidéo démarre sur la section utile et dure quelques secondes.
       for (const scene of ['stack', 'freelance']) {
