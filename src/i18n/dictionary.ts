@@ -16,6 +16,18 @@ export type Localized = Record<Locale, string>;
 type Dict = Record<string, string>;
 
 const fr: Dict = {
+  'folio.approach.build': '01 / Construire ↗',
+  'folio.approach.connect': '02 / Relier ↗',
+  'folio.approach.deliver': '03 / Livrer ↗',
+  'folio.stack.lens': 'Lire les compétences par produit',
+  'folio.stack.all': 'Tout le système',
+  'folio.stack.status': 'familles reliées à',
+  'folio.stack.complete': 'Quatre familles, une chaîne complète.',
+  'folio.contact.edition': 'AG / Correspondance ouverte',
+  'folio.contact.context': 'Point de départ',
+  'folio.contact.clear': 'Effacer ce choix',
+  'folio.contact.closing':
+    'Du premier usage au prochain produit. La suite commence par un échange.',
   'hero.edition': 'AG — Le musée des systèmes',
   'resilience.open': 'Éprouver le diagnostic de résilience',
   'resilience.loading': 'Ouverture de l’instrument…',
@@ -250,6 +262,18 @@ const fr: Dict = {
 };
 
 const en: Dict = {
+  'folio.approach.build': '01 / Build ↗',
+  'folio.approach.connect': '02 / Connect ↗',
+  'folio.approach.deliver': '03 / Deliver ↗',
+  'folio.stack.lens': 'Read the skills through a product',
+  'folio.stack.all': 'The whole system',
+  'folio.stack.status': 'families connected to',
+  'folio.stack.complete': 'Four families, one complete chain.',
+  'folio.contact.edition': 'AG / Open correspondence',
+  'folio.contact.context': 'Starting point',
+  'folio.contact.clear': 'Clear this choice',
+  'folio.contact.closing':
+    'From the first use to the next product. What comes next starts with a conversation.',
   'hero.edition': 'AG — The museum of systems',
   'resilience.open': 'Experiment with resilience diagnosis',
   'resilience.loading': 'Opening the instrument…',

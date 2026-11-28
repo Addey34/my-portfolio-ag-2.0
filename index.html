@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/src/styles/editorial.css" />
     <link rel="stylesheet" href="/src/styles/cinematic.css" />
     <link rel="stylesheet" href="/src/styles/museum.css" />
+    <link rel="stylesheet" href="/src/styles/folio.css" />
     <title>Adrian Guichard — Développeur full-stack TypeScript</title>
     <meta
       name="description"
@@ -236,6 +237,7 @@
           aria-label="Ce qui me distingue"
         >
           <li data-story-focus>
+            <a class="approach-route" href="#projects" data-i18n="folio.approach.build">01 / Construire ↗</a>
             <strong data-i18n="intro.fact.1.title"
               >Formé en construisant</strong
             >
@@ -245,6 +247,7 @@
             >
           </li>
           <li data-story-focus>
+            <a class="approach-route" href="#stack" data-i18n="folio.approach.connect">02 / Relier ↗</a>
             <strong data-i18n="intro.fact.2.title"
               >JS/TS de bout en bout</strong
             >
@@ -254,6 +257,7 @@
             >
           </li>
           <li data-story-focus>
+            <a class="approach-route" href="#freelance" data-i18n="folio.approach.deliver">03 / Livrer ↗</a>
             <strong data-i18n="intro.fact.3.title"
               >Livré, pas seulement montré</strong
             >
@@ -285,6 +289,11 @@
 
         <!-- Les quatre familles restent lisibles sans WebGL et au clavier. -->
         <div class="stack-viz">
+          <div class="stack-lens" hidden>
+            <p id="stack-lens-label" data-i18n="folio.stack.lens">Lire les compétences par produit</p>
+            <div class="stack-lens__controls" role="group" aria-labelledby="stack-lens-label"></div>
+            <p class="stack-lens__status" aria-live="polite"></p>
+          </div>
           <ul
             class="stack-graph stack-families"
             data-i18n-aria="stack.techs"
@@ -595,6 +604,8 @@
 
       <!-- CONTACT -->
       <section id="contact" class="section section--contact">
+        <div class="contact__letter">
+        <p class="contact__folio" data-i18n="folio.contact.edition">AG / Correspondance ouverte</p>
         <p class="contact__kicker" data-reveal data-i18n="contact.kicker">
           Construisons quelque chose d’utile
         </p>
@@ -605,6 +616,10 @@
           Parlez-moi de l’usage, du problème et du niveau d’avancement. Je vous
           dirai honnêtement par où je commencerais.
         </p>
+        <div class="contact__context" hidden>
+          <p><span data-i18n="folio.contact.context">Point de départ</span><strong data-contact-service></strong></p>
+          <button type="button" data-clear-service data-i18n="folio.contact.clear">Effacer ce choix</button>
+        </div>
         <p class="contact__primary" data-reveal>
           <a
             class="contact__cta contact__cta--email"
@@ -730,6 +745,8 @@
             </form>
           </div>
         </details>
+        <p class="contact__closing" data-i18n="folio.contact.closing">Du premier usage au prochain produit. La suite commence par un échange.</p>
+        </div>
         <div class="contact__links">
           <p class="contact__availability" data-i18n="contact.availability">
             Ouvert aux opportunités · Montpellier, France

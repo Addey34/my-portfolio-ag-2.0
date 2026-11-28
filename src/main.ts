@@ -4,7 +4,6 @@ import { SmoothScroll } from '@/core/SmoothScroll';
 import { ScrollChoreographer } from '@/core/ScrollChoreographer';
 import { initHero } from '@/core/heroAnim';
 import { initHeroLight } from '@/core/heroLight';
-import { initSequenceFocus } from '@/core/sequenceFocus';
 import { initReveals } from '@/core/reveals';
 import { initScrollScenes } from '@/core/scrollScenes';
 import { SectionTransitions } from '@/core/sectionTransitions';
@@ -21,6 +20,7 @@ import { initI18n, initLocaleNavigation, initLocaleToggle, t } from '@/i18n';
 import { CommandPalette } from '@/ui/CommandPalette';
 import { ControlPanel } from '@/ui/ControlPanel';
 import { SectionRail } from '@/ui/SectionRail';
+import { initFolio } from '@/ui/Folio';
 import { initExhibitPlaque } from '@/ui/ExhibitPlaque';
 import { CONTACT_EMAIL } from '@/content/contact';
 import { initGitHubProfile } from '@/integrations/githubProfile';
@@ -91,7 +91,7 @@ function initContactForm(): void {
       return;
     }
     const subject = encodeURIComponent(
-      `${t(intent ? `contact.subject.${intent}` : 'contact.subject')} — ${name}`
+      `${t(intent ? `contact.subject.${intent}` : 'contact.subject')}${form.dataset.serviceTitle ? ` / ${form.dataset.serviceTitle}` : ''} — ${name}`
     );
     const body = encodeURIComponent(
       `${t('contact.form.name')} : ${name}\nEmail : ${email}\n\n${message}`
@@ -232,6 +232,7 @@ function boot(): void {
   initDisclosureRefresh();
   initContactForm();
   initContactEmail();
+  initFolio();
   const langBtn = document.getElementById('lang-toggle');
   if (langBtn) initLocaleToggle(langBtn);
 
@@ -260,7 +261,6 @@ function boot(): void {
   // 3b. Animation inaugurale du héros (split-text + badges + CTAs).
   initHero(scroll);
   initHeroLight();
-  initSequenceFocus();
 
   // 4. Monde 3D continu, piloté par l'état visuel du récit.
   const canvas = document.getElementById(

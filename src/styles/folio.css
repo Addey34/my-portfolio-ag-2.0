@@ -1,0 +1,330 @@
+/* Folio AG : les convictions, leurs preuves, puis une lettre à écrire. */
+#intro .intro__title {
+  font-size: clamp(2.6rem, 4.6vw, 4.4rem);
+  line-height: 1.04;
+  text-wrap: pretty;
+}
+#intro .intro__facts {
+  counter-reset: none;
+}
+#intro .intro__facts li {
+  padding-block: 0 1.2rem;
+  gap: 0.7rem;
+}
+#intro .intro__facts li::before,
+#intro .intro__facts li::after {
+  content: none;
+}
+.approach-route {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  color: var(--brass);
+  font: 500 clamp(1.1rem, 1.5vw, 1.35rem) var(--font-display);
+  white-space: nowrap;
+  text-decoration: none;
+  border-bottom: 1px solid var(--brass-line);
+}
+.approach-route:hover,
+.approach-route:focus-visible {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+#intro .intro__facts strong {
+  font-size: 1rem;
+}
+/* Le produit choisi souligne un chemin existant ; toute l'architecture reste lisible. */
+.stack-lens {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--plate-solid);
+  border-bottom: 1px solid var(--editorial-rule);
+}
+.stack-lens > p:first-child {
+  margin: 0 0 0.8rem;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
+.stack-lens__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.stack-lens button {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--brass-line);
+  border-radius: 0;
+  background: var(--plate-solid);
+  color: var(--fg);
+  font: 500 0.8rem var(--font-display);
+  cursor: pointer;
+}
+.stack-lens button[aria-pressed='true'] {
+  background: var(--brass);
+  color: #101318;
+}
+.stack-lens__status {
+  min-height: 1.5em;
+  margin: 0.75rem 0 0;
+  color: var(--brass);
+  font-size: 0.8rem;
+}
+#stack .stack-families {
+  counter-reset: family;
+}
+#stack .stack-family {
+  position: relative;
+  counter-increment: family;
+  clip-path: none;
+  transition: opacity 180ms ease-out;
+}
+#stack .stack-family[data-lens-match='false'] {
+  opacity: 0.65;
+}
+#stack .stack-family[data-lens-match='false']:focus-within,
+#stack .stack-family[data-lens-match='false']:hover {
+  opacity: 1;
+}
+#stack .stack-family::after {
+  content: counter(family, decimal-leading-zero);
+  color: var(--node-color);
+  font: 400 2rem/1 var(--font-display);
+  position: absolute;
+  top: 0.8rem;
+  left: 1.4rem;
+}
+#stack .stack-family .stack-family__name {
+  padding-top: 2.6rem;
+}
+#stack .stack-node {
+  border: 0;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--node-color) 50%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding-inline: 0;
+}
+#stack .stack-family__chips {
+  gap: 0.3rem 0.85rem;
+}
+/* Le talon porte le même accent que la correspondance qu'il prépare. */
+.section--offers .offer-card.is-addressed {
+  border-color: var(--brass);
+}
+.section--offers .offer-card__cta {
+  position: relative;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--brass);
+  padding-inline: 0;
+}
+.offer-card__cta::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--brass);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease-out;
+}
+.offer-card__cta:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+/* Papier chaud : une conclusion HTML autonome, en regard de la lettre sculptée. */
+.contact__letter {
+  --fg: #1b252b;
+  --fg-muted: #414b50;
+  --brass: #73501c;
+  --brass-line: #b4a17b;
+  --editorial-rule: #c9bfa9;
+  --line: #a99e87;
+  --bg-soft: #e7deca;
+  --plate-solid: #f0e8d7;
+  --bg: #f0e8d7;
+  width: 100%;
+  padding: clamp(1.25rem, 3vw, 2.4rem);
+  color: var(--fg);
+  background: #f0e8d7;
+  border-top: 3px solid #c7a35b;
+  box-shadow: 0 16px 50px #0003;
+  text-align: left;
+  text-shadow: none;
+}
+#contact .contact__letter :is(h2, p, span, a, label) {
+  text-shadow: none;
+}
+.contact__folio {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 2rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--editorial-rule);
+  font: 500 0.72rem var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#contact .contact__letter .contact__kicker {
+  margin: 0 0 1rem;
+  color: var(--brass);
+  font-size: 0.75rem;
+}
+#contact .contact__letter .contact__title {
+  margin: 0;
+  color: var(--fg);
+  font-size: clamp(2.6rem, 5.2vw, 5rem);
+  line-height: 0.98;
+  text-align: left;
+}
+#contact .contact__letter .contact__lead {
+  margin: 1.3rem 0;
+  color: var(--fg-muted);
+  font-size: 1rem;
+  text-align: left;
+}
+#contact .contact__letter .contact__primary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 1.5rem 0;
+  gap: 0.8rem;
+}
+#contact .contact__letter .contact__cta {
+  background: #1b252b;
+  color: #f0e8d7;
+  border-radius: 0;
+  border: 1px solid #1b252b;
+}
+#contact .contact__letter .contact__reply {
+  color: var(--fg-muted);
+}
+#contact .contact__letter .contact__signals {
+  width: 100%;
+  margin: 0 0 1.5rem;
+  gap: 0.45rem 1rem;
+  justify-content: flex-start;
+}
+#contact .contact__letter .contact__signals li {
+  font-size: 0.75rem;
+}
+#contact .contact__letter .contact__disclosure {
+  width: 100%;
+  margin: 0;
+}
+#contact .contact__letter .contact__form-toggle {
+  width: 100%;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  justify-content: space-between;
+}
+.contact__letter .contact__form {
+  background: none;
+  padding-inline: 0;
+}
+.contact__letter :is(input, textarea) {
+  color: #1b252b;
+  background: #fffaf0;
+  border-color: #8d816a;
+}
+.contact__letter .contact__intent {
+  color: #1b252b;
+  background: #fffaf0;
+  border-color: #8d816a;
+}
+.contact__letter .contact__intent[aria-pressed='true'] {
+  color: #f0e8d7;
+  background: #1b252b;
+}
+.contact__closing {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--editorial-rule);
+  color: var(--fg-muted);
+  font: 400 0.88rem/1.6 var(--font-display);
+}
+.contact__context {
+  padding: 0.8rem 0;
+  border-block: 1px solid var(--editorial-rule);
+}
+.contact__context p {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 0.7rem;
+}
+.contact__context span {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+}
+.contact__context button {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+@media (min-width: 981px) {
+  #intro .intro__facts {
+    margin-top: 2rem;
+  }
+  #stack .stack-viz {
+    width: min(100%, calc(58vw - var(--edge)));
+  }
+  #stack .stack-family {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+  }
+  #contact.section--contact {
+    padding-top: 8rem;
+  }
+}
+@media (max-width: 980px) {
+  #intro.section--intro {
+    justify-content: flex-start;
+    padding-top: max(250px, 35svh);
+  }
+  #intro .intro__title {
+    font-size: clamp(2rem, 7.5vw, 3rem);
+  }
+  #intro .intro__facts {
+    margin-top: 1.5rem;
+  }
+  #stack .stack-families {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  #stack .stack-family {
+    padding: 1rem 1rem 1.2rem 3.6rem;
+    border: 0;
+    border-left: 1px solid var(--node-color);
+    border-bottom: 1px solid var(--editorial-rule);
+    background: var(--plate-solid);
+  }
+  #stack .stack-family::after {
+    left: 0.7rem;
+    top: 1rem;
+    font-size: 1.5rem;
+  }
+  #stack .stack-family .stack-family__name {
+    padding-top: 0;
+  }
+  #contact .contact__letter {
+    margin: 0;
+    width: 100%;
+  }
+  #contact .contact__letter .contact__primary {
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stack .stack-family,
+  .offer-card__cta::after {
+    transition: none;
+  }
+}
