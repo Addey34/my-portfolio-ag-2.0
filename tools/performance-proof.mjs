@@ -407,11 +407,13 @@ try {
         const bounds = await page.locator(`[data-rail="${id}"]`).boundingBox();
         if (
           bounds &&
-          (bounds.x < 0 || bounds.x + bounds.width > page.viewportSize().width)
+          ((await page.evaluate(() => scrollY)) > 5000 ||
+            bounds.x < 0 ||
+            bounds.x + bounds.width > page.viewportSize().width)
         ) {
-          await page
-            .locator('.rail__dot[aria-current="location"]')
-            .press('Home');
+          // Le rail mobile masque les destinations lointaines ; le monogramme
+          // fournit le retour narratif réel, contrairement à la touche Home.
+          await page.locator('.wordmark').click();
           await settle();
         }
       }
