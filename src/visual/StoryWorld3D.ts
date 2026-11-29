@@ -278,6 +278,13 @@ const createFilamentGlowTexture = (): DataTexture => {
 /** Un seul monde WebGL traverse tout le récit, piloté par VisualDirector. */
 export class StoryWorld3D {
   private readonly renderer: WebGLRenderer | null;
+  // Le port Windows de WebKit perd la présentation du canvas après réallocation,
+  // même si readPixels contient toujours la scène. Safari natif n'est pas ciblé.
+  private readonly fixedPresentationSurface =
+    /^Win/.test(navigator.platform) &&
+    /AppleWebKit\//.test(navigator.userAgent) &&
+    !/(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent);
+  private presentationSized = false;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(42, 1, 0.1, 100);
   private readonly world = new Group();
@@ -1372,16 +1379,22 @@ export class StoryWorld3D {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     // La surface WebGL reste bornée sur les grands écrans et les écrans Retina.
-    const pixelBudget = this.liteMode ? 1_000_000 : 1_600_000;
-    const budgetRatio = Math.sqrt(pixelBudget / (width * height));
-    this.renderer.setPixelRatio(
-      Math.min(
-        devicePixelRatio || 1,
-        this.liteMode ? 1 : compact ? 2 : 1.5,
-        budgetRatio
-      )
-    );
-    this.renderer.setSize(width, height, false);
+    // Sur ce port uniquement, la surface initiale reste stable et bornée à 1 Mpx.
+    // Le CSS adapte sa taille ; la caméra et les proxies suivent le viewport réel.
+    if (!this.fixedPresentationSurface || !this.presentationSized) {
+      const limited = this.liteMode || this.fixedPresentationSurface;
+      const pixelBudget = limited ? 1_000_000 : 1_600_000;
+      const budgetRatio = Math.sqrt(pixelBudget / (width * height));
+      this.renderer.setPixelRatio(
+        Math.min(
+          devicePixelRatio || 1,
+          limited ? 1 : compact ? 2 : 1.5,
+          budgetRatio
+        )
+      );
+      this.renderer.setSize(width, height, false);
+      this.presentationSized = true;
+    }
     const visibleHeight = 2 * 15 * Math.tan((42 * Math.PI) / 360);
     const visibleWidth = visibleHeight * this.camera.aspect;
     this.compact = compact;
