@@ -1,4 +1,5 @@
 import type { SculptureProjection } from './sculptureProjection';
+import type { ExplorationState } from './explorationState';
 
 export type VisualScene =
   | 'identity'
@@ -12,6 +13,8 @@ export type VisualScene =
   | 'contact';
 
 export interface VisualState {
+  /** Surcouche volontaire ; jamais une autorité sur les modèles métier. */
+  exploration?: Readonly<ExplorationState>;
   sculpture?: SculptureProjection;
   scene: VisualScene;
   /** Progression globale de la page. */

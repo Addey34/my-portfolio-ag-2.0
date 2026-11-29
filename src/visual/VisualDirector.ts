@@ -3,6 +3,12 @@ import { PROJECTS } from '@/content/projects';
 import type { StoryWorld3D } from '@/visual/StoryWorld3D';
 import type { VisualScene, VisualState } from '@/visual/types';
 import type { SculptureProjection } from './sculptureProjection';
+import { prefersReducedMotion } from '@/core/motion';
+import {
+  ExplorationModel,
+  type ExplorationKind,
+  type ExplorationState,
+} from './explorationState';
 
 /** Durée d'un passage d'une forme à l'autre (ms), avec départ et arrivée adoucis. */
 const TRANSITION_MS = 2600;
@@ -38,6 +44,9 @@ export class VisualDirector {
   private interactive = true;
   private liteMode = false;
   private animated = true;
+  private readonly exploration = new ExplorationModel();
+  private readonly explorationListeners = new Set<() => void>();
+  private explorationSettled = false;
 
   constructor() {
     const pointer = { x: 0.72, y: 0.42 };
@@ -62,6 +71,7 @@ export class VisualDirector {
       accent: '#6ea8ff',
       accentNext: '#8f7bff',
       pointer,
+      exploration: this.exploration.state,
     };
 
     this.bindScroll();
@@ -76,13 +86,73 @@ export class VisualDirector {
     field.setVisualState(this.state);
     field.setLabLamp(this.lampLab);
     field.setPaused(this.paused);
+    this.explorationChanged();
   }
 
   getState(): VisualState {
     return this.state;
   }
 
+  canExplore(kind: ExplorationKind): boolean {
+    return (
+      !this.paused &&
+      this.interactive &&
+      !this.state.sculpture &&
+      this.state.scene === kind &&
+      (this.state.transition >= 0.999 ||
+        prefersReducedMotion() ||
+        !this.animated) &&
+      !!this.field?.canExplore(kind)
+    );
+  }
+
+  onExplorationChange(listener: () => void): () => void {
+    this.explorationListeners.add(listener);
+    return () => this.explorationListeners.delete(listener);
+  }
+
+  private explorationChanged(): void {
+    this.field?.invalidateSculpture();
+    for (const listener of this.explorationListeners) listener();
+  }
+
+  enterExploration(kind: ExplorationKind): boolean {
+    if (!this.canExplore(kind)) return false;
+    this.exploration.enter(kind);
+    this.explorationChanged();
+    return true;
+  }
+
+  setExploration(
+    values: Partial<Pick<ExplorationState, 'selected' | 'amount' | 'turn'>>
+  ): void {
+    this.exploration.set(values);
+    this.explorationChanged();
+  }
+
+  resetExploration(): void {
+    this.exploration.reset();
+    this.explorationChanged();
+  }
+  exitExploration(): void {
+    if (!this.exploration.state.kind) return;
+    this.exploration.exit();
+    this.explorationChanged();
+  }
+  beginExplorationGesture(): void {
+    this.exploration.beginGesture();
+    this.explorationChanged();
+  }
+  endExplorationGesture(cancel = false): void {
+    this.exploration.endGesture(cancel);
+    this.explorationChanged();
+  }
+  pickExploration(x: number, y: number): number | null {
+    return this.field?.pickExploration(x, y) ?? null;
+  }
+
   setSculpture(projection: SculptureProjection | undefined): void {
+    if (projection) this.exitExploration();
     this.state.sculpture = projection;
     this.field?.invalidateSculpture();
   }
@@ -133,13 +203,17 @@ export class VisualDirector {
   }
 
   setPaused(paused: boolean): void {
+    if (paused) this.exitExploration();
     this.paused = paused;
     this.field?.setPaused(paused);
+    this.explorationChanged();
   }
 
   setInteractive(on: boolean): void {
+    if (!on) this.exitExploration();
     this.interactive = on;
     this.field?.setInteractive(on);
+    this.explorationChanged();
   }
 
   setLiteMode(on: boolean): void {
@@ -148,6 +222,7 @@ export class VisualDirector {
   }
 
   setAnimated(on: boolean): void {
+    this.exitExploration();
     this.animated = on;
     this.field?.setAnimated(on);
   }
@@ -166,6 +241,10 @@ export class VisualDirector {
     );
     const k = this.transitionElapsed / TRANSITION_MS;
     this.state.transition = k * k * (3 - 2 * k);
+    if (this.explorationSettled !== (k === 1)) {
+      this.explorationSettled = k === 1;
+      this.explorationChanged();
+    }
     this.state.energy += (this.targetEnergy - this.state.energy) * ease;
     this.state.pulse = Math.sin(time * 0.00085) * 0.5 + 0.5;
     const opening = this.getOpeningScrollRange();
@@ -189,6 +268,7 @@ export class VisualDirector {
   destroy(): void {
     for (const trigger of this.triggers) trigger.kill();
     this.sceneListeners.clear();
+    this.explorationListeners.clear();
     this.field?.destroy();
   }
 
@@ -391,6 +471,7 @@ export class VisualDirector {
 
   private activate(target: SceneTarget): void {
     if (this.state.scene === target.scene) return;
+    this.exitExploration();
     const immediate = target.scene === this.initialDeepLink;
     if (immediate) this.initialDeepLink = null;
     this.state.scene = target.scene;
