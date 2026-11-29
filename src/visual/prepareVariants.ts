@@ -28,7 +28,16 @@ export async function prepareVariants(
 ): Promise<void> {
   const view = new Group();
   view.children = objects;
-  const variants = fading.length ? [undefined, true, false] : [undefined];
+  const mixed = fading.some(
+    (material) => material.transparent !== fading[0].transparent
+  );
+  // Un état homogène courant est déjà l'une des deux variantes : ne pas le
+  // préparer deux fois. Le mélange courant reste utile pendant un fondu.
+  const variants = !fading.length
+    ? [undefined]
+    : mixed
+      ? [undefined, true, false]
+      : [fading[0].transparent, !fading[0].transparent];
   for (const transparent of variants) {
     for (const target of [null, linearTarget]) {
       if (!valid()) return;

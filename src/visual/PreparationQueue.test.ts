@@ -7,6 +7,19 @@ const flush = async () => {
   await Promise.resolve();
 };
 describe('PreparationQueue', () => {
+  it('ne laisse pas le premier affichage critique attendre la fin du scroll', async () => {
+    const queue = new PreparationQueue(() => 0);
+    let prepared = false;
+    queue.enqueue({
+      key: 'hero',
+      run: () => {
+        prepared = true;
+      },
+    });
+    queue.tick(1, 'identity', true);
+    await flush();
+    expect(prepared).toBe(true);
+  });
   it('inclut la sélection des réalisations dans la priorité narrative', async () => {
     const queue = new PreparationQueue(() => 0);
     const seen: string[] = [];

@@ -10,6 +10,43 @@ import {
 } from 'three';
 import { prepareVariants } from './prepareVariants';
 
+it('préserve une variante mixte courante en plus des deux états homogènes', async () => {
+  const scene = new Scene(),
+    linear = new WebGLRenderTarget(1, 1);
+  const a = new MeshBasicMaterial(),
+    b = new MeshBasicMaterial({ transparent: true });
+  let target: ReturnType<WebGLRenderer['getRenderTarget']> = null;
+  const seen: boolean[][] = [];
+  await prepareVariants(
+    {
+      getRenderTarget: () => target,
+      setRenderTarget: (value) => {
+        target = value;
+      },
+      compileAsync: async () => {
+        seen.push([a.transparent, b.transparent]);
+        return scene;
+      },
+    },
+    new PerspectiveCamera(),
+    scene,
+    [],
+    linear,
+    [a, b],
+    () => true
+  );
+  expect(seen).toEqual([
+    [false, true],
+    [false, true],
+    [true, true],
+    [true, true],
+    [false, false],
+    [false, false],
+  ]);
+  expect([a.transparent, b.transparent]).toEqual([false, true]);
+  linear.dispose();
+});
+
 it('prépare les sorties écran/linéaire et les deux états du fondu sans réattacher le modèle', async () => {
   const material = new MeshBasicMaterial();
   const mesh = new Mesh(undefined, material);
@@ -41,8 +78,6 @@ it('prépare les sorties écran/linéaire et les deux états du fondu sans réat
     [true, false],
     [false, true],
     [true, true],
-    [false, false],
-    [true, false],
   ]);
   expect(material.transparent).toBe(false);
   expect(target).toBeNull();

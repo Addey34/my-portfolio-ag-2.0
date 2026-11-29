@@ -62,6 +62,7 @@ import { magnotesOrganization } from '@/visual/magnotesLayout';
 import { ExplorationRig } from './ExplorationRig';
 import { PreparationQueue } from './PreparationQueue';
 import { prepareVariants } from './prepareVariants';
+import { initialPreparation } from './initialPreparation';
 import type { Material } from 'three';
 import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
@@ -2558,26 +2559,40 @@ export class StoryWorld3D {
       key: 'hero:prepare',
       run: () => {
         this.render(0);
-        this.prepareRenderables(
-          'hero',
-          undefined,
-          this.collectUnprepared(),
-          () => {
-            this.warmupQueued = false;
-            this.markReady();
-            for (const request of this.requests.values()) {
-              if (request.installed) {
-                request.prepared = true;
-                delete request.bytes;
-                delete request.parsed;
-                delete request.parsing;
-              }
+        let objects = this.collectUnprepared();
+        if (![...this.requests.values()].some((request) => request.installed)) {
+          // Ces anciens prototypes restent toujours masqués dans le récit actif ;
+          // préparer leurs shaders avant les GLB de remplacement n'apporte rien.
+          const prototypes = new Set<Object3D>(
+            [...this.features]
+              .filter(([chapter]) => chapter !== 'identity')
+              .map(([, feature]) => feature.group)
+          );
+          const { foreground, background } = initialPreparation(
+            objects,
+            prototypes
+          );
+          // Le premier affichage attend sa propre préparation, pas l'horloge
+          // future. Le masque reste posé sur celle-ci jusqu'à sa préparation.
+          if (background.length)
+            this.prepareRenderables('hero:remainder', 'stack', background);
+          objects = foreground;
+        }
+        this.prepareRenderables('hero', undefined, objects, () => {
+          this.warmupQueued = false;
+          this.markReady();
+          for (const request of this.requests.values()) {
+            if (request.installed) {
+              request.prepared = true;
+              delete request.bytes;
+              delete request.parsed;
+              delete request.parsing;
             }
-            this.canvas.style.visibility = this.paused ? 'hidden' : '';
-            this.render(0);
-            window.dispatchEvent(new Event('world-settled'));
           }
-        );
+          this.canvas.style.visibility = this.paused ? 'hidden' : '';
+          this.render(0);
+          window.dispatchEvent(new Event('world-settled'));
+        });
       },
     });
   }
@@ -2644,14 +2659,19 @@ export class StoryWorld3D {
       this.render(0);
       window.dispatchEvent(new Event('object-exploration-ready'));
     };
+    // Avant la première présentation, aucune image de récit n'est exposée :
+    // amorcer ce seul objet d'un coup évite un délai de plusieurs dizaines de
+    // frames. Les ressources futures restent préparées par petits lots.
+    const primeSize =
+      key === 'hero' && !this.programsReady ? Math.max(1, objects.length) : 12;
     const prime = (start = 0) => {
       if (start >= objects.length) {
         finish();
         return;
       }
       enqueue('prime:' + start, () => {
-        this.primePipelines(objects.slice(start, start + 12));
-        prime(start + 12);
+        this.primePipelines(objects.slice(start, start + primeSize));
+        prime(start + primeSize);
       });
     };
     const pendingTextures = [...textures];
@@ -2733,7 +2753,7 @@ export class StoryWorld3D {
       for (const [material, visible] of materialStates)
         material.visible = visible;
       for (const [object, visible] of saved) object.visible = visible;
-      this.render(0);
+      if (this.programsReady) this.render(0);
     }
   }
 

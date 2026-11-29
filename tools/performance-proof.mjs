@@ -83,6 +83,67 @@ try {
     );
     const page = await context.newPage();
     activePage = page;
+    if (diagnostic) {
+      const instrumentWorld = (World) => {
+        const record = (name, at, details) => {
+          const data = window.__performance010;
+          (data.phases ??= []).push({ name, at, ...details });
+        };
+        for (const name of [
+          'prepareRenderables',
+          'primePipelines',
+          'markReady',
+        ]) {
+          const original = World.prototype[name];
+          World.prototype[name] = function (...args) {
+            const renderer = this.renderer;
+            if (renderer && !renderer.__diagnostic010) {
+              renderer.__diagnostic010 = true;
+              for (const method of ['compileAsync', 'initTexture']) {
+                const original = renderer[method];
+                renderer[method] = function (...args) {
+                  const at = performance.now();
+                  const result = Reflect.apply(original, this, args);
+                  record(method, at, {
+                    cost: performance.now() - at,
+                    objects: args[0]?.children?.length,
+                  });
+                  if (result?.then)
+                    return result.finally(() =>
+                      record(method + ':done', performance.now(), {
+                        started: at,
+                      })
+                    );
+                  return result;
+                };
+              }
+            }
+            const at = performance.now();
+            const result = Reflect.apply(original, this, args);
+            record(name, at, {
+              cost: performance.now() - at,
+              key: typeof args[0] === 'string' ? args[0] : undefined,
+              objects:
+                name === 'prepareRenderables'
+                  ? args[2]?.length
+                  : args[0]?.length,
+            });
+            return result;
+          };
+        }
+      };
+      await page.route('**/assets/StoryWorld3D-*.js', async (route) => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const alias = source.match(/export\{(\w+) as StoryWorld3D\}/)?.[1];
+        if (!alias) throw Error('Export StoryWorld3D non identifié');
+        await route.fulfill({
+          response,
+          body:
+            source + '\n(' + instrumentWorld.toString() + ')(' + alias + ');',
+        });
+      });
+    }
     const session = await context.newCDPSession(page);
     const cpuRate = Number(process.env.PERF_CPU_RATE ?? 1);
     if (cpuRate > 1)

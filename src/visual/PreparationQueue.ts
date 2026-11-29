@@ -77,6 +77,7 @@ export class PreparationQueue {
     // demandée dispose d'une échéance, pour éviter sa famine en scroll continu.
     if (
       time - this.lastActivity < 180 &&
+      next.scene &&
       !(essential && time - next.at >= 1500)
     )
       return;
