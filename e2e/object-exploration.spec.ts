@@ -119,10 +119,13 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
         await waitForScrollEnd(page);
         await page.waitForTimeout(250);
       }
+      // Le défilement de mise en vue peut suspendre momentanément l'examen.
+      await expect(node).toBeEnabled({ timeout: 40000 });
       if (isMobile) await node.tap();
       else {
         await page.keyboard.press('Tab');
         await node.focus();
+        await expect(node).toBeFocused();
         await page.keyboard.press('Enter');
       }
     };

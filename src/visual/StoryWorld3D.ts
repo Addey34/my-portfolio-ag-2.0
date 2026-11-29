@@ -46,6 +46,7 @@ import {
   Texture,
   TubeGeometry,
   Vector3,
+  Vector4,
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three';
@@ -59,10 +60,24 @@ import { applyMaterialDetail, detailKindFor } from '@/visual/materialDetail';
 import { HeroStage } from '@/visual/HeroStage';
 import { magnotesOrganization } from '@/visual/magnotesLayout';
 import { ExplorationRig } from './ExplorationRig';
+import { PreparationQueue } from './PreparationQueue';
+import { prepareVariants } from './prepareVariants';
+import type { Material } from 'three';
 import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
 
 const NODE_COUNT = 24;
+type Renderable = Mesh | Points | Line | Sprite;
+interface PendingAsset {
+  url: string;
+  scene: VisualScene;
+  bytes?: ArrayBuffer;
+  parsed?: GLTF;
+  parsing?: Promise<GLTF | undefined>;
+  installed: boolean;
+  prepared?: boolean;
+  install: (asset: GLTF) => void;
+}
 const TAU = Math.PI * 2;
 const PROJECT_SCENES: VisualScene[] = ['galaxy', 'ludora', 'magnotes'];
 /** Centres des quatre modules du cube (x, y), dans l'ordre des familles. */
@@ -390,24 +405,86 @@ export class StoryWorld3D {
   private clockReady = false;
   private lampReady = false;
   private destroyed = false;
-  // Tous les GLB passent par ce gestionnaire : quand la file est vide, on précompile.
+  // Le gestionnaire couvre le héros ; les GLB différés rejoignent l'ordonnanceur.
   private readonly loadingManager = new LoadingManager(() =>
     this.queueWarmup()
   );
-  private warmupTimers: number[] = [];
-  // Les deux passes ne réinitialisent que les textures ou sources modifiées.
-  private readonly initializedTextures = new TextureWarmupCache();
-  private readonly onContextRestored = () => {
-    this.initializedTextures.clear();
+  private readonly preparation = new PreparationQueue(
+    () => performance.now(),
+    () => this.checkResourcesReady()
+  );
+  private readonly preparationTarget = new WebGLRenderTarget(1, 1);
+  private readonly requests = new Map<string, PendingAsset>();
+  private readonly resourceAbort = new AbortController();
+  private readonly knownRenderables = new Set<Renderable>();
+  private readonly allRenderables: Renderable[] = [];
+  private preparationMasks: { node: Renderable; visible: boolean }[] = [];
+  private readonly preparingScenes = new Map<VisualScene, number>();
+  private installingAsset = false;
+  private compilingMaterials: Set<Material> | null = null;
+  private warmupQueued = false;
+  private resourceEpoch = 0;
+  private preparationY = window.scrollY;
+  private resourcesReady = false;
+  private readonly discardedAssets = new WeakSet<GLTF>();
+  private readonly onPreparationVisibility = () =>
+    this.preparation.resetClock();
+  private preparationInputUntil = 0;
+  private readonly onPreparationInput = () => {
+    this.preparationInputUntil = performance.now() + 180;
   };
-  private readonly loadQueue: Array<{
-    url: string;
-    load: () => Promise<void>;
-  }> = [];
-  private loadQueueBusy = false;
-  private loadQueueStarted = false;
+  private readonly initializedTextures = new TextureWarmupCache();
+  private readonly onContextLost = () => {
+    this.programsReady = false;
+    this.canvas.style.visibility = 'hidden';
+    // Libérer les propriétés invalides termine aussi l'attente compileAsync.
+    this.compilingMaterials?.forEach((material) => material.dispose());
+    this.compilingMaterials = null;
+    this.resourcesReady = false;
+    this.resourceEpoch++;
+    this.preparation.clear();
+    this.warmupQueued = false;
+  };
+  private readonly onContextRestored = () => {
+    this.programsReady = false;
+    this.canvas.style.visibility = 'hidden';
+    this.initializedTextures.clear();
+    this.knownRenderables.clear();
+    this.allRenderables.length = 0;
+    this.preparationMasks.length = 0;
+    this.preparingScenes.clear();
+    this.preparation.enqueue({
+      key: 'reflection:restore',
+      run: () => {
+        const renderer = this.renderer;
+        if (!renderer || this.destroyed) return;
+        const previous = this.metalReflection;
+        const reflection = this.createMetalReflection(renderer);
+        this.metalReflection = reflection;
+        this.scene.traverse((object) => {
+          if (!(object instanceof Mesh)) return;
+          const list = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+          for (const material of list) {
+            if (
+              material instanceof MeshStandardMaterial &&
+              material.envMap === previous?.texture
+            ) {
+              material.envMap = reflection.texture;
+              material.needsUpdate = true;
+            }
+          }
+        });
+        previous?.dispose();
+      },
+    });
+    this.queueWarmup();
+    for (const request of this.requests.values()) {
+      if (!request.installed && request.bytes) this.scheduleAsset(request);
+    }
+  };
   private programsReady = false;
-  private primed = false;
 
   /** Rendu autorisé ; prévient l'interface (écran d'attente) une seule fois. */
   private markReady(): void {
@@ -503,6 +580,12 @@ export class StoryWorld3D {
       'webglcontextrestored',
       this.onContextRestored
     );
+    renderer.domElement.addEventListener(
+      'webglcontextlost',
+      this.onContextLost,
+      true
+    );
+    canvas.style.visibility = 'hidden';
     this.camera.position.set(0, 0, 15);
     this.camera.lookAt(0, 0, 0);
     // Les calques 1 et 2 isolent la lampe et l'horloge des éclairages généraux.
@@ -510,6 +593,7 @@ export class StoryWorld3D {
     this.camera.layers.enable(2);
     // Modelé neutre et contre-jour froid : la lampe garde la chaleur de la scène.
     this.scene.add(new AmbientLight('#aab8ca', 0.42));
+    this.galaxySignature.attachLighting(this.scene);
     const key = new PointLight('#f0e5d4', 32, 22);
     key.position.set(-4, 4.5, 6);
     key.layers.enable(2);
@@ -555,8 +639,17 @@ export class StoryWorld3D {
     this.loadStudiesArtifacts();
     this.loadContactLetter();
     // Filet de sécurité : le rendu reprend quoi qu'il arrive après 8 s.
-    this.safetyTimer = window.setTimeout(() => this.markReady(), 8000);
+    this.safetyTimer = window.setTimeout(() => {
+      if (!this.programsReady) this.queueWarmup();
+    }, 8000);
     window.addEventListener('resize', this.onResize, { passive: true });
+    window.addEventListener('pointerdown', this.onPreparationInput, {
+      passive: true,
+    });
+    window.addEventListener('keydown', this.onPreparationInput, {
+      passive: true,
+    });
+    document.addEventListener('visibilitychange', this.onPreparationVisibility);
     this.contactDisclosure?.addEventListener('toggle', this.onContactToggle);
     if (!this.reduced) this.setInteractive(true);
     this.resize();
@@ -573,6 +666,8 @@ export class StoryWorld3D {
       !this.renderer.getContext().isContextLost() &&
       this.programsReady &&
       !this.paused &&
+      !this.installingAsset &&
+      !this.preparingScenes.has(kind) &&
       this.explorationRig.ready(kind)
     );
   }
@@ -643,10 +738,12 @@ export class StoryWorld3D {
   }
 
   setPaused(paused: boolean): void {
+    this.preparation.resetClock();
     if (paused) this.explorationRig.reset();
     this.paused = paused;
     this.canvas.toggleAttribute('data-paused', paused);
-    this.canvas.style.visibility = paused ? 'hidden' : '';
+    this.canvas.style.visibility =
+      paused || !this.programsReady ? 'hidden' : '';
     if (!paused) {
       this.lastFrame = 0;
       this.render(0);
@@ -688,7 +785,28 @@ export class StoryWorld3D {
   }
 
   render(time: number): void {
-    if (!this.renderer || this.paused) return;
+    if (
+      !this.renderer ||
+      this.paused ||
+      this.installingAsset ||
+      document.hidden
+    )
+      return;
+    if (time && (this.programsReady || this.warmupQueued)) {
+      const y = window.scrollY;
+      const interacting =
+        Math.abs(y - this.preparationY) > 1 ||
+        time < this.preparationInputUntil ||
+        Boolean(this.state?.exploration?.kind);
+      this.preparationY = y;
+      this.preparation.tick(
+        time,
+        this.state?.scene ?? 'identity',
+        interacting,
+        this.renderer.getContext().isContextLost() ||
+          Boolean(this.state?.exploration?.kind)
+      );
+    }
     const state = this.state;
     const scene = state?.scene ?? 'identity';
     const medallionOpening = state?.openingVariant === 'medallion';
@@ -1297,7 +1415,17 @@ export class StoryWorld3D {
       time,
       this.reduced || !this.animated
     );
-    this.renderer.render(this.scene, this.camera);
+    for (const entry of this.preparationMasks) {
+      entry.visible = entry.node.visible;
+      entry.node.visible = false;
+    }
+    this.galaxySignature.syncLighting();
+    try {
+      this.renderer.render(this.scene, this.camera);
+    } finally {
+      for (const entry of this.preparationMasks)
+        entry.node.visible = entry.visible;
+    }
     if (
       this.explorationRig.publish(
         this.canvas,
@@ -1437,8 +1565,25 @@ export class StoryWorld3D {
     this.explorationRig.dispose();
     this.initializedTextures.clear();
     window.clearTimeout(this.safetyTimer);
-    this.warmupTimers.forEach((timer) => window.clearTimeout(timer));
+    this.resourceEpoch++;
+    this.resourceAbort.abort();
+    this.preparation.destroy();
+    this.preparationTarget.dispose();
+    for (const request of this.requests.values()) {
+      if (!request.installed && request.parsed)
+        this.discardAsset(request.parsed);
+    }
+    this.requests.clear();
+    this.knownRenderables.clear();
+    this.allRenderables.length = 0;
+    this.preparationMasks.length = 0;
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('pointerdown', this.onPreparationInput);
+    window.removeEventListener('keydown', this.onPreparationInput);
+    document.removeEventListener(
+      'visibilitychange',
+      this.onPreparationVisibility
+    );
     this.contactDisclosure?.removeEventListener('toggle', this.onContactToggle);
     this.setInteractive(false);
     this.clock.traverse((object) => {
@@ -1466,6 +1611,11 @@ export class StoryWorld3D {
     this.renderer?.domElement.removeEventListener(
       'webglcontextrestored',
       this.onContextRestored
+    );
+    this.renderer?.domElement.removeEventListener(
+      'webglcontextlost',
+      this.onContextLost,
+      true
     );
     this.heroStage?.dispose();
     this.galaxySignature.dispose();
@@ -2236,249 +2386,355 @@ export class StoryWorld3D {
    * héros, avec une pause entre chaque pour laisser les images respirer.
    */
   private enqueueGlb(url: string, onLoad: (asset: GLTF) => void): void {
-    const bytes = fetch(url)
-      .then((response) =>
-        response.ok ? response.arrayBuffer() : Promise.reject(new Error(url))
-      )
-      .catch(() => null);
-    this.loadQueue.push({
+    const scenes: VisualScene[] = [
+      'stack',
+      'solutions',
+      'selection',
+      'galaxy',
+      'ludora',
+      'magnotes',
+      'studies',
+      'contact',
+    ];
+    const scene = url.includes('clock_breakup')
+      ? 'stack'
+      : (scenes.find((name) => url.includes('/' + name + '_')) ?? 'identity');
+    const request: PendingAsset = {
       url,
-      load: async () => {
-        const buffer = await bytes;
-        if (!buffer || this.destroyed) return;
-        await new Promise<void>((resolve) => {
-          new GLTFLoader().parse(
-            buffer,
-            `${window.location.origin}/models/`,
-            (asset) => {
-              if (!this.destroyed) onLoad(asset);
-              resolve();
-            },
-            () => resolve()
-          );
+      scene,
+      installed: false,
+      install: onLoad,
+    };
+    this.requests.set(url, request);
+    void fetch(url, { signal: this.resourceAbort.signal })
+      .then((response) => (response.ok ? response.arrayBuffer() : undefined))
+      .then((bytes) => {
+        if (!bytes || this.destroyed) return;
+        request.bytes = bytes;
+        this.scheduleAsset(request);
+      })
+      .catch(() => undefined);
+  }
+
+  private scheduleAsset(request: PendingAsset): void {
+    if (this.destroyed || request.installed || !request.bytes) return;
+    const renderer = this.renderer;
+    if (!renderer || renderer.getContext().isContextLost()) return;
+    this.preparation.enqueue({
+      key: request.url + ':parse',
+      scene: request.scene,
+      run: async () => {
+        if (request.installed || this.destroyed) return;
+        if (!request.parsed) {
+          request.parsing ??= new Promise<GLTF | undefined>((resolve) => {
+            new GLTFLoader().parse(
+              request.bytes!,
+              window.location.origin + '/models/',
+              resolve,
+              () => resolve(undefined)
+            );
+          });
+          request.parsed = await request.parsing;
+        }
+        if (this.destroyed) {
+          if (request.parsed && !request.installed)
+            this.discardAsset(request.parsed);
+          return;
+        }
+        if (!request.parsed) return;
+        const epoch = this.resourceEpoch;
+        this.preparation.enqueue({
+          key: request.url + ':install',
+          scene: request.scene,
+          run: () => {
+            if (
+              request.installed ||
+              this.destroyed ||
+              epoch !== this.resourceEpoch
+            )
+              return;
+            this.installingAsset = true;
+            try {
+              request.install(request.parsed!);
+              request.installed = true;
+            } finally {
+              this.installingAsset = false;
+            }
+            this.prepareRenderables(
+              request.url,
+              request.scene,
+              this.collectUnprepared(),
+              () => {
+                request.prepared = true;
+                delete request.bytes;
+                delete request.parsed;
+                delete request.parsing;
+              }
+            );
+          },
         });
       },
     });
-    if (!this.loadQueueStarted) {
-      this.loadQueueStarted = true;
-      // Le héros (lampe, pendentif, horloge) passe avant tout le reste.
-      window.setTimeout(() => this.pumpLoadQueue(), 1500);
-    }
   }
 
-  /**
-   * Cède la place au défilement : l'analyse d'un GLB bloque 100 à 400 ms sur mobile.
-   * On attend que la page se soit arrêtée (lecture ponctuelle, sans écouteur scroll),
-   * mais jamais plus de 4 s pour que les objets finissent par arriver.
-   */
-  private whenScrollIdle(maxWaitMs = 4000): Promise<void> {
-    return new Promise((resolve) => {
-      const started = performance.now();
-      let lastY = window.scrollY;
-      let calmSince = started;
-      const check = (): void => {
-        const now = performance.now();
-        const y = window.scrollY;
-        if (Math.abs(y - lastY) > 1) {
-          lastY = y;
-          calmSince = now;
-        }
-        if (
-          this.destroyed ||
-          now - calmSince > 250 ||
-          now - started > maxWaitMs
-        ) {
-          resolve();
-          return;
-        }
-        window.setTimeout(check, 100);
+  private loadHeroGlb(url: string, install: (asset: GLTF) => void): void {
+    new GLTFLoader(this.loadingManager).load(url, (asset) => {
+      if (this.destroyed) return;
+      if (!this.programsReady) {
+        install(asset);
+        return;
+      }
+      const request: PendingAsset = {
+        url,
+        scene: 'identity',
+        parsed: asset,
+        installed: false,
+        install,
+        // Le buffer n'est pas relu : l'objet analysé survit à une restauration GPU.
+        bytes: new ArrayBuffer(0),
       };
-      window.setTimeout(check, 100);
+      this.requests.set(url, request);
+      this.scheduleAsset(request);
     });
   }
 
-  private pumpLoadQueue(): void {
-    if (this.loadQueueBusy || this.destroyed) return;
-    const activeScene = this.state?.scene;
-    const activeIndex = activeScene
-      ? this.loadQueue.findIndex((entry) =>
-          entry.url.includes(`/${activeScene}_`)
-        )
-      : -1;
-    const [next] = this.loadQueue.splice(activeIndex < 0 ? 0 : activeIndex, 1);
-    if (!next) {
-      this.queueWarmup();
-      return;
-    }
-    this.loadQueueBusy = true;
-    void this.whenScrollIdle()
-      .then(next.load)
-      .finally(() => {
-        this.loadQueueBusy = false;
-        window.setTimeout(() => this.pumpLoadQueue(), 160);
-      });
-  }
-
-  /**
-   * Précompilation : les objets cachés ne compilent leurs shaders et n'envoient leurs
-   * textures au GPU qu'à leur première apparition, ce qui gèle l'image plusieurs
-   * centaines de millisecondes. On le fait ici, au repos, après le chargement.
-   * Deux passes : l'analyse des GLB peut finir après la fin du chargement réseau.
-   */
-  private queueWarmup(): void {
-    if (!this.renderer || this.destroyed) return;
-    this.warmupTimers.forEach((timer) => window.clearTimeout(timer));
-    this.warmupTimers = [700, 3200].map((delay) =>
-      window.setTimeout(() => void this.warmup(), delay)
-    );
-  }
-
-  private async warmup(): Promise<void> {
-    const renderer = this.renderer;
-    if (!renderer || this.destroyed || renderer.getContext().isContextLost())
-      return;
-    try {
-      await renderer.compileAsync(this.scene, this.camera);
-    } catch {
-      // Sans compilation asynchrone, on laisse le rendu compiler à la demande.
-    }
-    this.markReady();
-    this.render(0);
-    // Les GLB sont à double face et transparents : sans cela, chaque pièce est dessinée
-    // deux fois (faces arrière puis avant). Une seule passe suffit pour ces objets pleins.
-    this.scene.traverse((object) => {
+  private discardAsset(asset: GLTF): void {
+    if (this.discardedAssets.has(asset)) return;
+    this.discardedAssets.add(asset);
+    const materials = new Set<Material>();
+    const textures = new Set<Texture>();
+    asset.scene.traverse((object) => {
       if (!(object instanceof Mesh)) return;
+      object.geometry.dispose();
       const list = Array.isArray(object.material)
         ? object.material
         : [object.material];
-      list.forEach((material) => {
-        if (material.transparent && material.side === DoubleSide) {
-          material.forceSinglePass = true;
-        }
-      });
+      for (const material of list) materials.add(material);
     });
-    const textures = new Set<Texture>();
-    this.scene.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      const materials = Array.isArray(object.material)
-        ? object.material
-        : [object.material];
-      materials.forEach((material) => {
-        Object.values(material).forEach((value) => {
-          if (value instanceof Texture) textures.add(value);
-        });
-      });
-    });
-    // Une texture par tranche de temps, pour ne jamais bloquer l'image.
-    for (const texture of textures) {
-      if (this.initializedTextures.has(texture)) continue;
-      if (this.destroyed) return;
-      if (
-        (import.meta.env.DEV ||
-          import.meta.env.MODE === 'startup-experiment') &&
-        new URLSearchParams(location.search).has('idle-warmup')
-      ) {
-        await this.whenScrollIdle(10000);
-      }
-      if (this.destroyed) return;
-      if (
-        (import.meta.env.DEV ||
-          import.meta.env.MODE === 'startup-experiment') &&
-        new URLSearchParams(location.search).has('warmup-trace')
-      )
-        performance.mark('warmup-texture-start');
-      if (this.initializedTextures.has(texture)) continue;
-      if (renderer.getContext().isContextLost()) return;
-      renderer.initTexture(texture);
-      if (!renderer.getContext().isContextLost())
-        this.initializedTextures.mark(texture);
-      if (
-        (import.meta.env.DEV ||
-          import.meta.env.MODE === 'startup-experiment') &&
-        new URLSearchParams(location.search).has('warmup-trace')
-      )
-        performance.measure('warmup-texture', 'warmup-texture-start');
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 24));
+    for (const material of materials) {
+      for (const value of Object.values(material))
+        if (value instanceof Texture) textures.add(value);
+      material.dispose();
     }
-    await this.primePipelines();
+    for (const texture of textures) texture.dispose();
   }
 
-  /**
-   * Amorçage : sur Safari/iOS (Metal), l'état de rendu d'un matériau n'est créé qu'à son
-   * premier vrai dessin, même shader compilé. On dessine donc chaque pièce une fois,
-   * confinée à un pixel (scissor), par petits lots, pour que la première apparition
-   * d'une scène ne gèle plus l'image. Rien n'est visible : le pixel est effacé à l'image
-   * suivante et la visibilité d'origine est restaurée dans la même tâche.
-   */
-  private async primePipelines(): Promise<void> {
-    const renderer = this.renderer;
-    if (!renderer || this.destroyed || this.primed) return;
-    this.primed = true;
-    const meshes: Mesh[] = [];
+  private collectUnprepared(): Renderable[] {
+    const objects: Renderable[] = [];
+    const present = new Set<Renderable>();
     this.scene.traverse((object) => {
-      if (object instanceof Mesh) meshes.push(object);
+      if (!(
+        object instanceof Mesh ||
+        object instanceof Points ||
+        object instanceof Line ||
+        object instanceof Sprite
+      ))
+        return;
+      present.add(object);
+      if (this.knownRenderables.has(object)) return;
+      this.knownRenderables.add(object);
+      this.allRenderables.push(object);
+      objects.push(object);
     });
-    const BATCH = 36;
-    for (let start = 0; start < meshes.length; start += BATCH) {
-      if (this.destroyed) return;
-      if (
-        (import.meta.env.DEV ||
-          import.meta.env.MODE === 'startup-experiment') &&
-        new URLSearchParams(location.search).has('idle-warmup')
-      ) {
-        await this.whenScrollIdle(10000);
+    for (const object of this.knownRenderables) {
+      if (!present.has(object)) this.knownRenderables.delete(object);
+    }
+    this.allRenderables.length = 0;
+    for (const object of present) this.allRenderables.push(object);
+    return objects;
+  }
+
+  private checkResourcesReady(): void {
+    if (this.resourcesReady || !this.programsReady || this.destroyed) return;
+    for (const request of this.requests.values()) if (!request.prepared) return;
+    this.resourcesReady = true;
+    window.dispatchEvent(new Event('world-resources-ready'));
+  }
+
+  private queueWarmup(): void {
+    if (!this.renderer || this.destroyed || this.warmupQueued) return;
+    this.warmupQueued = true;
+    this.preparation.enqueue({
+      key: 'hero:prepare',
+      run: () => {
+        this.render(0);
+        this.prepareRenderables(
+          'hero',
+          undefined,
+          this.collectUnprepared(),
+          () => {
+            this.warmupQueued = false;
+            this.markReady();
+            for (const request of this.requests.values()) {
+              if (request.installed) {
+                request.prepared = true;
+                delete request.bytes;
+                delete request.parsed;
+                delete request.parsing;
+              }
+            }
+            this.canvas.style.visibility = this.paused ? 'hidden' : '';
+            this.render(0);
+            window.dispatchEvent(new Event('world-settled'));
+          }
+        );
+      },
+    });
+  }
+
+  /** Normalisation, compilation, transferts puis amorçage : une seule chaîne. */
+  private prepareRenderables(
+    key: string,
+    scene: VisualScene | undefined,
+    objects: Renderable[],
+    complete?: () => void
+  ): void {
+    const renderer = this.renderer;
+    if (!renderer || this.destroyed) return;
+    const epoch = this.resourceEpoch;
+    if (scene)
+      this.preparingScenes.set(
+        scene,
+        (this.preparingScenes.get(scene) ?? 0) + 1
+      );
+    const materials = new Set<Material>();
+    const textures = new Set<Texture>();
+    for (const node of objects) {
+      this.preparationMasks.push({ node, visible: node.visible });
+      const list = Array.isArray(node.material)
+        ? node.material
+        : [node.material];
+      for (const material of list) {
+        // Ne jamais compiler une variante qui sera modifiée juste après.
+        if (node instanceof Mesh && material.side === DoubleSide)
+          material.forceSinglePass = true;
+        materials.add(material);
       }
-      if (this.destroyed) return;
-      const batch = meshes.slice(start, start + BATCH);
-      const saved: Array<() => void> = [];
-      const reveal = (object: Object3D): void => {
-        const visible = object.visible;
-        object.visible = true;
-        saved.push(() => {
-          object.visible = visible;
-        });
-      };
-      batch.forEach((mesh) => {
-        for (let node: Object3D | null = mesh; node; node = node.parent) {
-          reveal(node);
-        }
-        const list = Array.isArray(mesh.material)
-          ? mesh.material
-          : [mesh.material];
-        list.forEach((material) => {
-          const visible = material.visible;
-          material.visible = true;
-          saved.push(() => {
-            material.visible = visible;
-          });
-        });
+    }
+    for (const material of materials) {
+      for (const value of Object.values(material))
+        if (value instanceof Texture) textures.add(value);
+    }
+    const valid = () =>
+      !this.destroyed &&
+      epoch === this.resourceEpoch &&
+      !renderer.getContext().isContextLost();
+    const enqueue = (phase: string, run: () => void | Promise<void>) => {
+      if (!valid()) return;
+      this.preparation.enqueue({
+        key: key + ':' + phase,
+        scene,
+        run: () => {
+          if (!valid()) return;
+          return run();
+        },
       });
+    };
+    const finish = () => {
+      const prepared = new Set(objects);
+      this.preparationMasks = this.preparationMasks.filter(
+        (entry) => !prepared.has(entry.node)
+      );
+      if (scene) {
+        const remaining = (this.preparingScenes.get(scene) ?? 1) - 1;
+        if (remaining) this.preparingScenes.set(scene, remaining);
+        else this.preparingScenes.delete(scene);
+      }
+      complete?.();
+      this.render(0);
+      window.dispatchEvent(new Event('object-exploration-ready'));
+    };
+    const prime = (start = 0) => {
+      if (start >= objects.length) {
+        finish();
+        return;
+      }
+      enqueue('prime:' + start, () => {
+        this.primePipelines(objects.slice(start, start + 12));
+        prime(start + 12);
+      });
+    };
+    const pendingTextures = [...textures];
+    const transfer = (index = 0) => {
+      if (index >= pendingTextures.length) {
+        prime();
+        return;
+      }
+      enqueue('texture:' + index, () => {
+        const texture = pendingTextures[index];
+        if (!this.initializedTextures.has(texture)) {
+          renderer.initTexture(texture);
+          if (valid()) this.initializedTextures.mark(texture);
+        }
+        transfer(index + 1);
+      });
+    };
+    enqueue('compile', async () => {
+      const fading = [
+        ...this.pendantMaterials,
+        ...this.clockMaterials.filter(
+          (_, index) => !this.clockTransparency[index]
+        ),
+      ].filter((material) => materials.has(material));
+      try {
+        this.compilingMaterials = materials;
+        await prepareVariants(
+          renderer,
+          this.camera,
+          this.scene,
+          objects,
+          this.preparationTarget,
+          fading,
+          valid
+        );
+      } catch {
+        /* Le fallback natif reste disponible si le pilote refuse compileAsync. */
+      } finally {
+        if (this.compilingMaterials === materials)
+          this.compilingMaterials = null;
+      }
+      if (valid()) transfer();
+    });
+  }
+
+  /** Un lot court, même cible/couleurs que le récit ; restauration avant de céder. */
+  private primePipelines(batch: Renderable[]): void {
+    const renderer = this.renderer;
+    if (!renderer) return;
+    const saved = new Map<Object3D, boolean>();
+    const materialStates = new Map<Material, boolean>();
+    for (const node of this.allRenderables) {
+      saved.set(node, node.visible);
+      node.visible = false;
+    }
+    for (const node of batch) {
+      for (let parent: Object3D | null = node; parent; parent = parent.parent) {
+        if (!saved.has(parent)) saved.set(parent, parent.visible);
+        parent.visible = true;
+      }
+      const list = Array.isArray(node.material)
+        ? node.material
+        : [node.material];
+      for (const material of list) {
+        if (!materialStates.has(material))
+          materialStates.set(material, material.visible);
+        material.visible = true;
+      }
+    }
+    const scissor = renderer.getScissor(new Vector4());
+    const scissorTest = renderer.getScissorTest();
+    try {
       renderer.setScissorTest(true);
       renderer.setScissor(0, 0, 1, 1);
-      if (
-        (import.meta.env.DEV ||
-          import.meta.env.MODE === 'startup-experiment') &&
-        new URLSearchParams(location.search).has('warmup-trace')
-      )
-        performance.mark('warmup-draw-start');
-      try {
-        renderer.render(this.scene, this.camera);
-      } finally {
-        if (
-          (import.meta.env.DEV ||
-            import.meta.env.MODE === 'startup-experiment') &&
-          new URLSearchParams(location.search).has('warmup-trace')
-        )
-          performance.measure('warmup-draw', 'warmup-draw-start');
-        renderer.setScissorTest(false);
-        // Restauration en ordre inverse : les parents après leurs enfants.
-        for (let i = saved.length - 1; i >= 0; i -= 1) saved[i]();
-      }
-      // Image normale tout de suite : le dessin d'amorçage ne doit jamais être présenté seul.
+      renderer.render(this.scene, this.camera);
+    } finally {
+      renderer.setScissor(scissor);
+      renderer.setScissorTest(scissorTest);
+      for (const [material, visible] of materialStates)
+        material.visible = visible;
+      for (const [object, visible] of saved) object.visible = visible;
       this.render(0);
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
     }
-    window.dispatchEvent(new Event('world-settled'));
   }
 
   private loadCraftedFeature(
@@ -3912,7 +4168,7 @@ export class StoryWorld3D {
     this.lightShaft.mesh.position.set(0, -1.5, 0);
     this.lightShaft.mesh.layers.set(1);
     this.lampSwing.add(this.lightShaft.mesh);
-    new GLTFLoader(this.loadingManager).load('/models/lamp.glb', (asset) => {
+    this.loadHeroGlb('/models/lamp.glb', (asset) => {
       if (this.destroyed) return;
       const materials = new Set<MeshStandardMaterial>();
       asset.scene.traverse((object) => {
@@ -3981,7 +4237,7 @@ export class StoryWorld3D {
       this.lampSwing.visible = true;
       this.render(0);
     });
-    new GLTFLoader(this.loadingManager).load('/models/clock.glb', (asset) => {
+    this.loadHeroGlb('/models/clock.glb', (asset) => {
       if (this.destroyed) return;
       asset.scene.traverse((object) => object.layers.set(2));
       const hands = ['HAND_HOUR', 'HAND_MINUTE', 'HAND_SECOND'].map((name) =>
@@ -4089,7 +4345,7 @@ export class StoryWorld3D {
       this.clockReady = true;
       this.render(0);
     });
-    new GLTFLoader(this.loadingManager).load('/models/pendant.glb', (asset) => {
+    this.loadHeroGlb('/models/pendant.glb', (asset) => {
       if (this.destroyed) return;
       const materials = new Set<MeshStandardMaterial>();
       asset.scene.traverse((object) => {

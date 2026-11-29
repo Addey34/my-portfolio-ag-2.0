@@ -10,6 +10,7 @@ import {
   PointLight,
   ShaderMaterial,
   TorusGeometry,
+  Vector3,
 } from 'three';
 
 /** Habillage d'instrument : les graduations sont décoratives, non scientifiques. */
@@ -19,6 +20,31 @@ export class GalaxySignature {
   private readonly time = { value: 0 };
   private readonly warm = new PointLight('#ffd296', 0, 12, 2);
   private readonly cool = new PointLight('#a5c8ef', 0, 12, 2);
+  private readonly warmLocal = new Vector3(-2, 2.7, 3.6);
+  private readonly coolLocal = new Vector3(2.8, 0.7, -2);
+  private stableLighting = false;
+
+  /** Inventaire constant : masquer le châssis ne doit pas recompiler le musée. */
+  attachLighting(root: Object3D): void {
+    this.stableLighting = true;
+    this.warm.position.copy(this.warmLocal);
+    this.cool.position.copy(this.coolLocal);
+    this.warm.layers.set(2);
+    this.cool.layers.set(2);
+    root.add(this.warm, this.cool);
+  }
+
+  syncLighting(): void {
+    if (!this.stableLighting || !this.group.parent || !this.group.visible)
+      return;
+    this.group.updateWorldMatrix(true, false);
+    this.warm.position
+      .copy(this.warmLocal)
+      .applyMatrix4(this.group.matrixWorld);
+    this.cool.position
+      .copy(this.coolLocal)
+      .applyMatrix4(this.group.matrixWorld);
+  }
   private readonly atmosphere = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -117,7 +143,7 @@ export class GalaxySignature {
     this.cool.position.set(2.8, 0.7, -2);
     this.warm.layers.set(2);
     this.cool.layers.set(2);
-    this.group.add(this.warm, this.cool);
+    if (!this.stableLighting) this.group.add(this.warm, this.cool);
     this.group.traverse((object) => {
       if (object instanceof Mesh) object.layers.set(2);
     });
@@ -187,8 +213,9 @@ export class GalaxySignature {
       material.depthWrite = presence >= 0.999;
     });
     this.atmosphere.uniforms.uAlpha.value = presence;
-    this.warm.intensity = 24 * presence;
-    this.cool.intensity = 16 * presence;
+    const lit = this.group.parent ? presence : 0;
+    this.warm.intensity = 24 * lit;
+    this.cool.intensity = 16 * lit;
     this.time.value = reduced || lite ? 0 : time;
   }
 
@@ -199,6 +226,8 @@ export class GalaxySignature {
     });
     this.warm.dispose();
     this.cool.dispose();
+    this.warm.removeFromParent();
+    this.cool.removeFromParent();
     this.group.removeFromParent();
     this.materials.forEach((material) => material.dispose());
     this.atmosphere.dispose();

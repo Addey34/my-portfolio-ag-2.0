@@ -155,7 +155,7 @@ function whenIdle(task: () => void): void {
 }
 
 /**
- * Écran d'attente : retiré quand la scène 3D est entièrement installée (événement `world-settled`),
+ * Écran d'attente : retiré après préparation initiale du héros (`world-settled`),
  * ou sur demande, après 12 s au plus tard, ou si la 3D est indisponible.
  */
 function initBootLoader(hasWorld: boolean): () => void {
