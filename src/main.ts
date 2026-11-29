@@ -21,6 +21,7 @@ import { CommandPalette } from '@/ui/CommandPalette';
 import { ControlPanel } from '@/ui/ControlPanel';
 import { SectionRail } from '@/ui/SectionRail';
 import { initFolio } from '@/ui/Folio';
+import { initObjectExploration } from '@/ui/ObjectExploration';
 import { initExhibitPlaque } from '@/ui/ExhibitPlaque';
 import { CONTACT_EMAIL } from '@/content/contact';
 import { initGitHubProfile } from '@/integrations/githubProfile';
@@ -267,6 +268,15 @@ function boot(): void {
     'world-3d'
   ) as HTMLCanvasElement | null;
   const visual = new VisualDirector();
+  const stopObjectExploration = initObjectExploration(visual);
+  let wasExploring = false;
+  const stopExplorationScroll = visual.onExplorationChange(() => {
+    const active = !!visual.getState().exploration?.kind;
+    // Arrêter une aimantation déjà engagée, sans suspendre le scroll volontaire.
+    if (active && !wasExploring)
+      scroll.scrollTo(window.scrollY, 0, { immediate: true });
+    wasExploring = active;
+  });
   const stopLivingSculptures = bindLivingSculptures(visual);
   // Sur petit écran, les dossiers opaques passent devant le décor pendant la lecture.
   const storyRoot = document.getElementById('scroll-root');
@@ -386,7 +396,7 @@ function boot(): void {
     }
     visual.render(now);
     sceneLab?.update(now);
-    choreographer.update(now);
+    if (!visual.getState().exploration?.kind) choreographer.update(now);
     fps?.tick(now);
   });
 
@@ -398,6 +408,8 @@ function boot(): void {
     stopStudyComposition();
     stopPlaque();
     stopLivingSculptures();
+    stopObjectExploration();
+    stopExplorationScroll();
     visual.destroy();
     sceneLab?.destroy();
     rail?.destroy();

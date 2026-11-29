@@ -58,6 +58,8 @@ import { TextureWarmupCache } from '@/visual/TextureWarmupCache';
 import { applyMaterialDetail, detailKindFor } from '@/visual/materialDetail';
 import { HeroStage } from '@/visual/HeroStage';
 import { magnotesOrganization } from '@/visual/magnotesLayout';
+import { ExplorationRig } from './ExplorationRig';
+import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
 
 const NODE_COUNT = 24;
@@ -276,9 +278,17 @@ const createFilamentGlowTexture = (): DataTexture => {
 /** Un seul monde WebGL traverse tout le récit, piloté par VisualDirector. */
 export class StoryWorld3D {
   private readonly renderer: WebGLRenderer | null;
+  // Le port Windows de WebKit perd la présentation du canvas après réallocation,
+  // même si readPixels contient toujours la scène. Safari natif n'est pas ciblé.
+  private readonly fixedPresentationSurface =
+    /^Win/.test(navigator.platform) &&
+    /AppleWebKit\//.test(navigator.userAgent) &&
+    !/(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent);
+  private presentationSized = false;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(42, 1, 0.1, 100);
   private readonly world = new Group();
+  private readonly explorationRig = new ExplorationRig(this.world);
   private readonly reduced = prefersReducedMotion();
   private readonly legacyMorphEnabled =
     import.meta.env.DEV &&
@@ -557,6 +567,27 @@ export class StoryWorld3D {
     return this.pointer;
   }
 
+  canExplore(kind: ExplorationKind): boolean {
+    return (
+      !!this.renderer &&
+      !this.renderer.getContext().isContextLost() &&
+      this.programsReady &&
+      !this.paused &&
+      this.explorationRig.ready(kind)
+    );
+  }
+
+  pickExploration(x: number, y: number): number | null {
+    const rect = this.canvas.getBoundingClientRect();
+    return this.explorationRig.pick(
+      x - rect.left,
+      y - rect.top,
+      rect.width,
+      rect.height,
+      this.camera
+    );
+  }
+
   setVisualState(state: VisualState): void {
     if (state.scene !== this.activeScene) {
       this.positions.forEach((position, index) =>
@@ -612,6 +643,7 @@ export class StoryWorld3D {
   }
 
   setPaused(paused: boolean): void {
+    if (paused) this.explorationRig.reset();
     this.paused = paused;
     this.canvas.toggleAttribute('data-paused', paused);
     this.canvas.style.visibility = paused ? 'hidden' : '';
@@ -656,7 +688,6 @@ export class StoryWorld3D {
   }
 
   render(time: number): void {
-    this.restoreMorph();
     if (!this.renderer || this.paused) return;
     const state = this.state;
     const scene = state?.scene ?? 'identity';
@@ -674,13 +705,17 @@ export class StoryWorld3D {
     const interval =
       this.reduced || !this.animated
         ? 1000
-        : this.liteMode
-          ? 50
-          : clockVisible
-            ? 0
-            : 1000 / 45;
+        : state?.exploration?.kind
+          ? 1000 / (this.liteMode ? 30 : 60)
+          : this.liteMode
+            ? 50
+            : clockVisible
+              ? 0
+              : 1000 / 45;
     if (time !== 0 && time - this.lastFrame < interval) return;
     this.lastFrame = time;
+    this.explorationRig.restore();
+    this.restoreMorph();
     const clockAgProgress = smooth(state?.clockAgProgress ?? 0);
     const identityStackProgress = clamp01(state?.identityStackProgress ?? 0);
     const stackSolutionsProgress = clamp01(state?.stackSolutionsProgress ?? 0);
@@ -736,23 +771,28 @@ export class StoryWorld3D {
       this.animated &&
       ((scene === 'studies' && studiesContactProgress > 0.001) ||
         (scene === 'contact' && studiesContactProgress < 0.999));
-    const crossing: Crossing = identityCrossing
-      ? 'identity-stack'
-      : stackCrossing
-        ? 'stack-solutions'
-        : solutionsCrossing
-          ? 'solutions-selection'
-          : selectionCrossing
-            ? 'selection-galaxy'
-            : galaxyCrossing
-              ? 'galaxy-ludora'
-              : cardCrossing
-                ? 'ludora-magnotes'
-                : studiesCrossing
-                  ? 'magnotes-studies'
-                  : contactCrossing
-                    ? 'studies-contact'
-                    : null;
+    // Le cabinet prend volontairement la pose du chapitre, même au bord d'un raccord.
+    // La progression narrative reste intacte et reprend dès la sortie.
+    const inspecting = this.state?.exploration?.kind === scene;
+    const crossing: Crossing = inspecting
+      ? null
+      : identityCrossing
+        ? 'identity-stack'
+        : stackCrossing
+          ? 'stack-solutions'
+          : solutionsCrossing
+            ? 'solutions-selection'
+            : selectionCrossing
+              ? 'selection-galaxy'
+              : galaxyCrossing
+                ? 'galaxy-ludora'
+                : cardCrossing
+                  ? 'ludora-magnotes'
+                  : studiesCrossing
+                    ? 'magnotes-studies'
+                    : contactCrossing
+                      ? 'studies-contact'
+                      : null;
     const crossingProgress =
       crossing === 'identity-stack'
         ? identityStackProgress
@@ -1247,7 +1287,29 @@ export class StoryWorld3D {
     // Tant que les shaders ne sont pas prêts, on ne dessine pas : la première utilisation
     // d'un programme non compilé bloque la page jusqu'à la fin de la compilation.
     if (!this.programsReady) return;
+    if (inspecting)
+      this.medallion.quaternion.copy(this.world.quaternion).invert();
+    this.explorationRig.apply(
+      state?.exploration,
+      scene,
+      this.canvas.clientWidth,
+      this.canvas.clientHeight,
+      time,
+      this.reduced || !this.animated
+    );
     this.renderer.render(this.scene, this.camera);
+    if (
+      this.explorationRig.publish(
+        this.canvas,
+        this.camera,
+        state?.exploration,
+        scene
+      )
+    ) {
+      this.canvas.dataset.explorationRender = JSON.stringify(
+        this.getRenderDiagnostics()
+      );
+    }
     const projection = this.state?.sculpture;
     const diagnostic =
       projection?.scene === scene ? JSON.stringify(projection) : '';
@@ -1308,6 +1370,7 @@ export class StoryWorld3D {
   }
 
   resize(): void {
+    this.explorationRig.reset();
     if (!this.renderer) return;
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
@@ -1316,16 +1379,22 @@ export class StoryWorld3D {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     // La surface WebGL reste bornée sur les grands écrans et les écrans Retina.
-    const pixelBudget = this.liteMode ? 1_000_000 : 1_600_000;
-    const budgetRatio = Math.sqrt(pixelBudget / (width * height));
-    this.renderer.setPixelRatio(
-      Math.min(
-        devicePixelRatio || 1,
-        this.liteMode ? 1 : compact ? 2 : 1.5,
-        budgetRatio
-      )
-    );
-    this.renderer.setSize(width, height, false);
+    // Sur ce port uniquement, la surface initiale reste stable et bornée à 1 Mpx.
+    // Le CSS adapte sa taille ; la caméra et les proxies suivent le viewport réel.
+    if (!this.fixedPresentationSurface || !this.presentationSized) {
+      const limited = this.liteMode || this.fixedPresentationSurface;
+      const pixelBudget = limited ? 1_000_000 : 1_600_000;
+      const budgetRatio = Math.sqrt(pixelBudget / (width * height));
+      this.renderer.setPixelRatio(
+        Math.min(
+          devicePixelRatio || 1,
+          limited ? 1 : compact ? 2 : 1.5,
+          budgetRatio
+        )
+      );
+      this.renderer.setSize(width, height, false);
+      this.presentationSized = true;
+    }
     const visibleHeight = 2 * 15 * Math.tan((42 * Math.PI) / 360);
     const visibleWidth = visibleHeight * this.camera.aspect;
     this.compact = compact;
@@ -1365,6 +1434,7 @@ export class StoryWorld3D {
 
   destroy(): void {
     this.destroyed = true;
+    this.explorationRig.dispose();
     this.initializedTextures.clear();
     window.clearTimeout(this.safetyTimer);
     this.warmupTimers.forEach((timer) => window.clearTimeout(timer));
@@ -3265,7 +3335,10 @@ export class StoryWorld3D {
       '/models/contact_letter.glb',
       'contact',
       this.collectCraftedNode,
-      () => undefined
+      (root) => {
+        this.explorationRig.installLetter(root);
+        window.dispatchEvent(new Event('object-exploration-ready'));
+      }
     );
   }
 
@@ -3373,12 +3446,14 @@ export class StoryWorld3D {
       if (pivots.length !== 4) return;
       pivots.sort((a, b) => a.name.localeCompare(b.name));
       this.stackCubePivots.push(...pivots);
+      this.explorationRig.installCube(asset.scene, pivots);
       asset.scene.visible = false;
       this.stackCube = asset.scene;
       this.stackCubeSparks = this.createSparks();
       asset.scene.add(this.stackCubeSparks);
       this.medallion.add(asset.scene);
       this.render(0);
+      window.dispatchEvent(new Event('object-exploration-ready'));
     });
   }
 

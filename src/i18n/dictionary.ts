@@ -16,6 +16,33 @@ export type Localized = Record<Locale, string>;
 type Dict = Record<string, string>;
 
 const fr: Dict = {
+  'inspect.launch.stack': 'Déplier le cube · 3D',
+  'inspect.launch.contact': 'Desceller la lettre · 3D',
+  'inspect.fallback':
+    'Le cabinet devient disponible dans son chapitre, avec le décor actif. Tout le contenu reste accessible ici.',
+  'inspect.stage':
+    'Objet à examiner, glissement horizontal ou flèches du clavier',
+  'inspect.gesture': 'Choisir la pièce · glisser ↔',
+  'inspect.close': 'Quitter',
+  'inspect.reset': 'Rétablir l’objet',
+  'inspect.parts': 'Choisir un module du cube',
+  'inspect.part.0': '01 Interface',
+  'inspect.part.1': '02 Interaction',
+  'inspect.part.2': '03 Données',
+  'inspect.part.3': '04 Livraison',
+  'inspect.title.stack': 'Anatomie du système',
+  'inspect.title.contact': 'Correspondance ouverte',
+  'inspect.hint.stack':
+    'Touchez un module, écartez les pièces puis tournez le module pour lire son revers gravé. Le glissement vertical garde le scroll.',
+  'inspect.hint.contact':
+    'Tirez horizontalement sur la lettre : le sceau se libère, puis le rabat s’ouvre. Le scroll reste libre.',
+  'inspect.amount.stack': 'Écarter et extraire le module',
+  'inspect.amount.contact': 'Desceller et ouvrir le pli',
+  'inspect.turn': 'Orientation de la pièce',
+  'inspect.letter.open':
+    'Le prochain échange peut être le vôtre. La lettre est une invitation : aucun message n’est envoyé ici.',
+  'inspect.letter.closed':
+    'Un cachet, un pli, une correspondance. Ouvrez progressivement la lettre, ou revenez au récit.',
   'folio.approach.build': '01 / Construire ↗',
   'folio.approach.connect': '02 / Relier ↗',
   'folio.approach.deliver': '03 / Livrer ↗',
@@ -262,6 +289,32 @@ const fr: Dict = {
 };
 
 const en: Dict = {
+  'inspect.launch.stack': 'Unfold the cube · 3D',
+  'inspect.launch.contact': 'Unseal the letter · 3D',
+  'inspect.fallback':
+    'The cabinet becomes available in its chapter with the scenery enabled. All content remains accessible here.',
+  'inspect.stage': 'Object to examine, horizontal drag or keyboard arrows',
+  'inspect.gesture': 'Choose a piece · drag ↔',
+  'inspect.close': 'Exit',
+  'inspect.reset': 'Restore the object',
+  'inspect.parts': 'Choose a cube module',
+  'inspect.part.0': '01 Interface',
+  'inspect.part.1': '02 Interaction',
+  'inspect.part.2': '03 Data',
+  'inspect.part.3': '04 Delivery',
+  'inspect.title.stack': 'Anatomy of a system',
+  'inspect.title.contact': 'Open correspondence',
+  'inspect.hint.stack':
+    'Touch a module, separate the pieces, then turn it to read its engraved back. Vertical gestures keep scrolling.',
+  'inspect.hint.contact':
+    'Pull horizontally on the letter: the seal releases, then the flap opens. Scrolling stays available.',
+  'inspect.amount.stack': 'Separate and extract the module',
+  'inspect.amount.contact': 'Unseal and open the fold',
+  'inspect.turn': 'Orient the piece',
+  'inspect.letter.open':
+    'The next exchange could be yours. The letter is an invitation: no message is sent here.',
+  'inspect.letter.closed':
+    'A seal, a fold, a correspondence. Open the letter gradually, or return to the story.',
   'folio.approach.build': '01 / Build ↗',
   'folio.approach.connect': '02 / Connect ↗',
   'folio.approach.deliver': '03 / Deliver ↗',

@@ -1,0 +1,205 @@
+/* Cabinet volontaire : le récit, la lampe, le rail et le scroll restent disponibles. */
+.inspection-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.contact__primary .inspection-entry {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+.inspection-launch,
+.inspection-panel button {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--brass-line);
+  border-radius: 2px;
+  color: var(--fg);
+  background: var(--plate-solid);
+  font: 500 0.8rem var(--font-display);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.inspection-launch::before {
+  content: '↔';
+  margin-right: 0.6rem;
+  color: var(--brass);
+}
+.inspection-launch:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.inspection-availability {
+  max-width: 26rem;
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.inspection-stage {
+  position: fixed;
+  z-index: 25;
+  left: calc(72% - min(18vw, 250px));
+  top: 24svh;
+  width: min(36vw, 500px);
+  height: min(44svh, 400px);
+  border: 1px solid var(--brass-line);
+  border-radius: 0;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.inspection-stage:active {
+  cursor: grabbing;
+}
+.inspection-stage__caption {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.8rem;
+  color: var(--brass);
+  background: var(--bg);
+  padding: 0.3rem 0.5rem;
+  font: 500 0.7rem var(--font-display);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+.inspection-stage__corner {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.4rem;
+  font-size: 1.5rem;
+  color: var(--brass);
+  pointer-events: none;
+}
+.inspection-panel {
+  position: fixed;
+  z-index: 34;
+  left: var(--edge, 13rem);
+  top: 48svh;
+  bottom: 2rem;
+  width: min(43vw, 37rem);
+  padding: 0 1rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0a1017;
+  border: 1px solid var(--brass-line);
+  border-top: 2px solid var(--brass);
+  color: #f6f3ed;
+  scrollbar-width: thin;
+}
+.inspection-panel__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.4rem;
+  background: #0a1017;
+  border-bottom: 1px solid var(--editorial-rule);
+}
+.inspection-panel__head h3 {
+  margin: 0;
+  font: 500 1rem var(--font-display);
+}
+.inspection-panel__head button {
+  flex-shrink: 0;
+}
+.inspection-hint,
+.inspection-reading {
+  font-size: 0.8rem;
+  color: #bdc8d5;
+  line-height: 1.5;
+  margin: 0.7rem 0;
+}
+.inspection-parts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.inspection-parts button {
+  padding-inline: 0.3rem;
+  font-size: 0.72rem;
+}
+.inspection-parts button[aria-pressed='true'] {
+  color: #10151c;
+  background: var(--brass);
+}
+.inspection-range {
+  display: grid;
+  gap: 0.1rem;
+  margin-block: 0.65rem;
+  color: #f6f3ed;
+  font-size: 0.8rem;
+}
+.inspection-range input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--brass);
+}
+.inspection-reset {
+  width: 100%;
+}
+.inspection-panel [hidden],
+.inspection-stage[hidden],
+.inspection-panel[hidden],
+.inspection-availability[hidden] {
+  display: none;
+}
+@media (max-width: 980px) {
+  body[data-exploring] :is(.hud, .wordmark, .rail) {
+    z-index: 26;
+  }
+  /* Fenêtre d'examen au-dessus du papier HTML ; le canvas unique reste intact. */
+  body[data-exploring] .story-background {
+    z-index: 24;
+    background: #080c12;
+    clip-path: inset(0 0 calc(100% - 132px - clamp(180px, 30svh, 260px)) 0);
+  }
+  body[data-exploring] #world-3d {
+    mask-image: none;
+  }
+  .inspection-stage {
+    left: 16px;
+    top: 132px;
+    width: calc(100% - 32px);
+    height: clamp(180px, 30svh, 260px);
+  }
+  .inspection-panel {
+    left: 16px;
+    width: calc(100% - 32px);
+    top: calc(132px + clamp(180px, 30svh, 260px) + 8px);
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    padding-inline: 0.75rem;
+  }
+  .inspection-panel__head {
+    gap: 0.4rem;
+  }
+  .inspection-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inspection-hint {
+    margin-block: 0.45rem;
+  }
+}
+@media (max-width: 980px) and (max-height: 600px) {
+  /* Le paysage conserve la sortie entière et un pupitre défilable sous la pièce. */
+  body[data-exploring] .story-background {
+    clip-path: inset(0 0 calc(100% - 64px - clamp(88px, 24svh, 132px)) 0);
+  }
+  .inspection-stage {
+    top: 64px;
+    height: clamp(88px, 24svh, 132px);
+  }
+  .inspection-panel {
+    top: calc(72px + clamp(88px, 24svh, 132px));
+  }
+}
+@media (max-width: 980px) and (max-height: 360px) {
+  .inspection-panel {
+    bottom: 56px;
+  }
+}
