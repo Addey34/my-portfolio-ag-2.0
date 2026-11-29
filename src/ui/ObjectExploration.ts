@@ -314,6 +314,8 @@ export function initObjectExploration(visual: VisualDirector): () => void {
   );
   window.addEventListener('world-ready', refresh, { signal });
   window.addEventListener('world-settled', refresh, { signal });
+  // Un modèle peut finir son analyse après la transition et le premier préchauffage.
+  window.addEventListener('object-exploration-ready', refresh, { signal });
   document
     .getElementById('world-3d')
     ?.addEventListener('webglcontextlost', () => exit(false), { signal });

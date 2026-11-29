@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import { waitForScrollEnd } from './scroll-settle';
 
 interface Pose {
@@ -43,6 +49,11 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     test.setTimeout(240000);
     page.setDefaultTimeout(25000);
     const errors: string[] = [];
+    let heldLetter: Route | undefined;
+    if (mode === 'normal')
+      await page.route('**/models/contact_letter.glb', (route) => {
+        heldLetter = route;
+      });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(() => {
       const inputs: unknown[] = [];
@@ -363,6 +374,17 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     await navigate('stack');
     await expect.poll(async () => (await pose(page)).kind).toBeNull();
     await navigate('contact');
+    if (mode === 'normal') {
+      // La transition finit avant l'arrivée du modèle : aucune navigation/locale/resize
+      // ne doit être nécessaire pour rendre le bouton disponible après son analyse.
+      await page.waitForTimeout(3000);
+      await expect(page.locator('[data-explore=contact]')).toBeDisabled();
+      expect(heldLetter).toBeDefined();
+      await heldLetter!.continue();
+      await expect(page.locator('[data-explore=contact]')).toBeEnabled({
+        timeout: 30000,
+      });
+    }
     await opened('contact');
     const letterClosed = await page
       .locator('.inspection-stage')
@@ -406,6 +428,30 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       });
       await act(page.locator('[data-explore-close]'));
       await expect(page.locator('.inspection-panel')).toBeHidden();
+      await opened('contact');
+      await page.setViewportSize({ width: 640, height: 360 });
+      await expect(page.locator('.inspection-panel')).toBeHidden();
+      await navigate('contact');
+      await opened('contact');
+      await expect(page.locator('[data-explore-close]')).toBeInViewport({
+        ratio: 1,
+      });
+      expect(
+        (await page.locator('.inspection-panel').boundingBox())!.height
+      ).toBeGreaterThan(100);
+      value = await pose(page);
+      await drag(value.parts[0].screen[0], value.parts[0].screen[1], 155);
+      await expect
+        .poll(async () => (await pose(page)).hinge)
+        .toBeGreaterThan(2.5);
+      await page.screenshot({
+        path: info.outputPath('letter-landscape-640x360.png'),
+      });
+      await act(page.locator('[data-explore-close]'));
+      await expect(page.locator('.inspection-panel')).toBeHidden();
+      await expect
+        .poll(async () => (await pose(page)).paperVisible)
+        .toBe(false);
       await opened('contact');
     }
     await page.locator('.wordmark').click();

@@ -3322,7 +3322,10 @@ export class StoryWorld3D {
       '/models/contact_letter.glb',
       'contact',
       this.collectCraftedNode,
-      (root) => this.explorationRig.installLetter(root)
+      (root) => {
+        this.explorationRig.installLetter(root);
+        window.dispatchEvent(new Event('object-exploration-ready'));
+      }
     );
   }
 
@@ -3437,6 +3440,7 @@ export class StoryWorld3D {
       asset.scene.add(this.stackCubeSparks);
       this.medallion.add(asset.scene);
       this.render(0);
+      window.dispatchEvent(new Event('object-exploration-ready'));
     });
   }
 

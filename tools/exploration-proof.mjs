@@ -1,4 +1,4 @@
-/* global window, document, performance, requestAnimationFrame, WheelEvent, scrollBy, WebGL2RenderingContext */
+/* global window, document, performance, requestAnimationFrame, queueMicrotask, WheelEvent, scrollBy, WebGL2RenderingContext */
 import { chromium, devices } from '@playwright/test';
 import { mkdir, writeFile, readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -17,10 +17,33 @@ const profiles = [
   ['android', devices['Pixel 7']],
 ];
 const settle = async (page) => {
-  await page.waitForTimeout(2200);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = -1,
+          stable = 0;
+        const step = () => {
+          stable = Math.abs(window.scrollY - last) < 0.5 ? stable + 1 : 0;
+          last = window.scrollY;
+          if (stable >= 8) resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      })
+  );
 };
 const navigate = async (page, id) => {
-  await page.locator(`[data-rail="${id}"]`).click();
+  if (id === 'contact') await page.locator('.hud__btn--link').click();
+  else {
+    const link = page.locator(`[data-rail="${id}"]`);
+    const box = await link.boundingBox();
+    const viewport = page.viewportSize();
+    if (box && (box.x < 0 || box.x + box.width > viewport.width)) {
+      await page.locator('.rail__dot[aria-current="location"]').press('Home');
+      await settle(page);
+    }
+    await link.click();
+  }
   await settle(page);
 };
 const open = async (page, kind) => {
@@ -38,7 +61,9 @@ const open = async (page, kind) => {
     else scrollBy(0, top);
   });
   await settle(page);
-  await launch.click();
+  await page.waitForTimeout(250);
+  if (page.viewportSize().width < 980) await launch.tap();
+  else await launch.click();
   await page.waitForFunction((kind) => {
     const pose = JSON.parse(
       document.querySelector('canvas').dataset.explorationPose ?? '{}'
@@ -51,6 +76,7 @@ const getPose = (page) =>
 const sample = async (page, action) => {
   await page.evaluate(() => {
     window.__probe.frames = [];
+    window.__probe.gpu = [];
   });
   const sampling = page.evaluate(
     () =>
@@ -66,6 +92,9 @@ const sample = async (page, action) => {
             resolve({
               rafMs: raw,
               renders: window.__probe.frames,
+              gpuDrawMs: window.__probe.gpu.filter(
+                (value) => value.at >= start
+              ),
               resources: {
                 textures: window.__probe.textures.size,
                 buffers: window.__probe.buffers.size,
@@ -85,15 +114,42 @@ const sample = async (page, action) => {
 const drag = async (page, kind, distance) => {
   const value = await getPose(page);
   const [x, y] = value.parts[kind === 'stack' ? value.selected : 0].screen;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + distance, y, { steps: 30 });
-  await page.mouse.up();
+  if (page.viewportSize().width < 980) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + (distance * i) / 8, y }],
+      });
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(180);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await cdp.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + distance, y, { steps: 30 });
+    await page.mouse.up();
+  }
 };
 try {
-  if (mode === 'measure') {
+  if (mode.startsWith('measure')) {
     const results = [];
     for (const [profile, device] of profiles) {
+      if (
+        process.env.EXPLORATION_PROFILE &&
+        profile !== process.env.EXPLORATION_PROFILE
+      )
+        continue;
+      if (mode === 'measure-warm' && profile !== 'desktop') continue;
       for (const [order, phase] of [
         'before',
         'after',
@@ -102,6 +158,10 @@ try {
       ].entries()) {
         const page = await browser.newPage(device);
         await page.addInitScript(() => {
+          window.__worldSettled = false;
+          window.addEventListener('world-settled', () => {
+            window.__worldSettled = true;
+          });
           const probe = (window.__probe = {
             frames: [],
             calls: 0,
@@ -109,8 +169,46 @@ try {
             last: 0,
             textures: new Set(),
             buffers: new Set(),
+            gpu: [],
+            lastResourceChange: performance.now(),
           });
           const proto = WebGL2RenderingContext.prototype;
+          const pending = [];
+          const free = [];
+          let activeQuery = false;
+          let timer;
+          // Intervalle GPU réel des commandes de dessin, sans gl.finish ni lecture bloquante.
+          // Les clears précédant le premier dessin restent hors de cet intervalle.
+          const beginGpuDraws = (gl) => {
+            if (activeQuery) return;
+            if (timer === undefined)
+              timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+            if (!timer) return;
+            for (let i = pending.length - 1; i >= 0; i--) {
+              const entry = pending[i];
+              if (!gl.getQueryParameter(entry.query, gl.QUERY_RESULT_AVAILABLE))
+                continue;
+              const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT);
+              probe.gpu.push({
+                at: entry.at,
+                durationMs:
+                  gl.getQueryParameter(entry.query, gl.QUERY_RESULT) / 1e6,
+                disjoint,
+              });
+              free.push(entry.query);
+              pending.splice(i, 1);
+            }
+            if (pending.length > 16) return;
+            const query = free.pop() ?? gl.createQuery();
+            const at = performance.now();
+            gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+            activeQuery = true;
+            queueMicrotask(() => {
+              gl.endQuery(timer.TIME_ELAPSED_EXT);
+              pending.push({ query, at });
+              activeQuery = false;
+            });
+          };
           for (const [kind, collection] of [
             ['Texture', probe.textures],
             ['Buffer', probe.buffers],
@@ -118,15 +216,22 @@ try {
             const create = proto['create' + kind];
             const dispose = proto['delete' + kind];
             proto['create' + kind] = function (...args) {
+              probe.lastResourceChange = performance.now();
               const resource = Reflect.apply(create, this, args);
               if (resource) collection.add(resource);
               return resource;
             };
             proto['delete' + kind] = function (resource) {
+              probe.lastResourceChange = performance.now();
               collection.delete(resource);
               return Reflect.apply(dispose, this, [resource]);
             };
           }
+          const createProgram = proto.createProgram;
+          proto.createProgram = function () {
+            probe.lastResourceChange = performance.now();
+            return Reflect.apply(createProgram, this, []);
+          };
           const clear = proto.clear;
           proto.clear = function (mask) {
             if (mask & this.COLOR_BUFFER_BIT) {
@@ -152,6 +257,7 @@ try {
           ]) {
             const original = proto[name];
             proto[name] = function (...args) {
+              beginGpuDraws(this);
               probe.calls++;
               const count = args[name.startsWith('drawElements') ? 1 : 2];
               const instances = name.endsWith('Instanced')
@@ -169,6 +275,10 @@ try {
           .locator('#boot-loader')
           .waitFor({ state: 'hidden', timeout: 90000 });
         const bootLoaderHiddenMs = Date.now() - bootStart;
+        await page.waitForFunction(() => window.__worldSettled, undefined, {
+          timeout: 90000,
+        });
+        const worldSettledMs = Date.now() - bootStart;
         const hardware = await page.locator('canvas').evaluate((c) => {
           const gl = c.getContext('webgl2');
           const ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -189,6 +299,18 @@ try {
         )
           throw new Error('Le protocole exige un GPU matériel identifié.');
         await navigate(page, 'stack');
+        if (mode === 'measure-warm') {
+          // Le premier world-settled peut précéder l'analyse de tous les GLB différés.
+          // Même parcours préparatoire A/B, puis5s sans création/libération GPU.
+          await navigate(page, 'contact');
+          await navigate(page, 'stack');
+          await page.waitForFunction(
+            () => performance.now() - window.__probe.lastResourceChange > 5000,
+            undefined,
+            { timeout: 90000 }
+          );
+        }
+        const readyToSampleMs = Date.now() - bootStart;
         phases.stackIdle = await sample(page);
         phases.stackToContact = await sample(page, () =>
           navigate(page, 'contact')
@@ -224,16 +346,22 @@ try {
           phase,
           order,
           bootLoaderHiddenMs,
+          worldSettledMs,
+          readyToSampleMs,
           hardware,
           phases,
         });
         await writeFile(
-          `${root}/performance-raw.json`,
+          `${root}/${mode === 'measure-warm' ? 'performance-warm-raw.json' : 'performance-raw.json'}`,
           JSON.stringify(
             {
               protocol:
-                'Production ABBA, nouveaux contextes, même Chromium ANGLE D3D11 ; caches GPU non purgés. Fenêtres 2200ms ; rAF et cadence des clear WebGL distincts du temps GPU et de INP. Compteurs GL instrumentés identiquement A/B ; probes hors code applicatif. Première arrivée et régime chaud conservés ; pas de temps GPU revendiqué.',
+                'Production ABBA, nouveaux contextes, même Chromium ANGLE D3D11 ; caches GPU non purgés. Fenêtres2200ms ; rAF distinct du GPU et de INP. Clears GL bruts conservés : pour cube/lettre stables sans ombres portées, calls>0 décrit le passage principal ; aux raccords/retours, des passages supplémentaires d’ombres peuvent aussi être non vides, ne pas les compter comme des images. EXT_disjoint_timer_query_webgl2 : intervalle GPU du premier dessin à la fin du callback, terminé par microtask ; clears antérieurs exclus, attente éventuelle entre soumissions incluse, résultats disponibles lus sans blocage, disjoint conservé et exclu des statistiques valides. Ce n’est ni un temps GPU global ni une mesure de GPU occupé exclusivement. Sondes identiques A/B, hors produit. Collectes précoces et pics défavorables conservés.',
               browser: browser.version(),
+              sampling:
+                mode === 'measure-warm'
+                  ? 'Desktop préparé : même parcours Stack→Contact→Stack, puis5s sans ressource/programme GPU créé/libéré avant l’échantillon ; des allocations peuvent reprendre au raccord suivant. Nouveau contexte pour chaque passe ABBA, aucune stabilité globale revendiquée.'
+                  : 'Première traversée après premier world-settled : ce signal ne garantit pas que tous les GLB différés soient analysés. Pics de chargement conservés, aucun régime stabilisé certifié.',
               results,
             },
             null,
@@ -267,7 +395,16 @@ try {
   } else {
     for (const [profile, device] of profiles)
       for (const phase of ['before', 'after']) {
-        const dir = `${root}/visual/${phase}/${profile}`;
+        if (
+          process.env.EXPLORATION_PROOF_PHASE &&
+          phase !== process.env.EXPLORATION_PROOF_PHASE
+        )
+          continue;
+        const folder =
+          phase === 'after' && process.env.EXPLORATION_PROOF_PHASE === 'after'
+            ? 'after-final'
+            : phase;
+        const dir = `${root}/visual/${folder}/${profile}`;
         await mkdir(dir, { recursive: true });
         const page = await browser.newPage({
           ...device,
@@ -309,6 +446,40 @@ try {
           await page.waitForTimeout(800);
           await page.screenshot({
             path: `${dir}/${kind}-returned.png`,
+            scale: 'css',
+          });
+        }
+        if (phase === 'after') {
+          await page.locator('#lang-toggle').click();
+          await open(page, 'contact');
+          if (
+            (await page.locator('#inspection-title').textContent()) !==
+            'Open correspondence'
+          )
+            throw new Error('La correspondance doit être traduite en anglais.');
+          await page.locator('[data-explore-amount]').focus();
+          await page.keyboard.press('End');
+          await page.waitForFunction(
+            () =>
+              JSON.parse(
+                document.querySelector('canvas').dataset.explorationPose
+              ).paperVisible
+          );
+          await page.screenshot({
+            path: `${dir}/contact-english-open.png`,
+            scale: 'css',
+          });
+          await page.locator('#lang-toggle').click();
+          await page.waitForFunction(() => {
+            const p = JSON.parse(
+              document.querySelector('canvas').dataset.explorationPose
+            );
+            return (
+              p.weight === 0 && !p.paperVisible && Math.abs(p.hinge) < 0.0001
+            );
+          });
+          await page.screenshot({
+            path: `${dir}/contact-locale-return.png`,
             scale: 'css',
           });
         }

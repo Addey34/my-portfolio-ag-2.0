@@ -319,12 +319,17 @@ export class ExplorationRig {
     this.applied = true;
     const mix = this.weight;
     const compact = width <= 980;
-    const stageHeight = compact
-      ? Math.max(180, Math.min(260, height * 0.3))
-      : Math.min(400, height * 0.44);
-    const centerY = compact
-      ? 132 + stageHeight / 2
-      : height * 0.24 + stageHeight / 2;
+    const short = compact && height <= 600;
+    const stageHeight = short
+      ? Math.max(88, Math.min(132, height * 0.24))
+      : compact
+        ? Math.max(180, Math.min(260, height * 0.3))
+        : Math.min(400, height * 0.44);
+    const centerY = short
+      ? 64 + stageHeight / 2
+      : compact
+        ? 132 + stageHeight / 2
+        : height * 0.24 + stageHeight / 2;
     this.world.position.x +=
       ((((compact ? 0.5 : 0.72) - 0.5) * 11.516 * width) / height -
         this.world.position.x) *
