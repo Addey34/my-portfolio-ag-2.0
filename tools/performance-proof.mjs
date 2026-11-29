@@ -106,6 +106,7 @@ try {
           availability: {},
           actions: [],
           firstDraw: null,
+          visibleScene: null,
           settled: [],
           ready: [],
           loader: null,
@@ -189,6 +190,14 @@ try {
         const frame = (now) => {
           if (last) data.frames.push([now, now - last]);
           last = now;
+          if (data.visibleScene === null && data.ready.length) {
+            const canvas = document.querySelector('#world-3d');
+            if (
+              canvas &&
+              window.getComputedStyle(canvas).visibility !== 'hidden'
+            )
+              data.visibleScene = now;
+          }
           for (const kind of ['stack', 'contact']) {
             if (!data.availability[kind]) {
               const button = document.querySelector(
