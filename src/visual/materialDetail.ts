@@ -269,7 +269,8 @@ if (uDetailKind > 0.5) {
   roughnessFactor = clamp(roughnessFactor - detailEdge * uDetailWear.y, 0.04, 1.0);
   diffuseColor.rgb *= 1.0 + detailEdge * uDetailWear.x;
 }
-if (uDetailKind > 0.5 && uDetailAmp.x > 0.0) {
+// La variante compacte renvoie une hauteur nulle. Éviter les dérivées et la normalisation.
+if (uDetailKind > 0.5 && uDetailAmp.x > 0.0 && uDetailWear.z > 0.5) {
   vec2 dH = vec2(dFdx(detailS.x), dFdy(detailS.x)) * uDetailAmp.x;
   normal = detailPerturb(-vViewPosition, normal, dH, faceDirection);
 }
