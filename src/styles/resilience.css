@@ -22,7 +22,7 @@
   font-size: 0.95rem;
   overflow-wrap: anywhere;
 }
-.resilience__instrument h5 {
+.resilience__instrument h4 {
   font:
     600 1rem 'Space Grotesk',
     sans-serif;
@@ -147,6 +147,13 @@
     grid-template-columns: 1fr;
   }
   .resilience__controls > button {
-    flex: 1;
+    flex: 1 1 8rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .resilience__instrument select {
+    appearance: auto;
+    padding-inline-end: 0.85rem;
   }
 }

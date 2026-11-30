@@ -127,7 +127,7 @@ export function mountAigenExecutionLab(mount: HTMLElement): { reset(): void } {
     placeholder.className = 'execution__empty';
     const content = document.createElement('div');
     content.className = 'execution__job';
-    const title = document.createElement('h5');
+    const title = document.createElement('h4');
     title.id = `execution-ticket-${index}`;
     const state = document.createElement('p');
     state.className = 'execution__state';
@@ -176,7 +176,7 @@ export function mountAigenExecutionLab(mount: HTMLElement): { reset(): void } {
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.className = 'execution__reset';
-  const logTitle = document.createElement('h5');
+  const logTitle = document.createElement('h4');
   logTitle.id = 'execution-journal';
   const log = document.createElement('ol');
   log.className = 'execution__log';

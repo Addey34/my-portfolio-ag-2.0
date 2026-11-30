@@ -106,7 +106,7 @@ export function mountSiteguardianResilienceLab(mount: HTMLElement): {
   };
   const intro = make('p');
   const dial = make('div', 'resilience__dial');
-  const state = make('h5', 'resilience__state');
+  const state = make('h4', 'resilience__state');
   const incident = make('p', 'resilience__incident');
   const counters = make('p', 'resilience__counters');
   dial.append(state, incident, counters);
@@ -162,7 +162,7 @@ export function mountSiteguardianResilienceLab(mount: HTMLElement): {
     return { kind, title, select };
   });
   const policy = make('p', 'resilience__note');
-  const scoreTitle = make('h5');
+  const scoreTitle = make('h4');
   const scores = make('div', 'resilience__scores');
   const scenarios = (Object.keys(SCENARIOS) as Scenario[]).map((name) => {
     const button = make('button');
@@ -187,7 +187,7 @@ export function mountSiteguardianResilienceLab(mount: HTMLElement): {
       model.probe(SCENARIOS[selected][cursor++]);
     render();
   });
-  const logTitle = make('h5');
+  const logTitle = make('h4');
   logTitle.id = 'resilience-log';
   const log = make('ol', 'resilience__strip');
   log.setAttribute('aria-labelledby', logTitle.id);

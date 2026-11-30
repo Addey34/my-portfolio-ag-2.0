@@ -875,8 +875,9 @@
 }
 
 @media (min-width: 861px) and (max-width: 980px) {
-  .chapter__inner {
-    padding-left: var(--pad);
+  .section--studies,
+  .section--contact {
+    padding-left: var(--edge);
   }
 }
 
@@ -1796,7 +1797,10 @@
 }
 .execution__tasks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(11rem, calc(50% - 0.3rem))), 1fr)
+  );
   gap: 0.6rem;
   list-style: none;
   padding: 0;
@@ -1822,7 +1826,7 @@
 .execution__empty[hidden] {
   display: none;
 }
-.execution__job h5 {
+.execution__job h4 {
   margin: 0;
   font: 600 0.9rem var(--font-display);
 }
@@ -1868,7 +1872,7 @@
   color: var(--chapter-accent);
   min-height: 4.5rem;
 }
-.execution__instrument > h5 {
+.execution__instrument > h4 {
   margin: 0.2rem 0 0;
   font-size: var(--label-size);
 }

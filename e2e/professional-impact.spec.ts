@@ -108,7 +108,9 @@ uiTest(
     await page.locator('#contact-message').fill('Besoin test');
     await page.locator('button[type=submit]').click();
     const mail = await page.locator('html').getAttribute('data-test-mailto');
-    expect(decodeURIComponent(mail ?? '')).toContain('subject=Mission — Test');
+    expect(new URL(mail!).searchParams.get('subject')).toBe(
+      'Mission / Applications full-stack — Test'
+    );
 
     // Le choix reste modifiable et se désactive.
     await page.locator('.contact__intent[data-intent="role"]').click();
@@ -300,7 +302,9 @@ test('sans WebGL : identité, familles, missions et contact restent utilisables'
   await page.locator('#contact-message').fill('Sans WebGL');
   await page.locator('button[type=submit]').click();
   const mail = await page.locator('html').getAttribute('data-test-mailto');
-  expect(decodeURIComponent(mail ?? '')).toContain('subject=Mission — Test');
+  expect(new URL(mail!).searchParams.get('subject')).toBe(
+    'Mission / Applications full-stack — Test'
+  );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   ).toBeLessThanOrEqual(1);
