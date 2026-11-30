@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
 
+test('la lettre ultra-large laisse une colonne à la sculpture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto('/#contact');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 60000 });
+  const paper = await page.locator('.contact__letter').boundingBox();
+  if (!paper) throw new Error('Lettre absente');
+  expect(paper.x + paper.width).toBeLessThan(3440 * 0.64);
+});
+
 test('les dossiers et la correspondance libèrent la colonne de navigation', async ({
   page,
 }) => {

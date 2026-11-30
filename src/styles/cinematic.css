@@ -377,7 +377,7 @@
   .section--offers .section-copy,
   .section--offers .offer-grid {
     grid-column: 1;
-    width: min(100%, calc(60vw - var(--edge)));
+    width: min(42rem, 100%, calc(60vw - var(--edge)));
   }
 
   .section--offers .offer-grid {
