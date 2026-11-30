@@ -112,64 +112,65 @@
       <span class="scroll-progress__bar"></span>
     </div>
 
-    <!-- Wordmark fixe haut-gauche, retour en haut. -->
-    <a
-      class="wordmark"
-      href="#top"
-      data-i18n-aria="nav.hero"
-      aria-label="Retour en haut"
-      >AG</a
-    >
-
-    <!-- HUD fixe : reglages visuels, langue et palette. -->
-    <div class="hud">
-      <a class="hud__btn hud__btn--link" href="#contact" data-i18n="nav.contact"
-        >Contact</a
-      >
-      <button
-        id="controls-open"
-        class="hud__btn hud__btn--icon"
-        type="button"
-        data-i18n-aria="controls.aria"
-        aria-label="Réglages visuels"
-      >
-        &#9881;
-      </button>
+    <header>
+      <!-- Wordmark fixe haut-gauche, retour en haut. -->
       <a
-        id="lang-toggle"
-        class="hud__btn"
-        href="/en/"
-        hreflang="en"
-        lang="en"
-        aria-label="Passer le site en anglais"
-        >EN</a
+        class="wordmark"
+        href="#top"
+        data-i18n-aria="nav.hero"
+        aria-label="Retour en haut"
+        >AG</a
       >
-      <button
-        id="palette-open"
-        class="hud__btn hud__btn--cmd"
-        type="button"
-        data-i18n-aria="palette.aria"
-        aria-label="Ouvrir la palette de commandes"
-      >
-        <!-- Loupe visible on touch, keyboard hint on desktop. -->
-        <svg
-          class="hud__cmd-icon"
-          viewBox="0 0 24 24"
-          width="17"
-          height="17"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <line x1="21" y1="21" x2="16.5" y2="16.5" />
-        </svg>
-        <kbd class="hud__kbd">Ctrl K</kbd>
-      </button>
-    </div>
 
+      <!-- HUD fixe : reglages visuels, langue et palette. -->
+      <div class="hud">
+        <a class="hud__btn hud__btn--link" href="#contact" data-i18n="nav.contact"
+          >Contact</a
+        >
+        <button
+          id="controls-open"
+          class="hud__btn hud__btn--icon"
+          type="button"
+          data-i18n-aria="controls.aria"
+          aria-label="Réglages visuels"
+        >
+          &#9881;
+        </button>
+        <a
+          id="lang-toggle"
+          class="hud__btn"
+          href="/en/"
+          hreflang="en"
+          lang="en"
+          aria-label="Passer le site en anglais"
+          >EN</a
+        >
+        <button
+          id="palette-open"
+          class="hud__btn hud__btn--cmd"
+          type="button"
+          data-i18n-aria="palette.aria"
+          aria-label="Ouvrir la palette de commandes"
+        >
+          <!-- Loupe visible on touch, keyboard hint on desktop. -->
+          <svg
+            class="hud__cmd-icon"
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.5" y2="16.5" />
+          </svg>
+          <kbd class="hud__kbd">Ctrl K</kbd>
+        </button>
+      </div>
+    </header>
     <main id="scroll-root">
       <!-- HERO -->
       <section id="top" class="section section--hero" data-scene="hero">

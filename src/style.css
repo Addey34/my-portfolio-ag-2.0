@@ -3533,6 +3533,17 @@ button:focus-visible {
   }
 }
 
+/* Sur tablette large, le cartel partage la marge du rail avec le monogramme. */
+@media (min-width: 861px) and (max-width: 980px) {
+  .exhibit-plaque {
+    top: auto;
+    bottom: 1rem;
+    left: 1rem;
+    width: calc(var(--edge) - 2rem);
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .exhibit-plaque {
     transition: none;
@@ -3647,7 +3658,7 @@ button:focus-visible {
     font-size: 1rem;
     text-align: right;
   }
-  .rail__map[popover] {
+  .rail__map {
     position: fixed;
     inset: auto 0.75rem calc(4rem + env(safe-area-inset-bottom));
     margin: 0 auto;
@@ -3663,12 +3674,20 @@ button:focus-visible {
     color: var(--fg);
     box-shadow: 0 1rem 3rem #0009;
   }
+  .rail__map--fallback {
+    display: none;
+  }
+  .is-map-open .rail__map--fallback {
+    display: grid;
+  }
   .rail__map:popover-open {
     display: grid;
+  }
+  .rail__map {
     grid-template-columns: 1fr 1fr;
     gap: 0.25rem;
   }
-  .rail__map[popover] .rail__dot {
+  .rail .rail__map .rail__dot {
     position: relative;
     inset: auto;
     display: grid;
@@ -3686,12 +3705,12 @@ button:focus-visible {
     color: var(--fg);
     text-decoration: none;
   }
-  .rail__map[popover] .rail__dot::before {
+  .rail .rail__map .rail__dot::before {
     content: attr(data-ordinal);
     color: var(--brass);
     font: 0.6rem monospace;
   }
-  .rail__map[popover] .rail__label {
+  .rail .rail__map .rail__label {
     position: static;
     transform: none;
     opacity: 1;
@@ -3705,17 +3724,17 @@ button:focus-visible {
     font-size: 0.76rem;
     text-shadow: none;
   }
-  .rail__map[popover] .rail__marker {
+  .rail .rail__map .rail__marker {
     width: 0.35rem;
     height: 0.35rem;
     transform: none;
     box-shadow: none;
   }
-  .rail__map[popover] .is-current {
+  .rail .rail__map .is-current {
     background: #c9a45c18;
     border-color: var(--brass);
   }
-  .rail__map[popover] .rail__dot:focus-visible {
+  .rail .rail__map .rail__dot:focus-visible {
     outline: 2px solid var(--brass);
     outline-offset: -3px;
     box-shadow: none;

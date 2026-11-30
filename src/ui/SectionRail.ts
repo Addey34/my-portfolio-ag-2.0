@@ -49,8 +49,16 @@ export class SectionRail {
   private chapter!: HTMLElement;
   private count!: HTMLElement;
   private expanded = false;
+  private readonly nativePopover =
+    typeof HTMLElement.prototype.showPopover === 'function' &&
+    typeof HTMLElement.prototype.hidePopover === 'function' &&
+    'popoverTargetElement' in HTMLButtonElement.prototype &&
+    CSS.supports('selector(:popover-open)');
   private readonly onMapToggle = () => {
-    this.expanded = this.map.matches(':popover-open');
+    if (this.nativePopover) this.setExpanded(this.map.matches(':popover-open'));
+  };
+  private setExpanded(open: boolean): void {
+    this.expanded = open;
     this.nav.classList.toggle('is-map-open', this.expanded);
     this.toggle.setAttribute('aria-expanded', String(this.expanded));
     this.renderFocus(this.activeId);
@@ -65,6 +73,15 @@ export class SectionRail {
           link.offsetTop - this.map.clientHeight * 0.4
         );
     }
+  }
+  private readonly onOutsidePointer = (event: PointerEvent) => {
+    if (
+      !this.nativePopover &&
+      this.expanded &&
+      event.target instanceof Node &&
+      !this.nav.contains(event.target)
+    )
+      this.closeMap();
   };
   private readonly onFocusIn = (event: FocusEvent) => {
     if (
@@ -115,7 +132,8 @@ export class SectionRail {
       this.nav.style.removeProperty('--rail-drag-shift');
     }
     this.closeMap();
-    if (this.horizontalQuery.matches) this.map.setAttribute('popover', 'auto');
+    if (this.horizontalQuery.matches && this.nativePopover)
+      this.map.setAttribute('popover', 'auto');
     else this.map.removeAttribute('popover');
     this.renderFocus(this.activeId);
   };
@@ -141,6 +159,8 @@ export class SectionRail {
     this.map.addEventListener('toggle', this.onMapToggle);
     this.map.addEventListener('keydown', this.onMapKey);
     document.addEventListener('focusin', this.onFocusIn);
+    if (!this.nativePopover)
+      document.addEventListener('pointerdown', this.onOutsidePointer);
     // Le directeur partage les mêmes seuils de section avec le rail.
     this.unsubscribeScene = visual.onSceneChange((scene) => {
       this.scene = scene;
@@ -185,10 +205,12 @@ export class SectionRail {
     this.map.id = 'rail-map';
     this.map.className = 'rail__map';
     this.map.dataset.lenisPrevent = '';
-    this.toggle.popoverTargetElement = this.map;
-    this.toggle.popoverTargetAction = 'toggle';
+    if (this.nativePopover) this.toggle.popoverTargetElement = this.map;
+    else this.map.classList.add('rail__map--fallback');
     this.toggle.addEventListener('click', (event) => {
       if (this.suppressClick) event.preventDefault();
+      else if (!this.nativePopover && this.horizontalQuery.matches)
+        this.setExpanded(!this.expanded);
     });
     this.chapter = document.createElement('span');
     this.chapter.className = 'rail__chapter';
@@ -330,8 +352,7 @@ export class SectionRail {
 
   private startDrag(event: PointerEvent): void {
     if (event.button !== 0) return;
-    if (this.horizontalQuery.matches && this.map.matches(':popover-open'))
-      return;
+    if (this.horizontalQuery.matches && this.isMapVisible()) return;
     this.suppressClick = false;
     const axis: RailAxis = this.horizontalQuery.matches ? 'x' : 'y';
     const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
@@ -470,6 +491,7 @@ export class SectionRail {
 
   /** Rend la proximité lisible sans transformer chaque point en bouton criard. */
   private updateProximity(event: PointerEvent): void {
+    if (this.horizontalQuery.matches) return;
     const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.rail__dot'
     );
@@ -511,8 +533,21 @@ export class SectionRail {
     return this.expanded;
   }
 
+  private isMapVisible(): boolean {
+    return this.nativePopover
+      ? this.map.matches(':popover-open')
+      : this.expanded;
+  }
+
   private closeMap(): void {
-    if (this.map.matches(':popover-open')) this.map.hidePopover();
+    if (!this.isMapVisible()) return;
+    if (this.nativePopover) this.map.hidePopover();
+    else {
+      const restore = this.map.contains(document.activeElement);
+      this.setExpanded(false);
+      if (restore && this.horizontalQuery.matches)
+        this.toggle.focus({ preventScroll: true });
+    }
   }
 
   destroy(): void {
@@ -521,6 +556,7 @@ export class SectionRail {
     this.map.removeEventListener('toggle', this.onMapToggle);
     this.map.removeEventListener('keydown', this.onMapKey);
     document.removeEventListener('focusin', this.onFocusIn);
+    document.removeEventListener('pointerdown', this.onOutsidePointer);
     this.unsubscribeScene();
     this.introTrigger.kill();
     this.nav.removeEventListener('pointermove', this.onPointerMove);
