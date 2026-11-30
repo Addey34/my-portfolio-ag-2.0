@@ -337,6 +337,7 @@ function boot(): void {
   initReveals();
   initScrollScenes();
   const transitions = new SectionTransitions();
+  transitions.onModeChange((mode) => visual.setCinematic(mode === 'story'));
 
   // 8. Panneau de réglages visuels (⚙) : fond, souris, chapitres.
   const controls = new ControlPanel({
@@ -396,7 +397,8 @@ function boot(): void {
     }
     visual.render(now);
     sceneLab?.update(now);
-    if (!visual.getState().exploration?.kind) choreographer.update(now);
+    if (!visual.getState().exploration?.kind && !rail?.isOpen)
+      choreographer.update(now);
     fps?.tick(now);
   });
 

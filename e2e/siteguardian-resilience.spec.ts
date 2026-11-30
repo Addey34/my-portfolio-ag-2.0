@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 test.use({ video: 'on' });
 for (const fallback of [false, true]) {
@@ -59,6 +59,7 @@ for (const fallback of [false, true]) {
       }
     };
     const navigate = async (id: string) => {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       await waitForScrollEnd(page);
       await expect(

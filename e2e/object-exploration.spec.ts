@@ -5,7 +5,7 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 interface Pose {
   kind: 'stack' | 'contact' | null;
@@ -91,8 +91,11 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
         } as typeof original;
       });
     const navigate = async (id: string) => {
-      if (id === 'stack') await page.locator('.rail a[href="#stack"]').click();
-      else if (id === 'contact') await page.locator('.hud__btn--link').click();
+      if (id === 'stack') {
+        await openRail(page);
+        await page.locator('.rail a[href="#stack"]').click();
+      } else if (id === 'contact')
+        await page.locator('.hud__btn--link').click();
       else {
         await page.locator('#palette-open').click();
         await page

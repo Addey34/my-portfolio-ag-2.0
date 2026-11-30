@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 // La vidéo du parcours sert aussi de source à la courte démonstration, sans nouveau navigateur.
 test.use({ video: 'on' });
@@ -55,8 +55,10 @@ for (const fallback of [false, true]) {
     await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90000 });
     // Le rail mobile n'expose que les voisins du chapitre courant : Ludora
     // est hors écran depuis le héros. Le seuil Produits est un accès visible.
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="projects-intro"]').click();
     if (!fallback) await waitForScrollEnd(page);
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="ludora"]').click();
     if (!fallback) await waitForScrollEnd(page);
     const details = page.locator('#ludora-sync-lab');
@@ -177,6 +179,7 @@ for (const fallback of [false, true]) {
     }
     if (fallback) await page.clock.resume();
     for (const id of ['magnotes', 'studies', 'contact']) {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       if (!fallback) await waitForScrollEnd(page);
       await expect(

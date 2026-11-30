@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 test.use({ video: 'on' });
 for (const mode of ['normal', 'reduced', 'fallback'] as const) {
@@ -89,6 +89,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     for (const id of isMobile
       ? ['freelance', 'magnotes', 'studies']
       : ['studies']) {
+      await openRail(page);
       await page.locator(`[data-rail="${id}"]`).click();
       await waitForScrollEnd(page);
     }
@@ -225,6 +226,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       'data-opened',
       '0'
     );
+    await openRail(page);
     await page.locator('[data-rail="contact"]').click();
     await waitForScrollEnd(page);
     if (mode !== 'fallback')

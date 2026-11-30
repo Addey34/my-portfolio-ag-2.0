@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 // Même build optimisé, mêmes profils et gestes pour les deux états de revue.
 const phase = process.env.VISUAL_PHASE ?? 'after';
@@ -47,6 +47,7 @@ test('composition aux entrées depuis le rail', async ({
     'studies',
     'contact',
   ]) {
+    await openRail(page);
     const link = page.locator(`.rail__dot[data-rail="${id}"]`);
     if (isMobile) await link.tap();
     else await link.click();

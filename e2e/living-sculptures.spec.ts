@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 test.use({ video: 'on' });
 for (const fallback of [false, true]) {
@@ -70,6 +70,7 @@ for (const fallback of [false, true]) {
       }
     };
     const nav = async (id: string) => {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       await waitForScrollEnd(page);
       await expect(
@@ -270,7 +271,9 @@ for (const fallback of [false, true]) {
     await page.locator('.palette__input').press('Enter');
     await waitForScrollEnd(page);
     await expect(page.locator('#magnotes .chapter__name')).toBeInViewport();
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="ludora"]').click();
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="galaxy"]').click();
     await waitForScrollEnd(page);
     await expect(page.locator('#galaxy .chapter__name')).toBeInViewport();

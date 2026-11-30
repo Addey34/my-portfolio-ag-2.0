@@ -1,5 +1,5 @@
 import { expect, test as base } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 /**
  * Les parcours mesurent des positions 3D : l'écran d'attente, qui couvre la page
@@ -359,6 +359,7 @@ test('le rail attend la validation du clic avant de changer de chapitre', async 
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
   const target = page.locator('.rail__dot[data-rail="stack"]');
+  await openRail(page);
   await expect(target).toBeVisible();
   const rect = await target.boundingBox();
   if (!rect) throw new Error('Chapitre Stacks inaccessible');
@@ -374,6 +375,7 @@ test('le rail reste utilisable au toucher', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Contrôle réservé aux profils tactiles.');
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  await openRail(page);
   await page.locator('.rail__dot[data-rail="stack"]').tap();
   await expect.poll(() => new URL(page.url()).hash).toBe('#stack');
   await expect(page.locator('#stack')).toBeInViewport();

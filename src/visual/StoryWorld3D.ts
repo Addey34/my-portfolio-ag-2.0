@@ -63,6 +63,13 @@ import { ExplorationRig } from './ExplorationRig';
 import { PreparationQueue } from './PreparationQueue';
 import { prepareVariants } from './prepareVariants';
 import { initialPreparation } from './initialPreparation';
+import {
+  handoffProgress,
+  handoffVisibility,
+  writeHandoff,
+  type CinematicHandoff,
+  type HandoffFrame,
+} from './cinematicHandoff';
 import type { Material } from 'three';
 import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
@@ -257,6 +264,16 @@ type MorphPair = {
   /** Échelle de départ de la pièce entrante (0,45 par défaut). */
   begin: number;
 };
+type HandoffBinding = {
+  from: Object3D;
+  to: Object3D;
+  incoming: boolean;
+  fromWorld: Vector3;
+  toWorld: Vector3;
+  local: Vector3;
+  fromRest: { position: Vector3; scale: Vector3; rotation: Euler };
+  toRest: { position: Vector3; scale: Vector3; rotation: Euler };
+};
 type Feature = {
   group: Group;
   materials: Array<
@@ -341,6 +358,17 @@ export class StoryWorld3D {
     { position: Vector3; scale: Vector3; rotation: Euler }
   >();
   private readonly craftedBase = new Map<string, Vector3>();
+  private readonly handoffBindings = new Map<
+    CinematicHandoff,
+    HandoffBinding[]
+  >();
+  private readonly handoffFrame: HandoffFrame = {
+    out: 0,
+    incoming: 0,
+    arc: 0,
+    spread: 0,
+    fold: 0,
+  };
   private readonly solutionsMonolithPivots: Object3D[] = [];
   private readonly solutionsMonolithBase: Vector3[] = [];
   private readonly identityStrokeOrigins: Vector3[] = [];
@@ -1563,6 +1591,7 @@ export class StoryWorld3D {
 
   destroy(): void {
     this.destroyed = true;
+    this.handoffBindings.clear();
     this.explorationRig.dispose();
     this.initializedTextures.clear();
     window.clearTimeout(this.safetyTimer);
@@ -3209,6 +3238,15 @@ export class StoryWorld3D {
    */
   private applyMorph(crossing: Crossing, crossingProgress: number): void {
     if (!crossing || crossing === 'identity-stack') return;
+    if (
+      this.state?.cinematic &&
+      !this.reduced &&
+      this.animated &&
+      (crossing === 'selection-galaxy' || crossing === 'studies-contact')
+    ) {
+      this.applyCinematicHandoff(crossing, crossingProgress);
+      return;
+    }
     const pairs = this.morphPairs(crossing);
     if (pairs.length === 0) return;
     const travel = smooth((crossingProgress - 0.04) / 0.66);
@@ -3254,12 +3292,131 @@ export class StoryWorld3D {
     });
   }
 
-  /**
-   * Raccord articulé : désassemblage en vue éclatée, transfert en arc pièce par
-   * pièce, bascule autour d'axes distincts, puis assemblage à l'arrivée. Les
-   * pièces entrantes arrivent après le départ des sortantes : on lit d'abord
-   * l'objet qui se défait, ensuite celui qui se monte.
-   */
+  /** Liaison des objets existants une fois chargés, sans copie ni reparentage. */
+  private cinematicBindings(
+    kind: CinematicHandoff
+  ): HandoffBinding[] | undefined {
+    const cached = this.handoffBindings.get(kind);
+    if (cached) return cached;
+    if (
+      kind === 'selection-galaxy' &&
+      (this.selectionSeals.length !== 3 || this.galaxyRingSpins.length !== 3)
+    )
+      return;
+    if (
+      kind === 'studies-contact' &&
+      (!this.craftedScenes.has('studies') || !this.craftedScenes.has('contact'))
+    )
+      return;
+    const pairs: { from: Object3D; to: Object3D; incoming: boolean }[] = [];
+    if (kind === 'selection-galaxy') {
+      if (this.selectionSeals.length !== 3 || this.galaxyRingSpins.length !== 3)
+        return;
+      this.selectionSeals.forEach((seal, index) =>
+        pairs.push({
+          from: seal.pivot,
+          to: this.galaxyRingSpins[index],
+          incoming: true,
+        })
+      );
+    } else {
+      const lens = this.craftedNodes.get('LENS__lens_pivot');
+      const eye = this.craftedNodes.get('EYE__eye_pivot');
+      const letter = this.craftedNodes.get('LETTER__letter_pivot');
+      const seal = this.features
+        .get('contact')
+        ?.group.getObjectByName('LETTER__seal');
+      if (!lens || !eye || !letter || !seal) return;
+      pairs.push(
+        { from: lens, to: letter, incoming: true },
+        { from: eye, to: seal, incoming: false }
+      );
+    }
+    const rest = () => ({
+      position: new Vector3(),
+      scale: new Vector3(),
+      rotation: new Euler(),
+    });
+    const bindings = pairs.map((pair) => ({
+      ...pair,
+      fromWorld: new Vector3(),
+      toWorld: new Vector3(),
+      local: new Vector3(),
+      fromRest: rest(),
+      toRest: rest(),
+    }));
+    this.handoffBindings.set(kind, bindings);
+    return bindings;
+  }
+
+  /** Trois sceaux ouvrent les plans orbitaux ; la lentille devient pli et l'œil sceau. */
+  private applyCinematicHandoff(kind: CinematicHandoff, p: number): void {
+    const bindings = this.cinematicBindings(kind);
+    if (!bindings) return;
+    p = handoffProgress(kind, p, this.compact || this.heroTablet);
+    for (let index = 0; index < bindings.length; index++) {
+      const binding = bindings[index];
+      const { from, to } = binding;
+      if (!from.parent || !to.parent) continue;
+      this.rememberHandoff(from, binding.fromRest);
+      from.getWorldPosition(binding.fromWorld);
+      to.getWorldPosition(binding.toWorld);
+      writeHandoff(this.handoffFrame, kind, p, index);
+      const frame = this.handoffFrame;
+      if (binding.incoming) {
+        this.rememberHandoff(to, binding.toRest);
+        binding.local.copy(binding.toWorld).lerp(binding.fromWorld, frame.fold);
+        binding.local.y +=
+          frame.spread * (kind === 'selection-galaxy' ? 0.35 : -0.18);
+        to.position.copy(to.parent.worldToLocal(binding.local));
+        if (kind === 'selection-galaxy') {
+          to.scale.y *= 0.16 + 0.84 * frame.incoming;
+          to.rotation.x += frame.fold * (0.65 - index * 0.2);
+        } else {
+          // Le papier naît par la tranche, sans ouvrir le rabat d'exploration.
+          to.scale.y *= 0.035 + 0.965 * frame.incoming;
+          to.rotation.x += frame.fold * 0.35;
+          to.rotation.z -= frame.fold * 0.16;
+        }
+      }
+      // Pour l'œil, la destination est le sceau porté par la lettre déjà déplacée.
+      if (!binding.incoming) to.getWorldPosition(binding.toWorld);
+      binding.local.copy(binding.fromWorld).lerp(binding.toWorld, frame.out);
+      binding.local.x +=
+        frame.arc *
+        (kind === 'selection-galaxy'
+          ? (index - 1) * 0.4
+          : index
+            ? 0.18
+            : -0.18);
+      binding.local.y += frame.arc * 0.18;
+      from.position.copy(from.parent.worldToLocal(binding.local));
+      from.scale.multiplyScalar(
+        1 - frame.out * (kind === 'selection-galaxy' ? 0.35 : 0.8)
+      );
+      if (kind === 'selection-galaxy') {
+        from.scale.z *= 1 - frame.arc * 0.82;
+        from.rotation.x += frame.out * (0.7 - index * 0.25);
+      } else {
+        from.scale.z *= 1 - frame.arc * 0.88;
+        from.rotation.y += frame.arc * (index ? -0.2 : 0.2);
+      }
+    }
+  }
+
+  /** Sauvegarde réutilisée, avant la surcouche de raccord uniquement. */
+  private rememberHandoff(
+    node: Object3D,
+    rest: HandoffBinding['fromRest']
+  ): void {
+    if (this.morphRest.has(node)) return;
+    rest.position.copy(node.position);
+    rest.scale.copy(node.scale);
+    rest.rotation.copy(node.rotation);
+    this.morphRest.set(node, rest);
+  }
+
+  /** Désassemblage, transfert en arc puis assemblage des raccords existants. */
   private applyArticulatedMorph(
     pairs: MorphPair[],
     fromWorld: Vector3[],
@@ -3629,7 +3786,14 @@ export class StoryWorld3D {
     // La lettre se retourne en arrivant puis flotte, sceau tourné vers le visiteur.
     letter.rotation.set(
       Math.sin(time * 0.6) * 0.05,
-      Math.sin(time * 0.4) * 0.12 + (1 - appear) * Math.PI,
+      Math.sin(time * 0.4) * 0.12 +
+        (this.state?.cinematic &&
+        !this.reduced &&
+        this.animated &&
+        this.state.studiesContactProgress > 0 &&
+        this.state.studiesContactProgress < 1
+          ? 0
+          : (1 - appear) * Math.PI),
       Math.sin(time * 0.5) * 0.03
     );
     letter.position.y = Math.sin(time * 0.8) * 0.06;
@@ -4694,6 +4858,22 @@ export class StoryWorld3D {
                           : project === this.previousScene
                             ? 1 - mix
                             : 0;
+      if (
+        this.state?.cinematic &&
+        !this.reduced &&
+        this.animated &&
+        (crossing === 'selection-galaxy' || crossing === 'studies-contact')
+      ) {
+        const from = crossing === 'selection-galaxy' ? 'selection' : 'studies';
+        const to = crossing === 'selection-galaxy' ? 'galaxy' : 'contact';
+        const progress = handoffProgress(
+          crossing,
+          crossingProgress,
+          this.compact || this.heroTablet
+        );
+        if (project === from) alpha = handoffVisibility(progress, false);
+        else if (project === to) alpha = handoffVisibility(progress, true);
+      }
       if (directProgress !== null) {
         if (project === 'identity') alpha = 0;
         else if (project === 'stack')
