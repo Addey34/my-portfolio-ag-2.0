@@ -64,6 +64,7 @@ import { PreparationQueue } from './PreparationQueue';
 import { prepareVariants } from './prepareVariants';
 import { initialPreparation } from './initialPreparation';
 import {
+  handoffProgress,
   handoffVisibility,
   writeHandoff,
   type CinematicHandoff,
@@ -3352,6 +3353,7 @@ export class StoryWorld3D {
   private applyCinematicHandoff(kind: CinematicHandoff, p: number): void {
     const bindings = this.cinematicBindings(kind);
     if (!bindings) return;
+    p = handoffProgress(kind, p, this.compact || this.heroTablet);
     for (let index = 0; index < bindings.length; index++) {
       const binding = bindings[index];
       const { from, to } = binding;
@@ -4864,10 +4866,13 @@ export class StoryWorld3D {
       ) {
         const from = crossing === 'selection-galaxy' ? 'selection' : 'studies';
         const to = crossing === 'selection-galaxy' ? 'galaxy' : 'contact';
-        if (project === from)
-          alpha = handoffVisibility(crossingProgress, false);
-        else if (project === to)
-          alpha = handoffVisibility(crossingProgress, true);
+        const progress = handoffProgress(
+          crossing,
+          crossingProgress,
+          this.compact || this.heroTablet
+        );
+        if (project === from) alpha = handoffVisibility(progress, false);
+        else if (project === to) alpha = handoffVisibility(progress, true);
       }
       if (directProgress !== null) {
         if (project === 'identity') alpha = 0;

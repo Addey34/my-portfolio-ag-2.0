@@ -6,6 +6,17 @@ const ease = (value: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** Sur mobile, le dossier sortant libère d'abord la fenêtre de sculpture. */
+export function handoffProgress(
+  kind: CinematicHandoff,
+  progress: number,
+  compact: boolean
+): number {
+  return unit(
+    kind === 'studies-contact' && compact ? (progress - 0.45) / 0.55 : progress
+  );
+}
+
 export interface HandoffFrame {
   out: number;
   incoming: number;

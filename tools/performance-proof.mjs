@@ -1,4 +1,4 @@
-/* global document, window, performance, navigator, PerformanceObserver, requestAnimationFrame, WebGL2RenderingContext, HTMLCanvasElement, MutationObserver, addEventListener, scrollY, innerHeight, queueMicrotask, WheelEvent, scrollBy */
+/* global document, window, performance, navigator, PerformanceObserver, requestAnimationFrame, WebGL2RenderingContext, HTMLCanvasElement, MutationObserver, addEventListener, scrollY, innerHeight, devicePixelRatio, queueMicrotask, WheelEvent, scrollBy */
 import { chromium, devices } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
@@ -301,6 +301,11 @@ try {
           const original = proto[name];
           proto[name] = function (...args) {
             data.lastResourceChange = performance.now();
+            if (name === 'createProgram')
+              (data.programs ??= []).push({
+                at: data.lastResourceChange,
+                phase: data.actions.at(-1)?.name ?? 'startup',
+              });
             return Reflect.apply(original, this, args);
           };
         }
@@ -313,6 +318,10 @@ try {
             pending.length >= 12
           )
             return;
+          const sampleAt = performance.now();
+          if (sampleAt - data.measureGpu.lastAt < data.measureGpu.interval)
+            return;
+          data.measureGpu.lastAt = sampleAt;
           gl = context;
           timer ??= gl.getExtension('EXT_disjoint_timer_query_webgl2');
           if (!timer) return;
@@ -444,7 +453,14 @@ try {
           /^(prepared-stack-contact|letter-active|cube-active|selection-galaxy|studies-contact)$/.test(
             name
           )
-            ? { phase: name, count: 0 }
+            ? {
+                phase: name,
+                count: 0,
+                lastAt: 0,
+                interval: /^(selection-galaxy|studies-contact)$/.test(name)
+                  ? 150
+                  : 0,
+              }
             : null;
         data.actions.push({
           name,
@@ -473,10 +489,28 @@ try {
     const navigate = async (id) => {
       if (cinematic) {
         // Même geste de molette A/B, indépendant de la composition du rail.
-        const delta = await page
-          .locator('#' + id)
-          .evaluate((el) => el.getBoundingClientRect().top);
-        await page.mouse.wheel(0, delta);
+        {
+          const delta = await page
+            .locator('#' + id)
+            .evaluate((el) => el.getBoundingClientRect().top);
+          if (Math.abs(delta) < 12) return;
+          await page.mouse.wheel(
+            0,
+            delta *
+              (await page.evaluate(() =>
+                document.documentElement.classList.contains('lenis')
+                  ? devicePixelRatio
+                  : 1
+              ))
+          );
+        }
+        await page.waitForFunction(
+          (id) =>
+            Math.abs(document.getElementById(id).getBoundingClientRect().top) <
+            20,
+          id,
+          { timeout: 10000 }
+        );
         await settle();
         return;
       }
@@ -560,7 +594,15 @@ try {
                 el.getBoundingClientRect().top - innerHeight * fraction,
               fraction
             );
-          await page.mouse.wheel(0, delta);
+          await page.mouse.wheel(
+            0,
+            delta *
+              (await page.evaluate(() =>
+                document.documentElement.classList.contains('lenis')
+                  ? devicePixelRatio
+                  : 1
+              ))
+          );
           await page.waitForTimeout(120);
         };
         await sweep(start);
@@ -668,14 +710,16 @@ try {
       `${root}/raw.json`,
       JSON.stringify(
         {
-          protocol:
-            `Builds production exacts ; contextes neufs sans cache HTTP partagé ; même processus Chromium ANGLE D3D11, caches shaders/GPU non purgés. Pilot avec trace/sondes GL, compare sans trace/sondes lentes. Ordre ${order.join('')}. rAF distinct de GPU/INP. Pas de données terrain CWV.`,
+          protocol: `Builds production exacts ; contextes neufs sans cache HTTP partagé ; même processus Chromium ANGLE D3D11, caches shaders/GPU non purgés. Pilot avec trace/sondes GL, compare sans trace/sondes lentes. Ordre ${order.join('')}. rAF distinct de GPU/INP. Pas de données terrain CWV.`,
           results,
           builds,
           sourceSHA,
           order,
           urls,
           journey: cinematic ? 'cinematic' : 'resources-010',
+          inputProtocol: cinematic
+            ? 'Molette Chromium ; facteur DPR seulement sur le chemin Lenis, arrivée à la destination CSS observée avant la phase suivante. Identique A/B ; aucune simulation de geste tactile natif.'
+            : 'Navigation HTML et contrôles du protocole 010.',
           scenario: process.env.PERF_SCENARIO ?? 'first-after-loader',
           gpuScope:
             'Intervalle de commandes depuis le premier drawElements du callback à sa microtask finale ; clears antérieurs exclus, attente entre soumissions incluse, disjoint exclu des statistiques. Ce n’est pas un temps GPU total ni une occupation GPU exclusive.',
