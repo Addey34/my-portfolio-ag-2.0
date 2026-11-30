@@ -8,6 +8,9 @@ test('les dossiers et la correspondance libèrent la colonne de navigation', asy
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 60000 });
   const rail = await page.locator('.rail').boundingBox();
   if (!rail) throw new Error('Rail absent');
+  const plaque = await page.locator('.exhibit-plaque').boundingBox();
+  if (!plaque) throw new Error('Cartel absent');
+  expect(plaque.y).toBeGreaterThanOrEqual(rail.y + rail.height);
   for (const id of ['galaxy', 'ludora', 'magnotes', 'studies', 'contact']) {
     const title = page
       .locator('#' + id)

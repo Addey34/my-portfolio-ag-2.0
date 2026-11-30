@@ -3519,7 +3519,7 @@ button:focus-visible {
 @media (max-width: 980px) {
   .exhibit-plaque {
     left: 50%;
-    top: 43svh;
+    top: 41svh;
     width: min(17rem, 78vw);
     transform: translateX(-50%);
     text-align: left;
@@ -3557,7 +3557,6 @@ button:focus-visible {
 /* Mobile : numéro et nom sur une ligne, pour que le cartel reste au-dessus du dossier. */
 @media (max-width: 980px) {
   .exhibit-plaque {
-    top: 41svh;
     grid-template-columns: auto 1fr;
     align-items: baseline;
     column-gap: 0.6rem;
