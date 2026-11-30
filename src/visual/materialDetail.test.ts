@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DETAIL_SPECS, detailKindFor } from '@/visual/materialDetail';
+import { MeshStandardMaterial } from 'three';
+import {
+  applyMaterialDetail,
+  DETAIL_SPECS,
+  detailKindFor,
+} from '@/visual/materialDetail';
 
 interface GlbMaterial {
   name?: string;
@@ -17,6 +22,23 @@ function glbMaterials(file: string): GlbMaterial[] {
 }
 
 describe('micro-détail de matière', () => {
+  it('partage la clé de programme entre matières et niveaux de détail', () => {
+    const material = new MeshStandardMaterial();
+    const keys = Object.keys(DETAIL_SPECS).flatMap((kind) =>
+      [true, false].map((micro) => {
+        applyMaterialDetail(
+          material,
+          kind as keyof typeof DETAIL_SPECS,
+          1,
+          undefined,
+          micro
+        );
+        return material.customProgramCacheKey();
+      })
+    );
+    expect(new Set(keys).size).toBe(1);
+    material.dispose();
+  });
   it('associe chaque matière du GLB à une identité, sauf les émissives', () => {
     for (const file of [
       'galaxy_astrolabe.glb',

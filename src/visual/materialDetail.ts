@@ -43,20 +43,20 @@ export const DETAIL_SPECS: Record<DetailKind, DetailSpec> = {
   // Titane brossé : fines stries allongées dans le sens du tournage.
   brushed: {
     id: 1,
-    bump: 1.1,
+    bump: 0.53,
     rough: 0.2,
     tint: 0.22,
     scale: 70,
-    wear: [0.35, 0.18],
+    wear: [0.19, 0.09],
   },
   // Laiton travaillé : stries + guillochis fins + patine irrégulière.
   brass: {
     id: 2,
-    bump: 1.3,
-    rough: 0.2,
-    tint: 0.34,
+    bump: 0.46,
+    rough: 0.24,
+    tint: 0.43,
     scale: 55,
-    wear: [0.5, 0.14],
+    wear: [0.26, 0.09],
   },
   // Métal poli : seulement de rares rayures de rugosité.
   polished: {
@@ -70,20 +70,20 @@ export const DETAIL_SPECS: Record<DetailKind, DetailSpec> = {
   // Émail : légère peau d'orange et variations de brillance.
   enamel: {
     id: 4,
-    bump: 0.6,
-    rough: 0.14,
-    tint: 0.3,
+    bump: 0.22,
+    rough: 0.19,
+    tint: 0.48,
     scale: 22,
-    wear: [0.7, 0.12],
+    wear: [0.17, 0.045],
   },
   // Cuir : grain de galet et marbrure de teinte.
   leather: {
     id: 5,
-    bump: 2.2,
-    rough: 0.16,
+    bump: 0.7,
+    rough: 0.23,
     tint: 0.5,
-    scale: 85,
-    wear: [0.9, 0.2],
+    scale: 54,
+    wear: [0.26, 0.07],
   },
   // Papier : fibres, tranche striée par feuillets.
   paper: {
@@ -127,7 +127,7 @@ export function detailKindFor(name: string): DetailKind | null {
   return null;
 }
 
-const CACHE_KEY = 'material-detail-v1';
+const CACHE_KEY = 'material-detail-v2';
 
 const VERTEX_PARS = /* glsl */ `
 varying vec3 vDetailPos;
@@ -176,14 +176,18 @@ vec3 detailSample(vec3 p, vec3 n, float kind, float scale, float footprint) {
   float h = 0.0;
   float r = 0.0;
   // Macro-échelle (≈ 20 à 40 px à l'écran) : patine, marbrure, bandes de brossage.
-  float t = detailNoise(p * scale * 0.09);
+  vec3 macro = p * scale * 0.09;
+  // La patine suit le fil du métal. Les matières organiques gardent un grain isotrope.
+  if (kind < 1.5) macro.x *= 0.24;
+  float t = detailNoise(macro);
   float micro = uDetailWear.z;
   // Mode léger (petits écrans) : le grain est sous-pixel, seuls la macro-échelle et l'usure restent.
   float f = micro * detailFade(footprint, 1.0 / scale);
   // Motif sous-pixel (ou mode léger) : on garde macro-échelle et usure, sans évaluer les bruits fins.
   // Le papier garde son calcul : la striation des tranches a une période plus grande.
-  if (f < 0.03 && kind < 5.5 || kind > 6.5 && f < 0.03 || micro < 0.5)
-    return vec3(0.0, (t - 0.5) * 0.6, t - 0.5);
+  float patina = (t - 0.5) * 0.6;
+  if (f < 0.03 && (kind < 5.5 || kind > 6.5) || micro < 0.5)
+    return vec3(0.0, patina, t - 0.5);
   if (kind < 1.5) {
     // Brossé : bruit étiré le long de X, stries fines.
     float s = detailNoise(vec3(p.x * scale * 0.08, p.y * scale, p.z * scale));
@@ -195,7 +199,7 @@ vec3 detailSample(vec3 p, vec3 n, float kind, float scale, float footprint) {
     float rad = length(p.xy);
     float guil = 0.5 + 0.5 * sin(rad * scale * 3.2 + t * 6.0);
     h = ((s - 0.5) * 0.7 + (guil - 0.5) * 0.45) * f;
-    r = (s - 0.5) * f;
+    r = (s - 0.5) * f + patina;
   } else if (kind < 3.5) {
     // Poli : rayures rares seulement dans la rugosité.
     float s = detailNoise(vec3(p.x * scale * 0.04, p.y * scale, p.z * scale * 0.5));
@@ -211,7 +215,7 @@ vec3 detailSample(vec3 p, vec3 n, float kind, float scale, float footprint) {
     float a = detailNoise(p * scale);
     float pebble = 1.0 - abs(a * 2.0 - 1.0);
     h = (pebble - 0.5) * f;
-    r = (a - 0.5) * f;
+    r = (a - 0.5) * f + patina;
   } else if (kind < 6.5) {
     // Papier : fibres ; sur les tranches, striation par feuillets le long de Z.
     float fibre = detailNoise(vec3(p.x * scale, p.y * scale * 0.2, p.z * scale)) - 0.5;
@@ -220,7 +224,7 @@ vec3 detailSample(vec3 p, vec3 n, float kind, float scale, float footprint) {
     float fl = micro * detailFade(footprint, 0.012);
     h = fibre * f * (1.0 - side) + (leaves - 0.5) * fl * side;
     r = fibre * f;
-    t = mix(t, leaves, side * 0.6);
+    t = mix(t, leaves, side * fl * 0.6);
   } else {
     // Graphite : grain fin.
     h = (detailNoise(p * scale) - 0.5) * f;
@@ -265,7 +269,8 @@ if (uDetailKind > 0.5) {
   roughnessFactor = clamp(roughnessFactor - detailEdge * uDetailWear.y, 0.04, 1.0);
   diffuseColor.rgb *= 1.0 + detailEdge * uDetailWear.x;
 }
-if (uDetailKind > 0.5 && uDetailAmp.x > 0.0) {
+// La variante compacte renvoie une hauteur nulle. Éviter les dérivées et la normalisation.
+if (uDetailKind > 0.5 && uDetailAmp.x > 0.0 && uDetailWear.z > 0.5) {
   vec2 dH = vec2(dFdx(detailS.x), dFdy(detailS.x)) * uDetailAmp.x;
   normal = detailPerturb(-vViewPosition, normal, dH, faceDirection);
 }

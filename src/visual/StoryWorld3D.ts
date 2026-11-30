@@ -1660,7 +1660,7 @@ export class StoryWorld3D {
     room.background = new Color('#060a10');
     const panels = [
       { color: '#fff0d8', position: [-2.5, 3.5, 2.5], size: [1.1, 5.2] },
-      { color: '#c4d9ec', position: [3.8, 1.4, 1.5], size: [0.6, 5.6] },
+      { color: '#9ab5d0', position: [3.8, 1.4, 1.5], size: [1.05, 5.6] },
       { color: '#66788b', position: [-3, -2.8, -1.5], size: [3.5, 0.7] },
     ] as const;
     for (const panel of panels) {
@@ -3031,6 +3031,11 @@ export class StoryWorld3D {
       // La clé froide de la galerie grisaille le papier : on le chauffe à la source.
       material.color.multiply(new Color('#fff9f0'));
     } else if (kind === 'leather') material.envMapIntensity = 0.3;
+    // Le châssis satiné garde un reflet plus large que les pièces rapportées polies.
+    if (kind === 'brushed')
+      material.roughness = Math.max(0.34, material.roughness);
+    if (kind === 'enamel')
+      material.roughness = Math.max(0.31, material.roughness);
     applyMaterialDetail(
       material,
       kind,
