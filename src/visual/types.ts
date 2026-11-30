@@ -13,6 +13,8 @@ export type VisualScene =
   | 'contact';
 
 export interface VisualState {
+  /** Le nouveau récit reste un choix du mode de transition « histoire ». */
+  cinematic: boolean;
   /** Surcouche volontaire ; jamais une autorité sur les modèles métier. */
   exploration?: Readonly<ExplorationState>;
   sculpture?: SculptureProjection;

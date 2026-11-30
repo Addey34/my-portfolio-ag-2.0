@@ -1,5 +1,24 @@
 import type { Page } from '@playwright/test';
 
+/** Ouvre l'index tactile avant de choisir un lien, comme un visiteur. */
+export async function openRail(page: Page): Promise<void> {
+  const toggle = page.locator('.rail__toggle');
+  if (
+    (await toggle.isVisible()) &&
+    !(await page
+      .locator('.rail__map')
+      .evaluate((el) => el.matches(':popover-open')))
+  ) {
+    await toggle.click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('.rail__toggle')
+          ?.getAttribute('aria-expanded') === 'true'
+    );
+  }
+}
+
 /**
  * Attend la fin réelle du défilement lissé : la position doit rester identique
  * pendant plusieurs images consécutives. Remplace les attentes à durée fixe,

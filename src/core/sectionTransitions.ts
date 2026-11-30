@@ -195,12 +195,14 @@ function drawStyles(count: number): TransitionStyle[] {
 }
 
 export class SectionTransitions {
+  private readonly listeners = new Set<(mode: TransitionMode) => void>();
   private mode: TransitionMode;
   private context: gsap.Context | null = null;
   private drawn: TransitionStyle[] = [];
 
   constructor() {
     this.mode = readStoredMode();
+    document.documentElement.dataset.transitionMode = this.mode;
     if (prefersReducedMotion()) return;
     this.build();
   }
@@ -209,8 +211,16 @@ export class SectionTransitions {
     return this.mode;
   }
 
+  onModeChange(listener: (mode: TransitionMode) => void): () => void {
+    this.listeners.add(listener);
+    listener(this.mode);
+    return () => this.listeners.delete(listener);
+  }
+
   setMode(mode: TransitionMode): void {
     this.mode = mode;
+    document.documentElement.dataset.transitionMode = mode;
+    this.listeners.forEach((listener) => listener(mode));
     try {
       localStorage.setItem(STORAGE_KEY, mode);
     } catch {
@@ -226,6 +236,7 @@ export class SectionTransitions {
   }
 
   destroy(): void {
+    this.listeners.clear();
     this.context?.revert();
     this.context = null;
   }

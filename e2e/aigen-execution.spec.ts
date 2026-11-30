@@ -3,7 +3,7 @@ import {
   DISPATCH_DELAY,
   EXECUTION_STEP,
 } from '../src/visual/aigenExecutionModel';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 // Vidéos réutilisables pour la courte démo ; aucune seconde campagne d'enregistrement.
 test.use({ video: 'on' });
@@ -76,6 +76,7 @@ for (const fallback of [false, true]) {
       }
     };
     const navigate = async (id: string) => {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       if (!fallback) await waitForScrollEnd(page);
       await expect(

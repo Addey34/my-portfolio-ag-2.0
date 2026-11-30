@@ -2224,11 +2224,6 @@ button:focus-visible {
 
 /* Molette mobile : points voisins nettement visibles, nom bien dégagé. */
 @media (max-width: 860px) {
-  /* Au héros, le libellé fixe passait sur le second appel à l'action. */
-  .rail:has(.rail__dot[data-rail='top'].is-current) .rail__label {
-    opacity: 0;
-  }
-
   .rail__marker {
     width: 0.5rem;
     height: 0.5rem;
@@ -3560,5 +3555,169 @@ button:focus-visible {
 
   .exhibit-plaque__note {
     grid-column: 1 / -1;
+  }
+}
+/* Un seul index d'exposition : rail numéroté, atlas tactile natif et réversible. */
+.rail__toggle {
+  display: none;
+}
+.rail__act {
+  margin: 0 0 0.65rem;
+  color: var(--brass);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@media (min-width: 861px) {
+  .rail__map {
+    display: grid;
+    gap: 0.12rem;
+  }
+  .rail .rail__dot {
+    display: grid;
+    grid-template-columns: 1.35rem 0.65rem 1fr;
+    align-items: center;
+    column-gap: 0.32rem;
+    width: 10.1rem;
+    min-height: 2.3rem;
+    border-radius: 3px;
+  }
+  .rail__dot::before {
+    content: attr(data-ordinal);
+    color: var(--fg-muted);
+    font: 0.62rem/1.2 monospace;
+  }
+  .rail .rail__label {
+    position: static;
+    opacity: 1;
+    transform: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    white-space: normal;
+    font-size: 0.76rem;
+    line-height: 1.15;
+  }
+  .rail .rail__dot.is-current .rail__label {
+    transform: none;
+    font-size: 0.82rem;
+  }
+  .rail::after {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .rail .rail__act {
+    display: none;
+  }
+  .rail .rail__toggle {
+    position: absolute;
+    left: 50%;
+    bottom: max(0.35rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(22rem, calc(100vw - 1.5rem));
+    min-height: 44px;
+    display: grid;
+    grid-template-columns: 4.5rem 1fr 1.5rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.8rem;
+    background: #0b1118;
+    border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent);
+    border-radius: 0.25rem;
+    color: var(--fg);
+    cursor: pointer;
+    touch-action: pan-y;
+    text-align: left;
+  }
+  .rail__count {
+    color: var(--brass);
+    font: 0.66rem/1.2 monospace;
+    letter-spacing: 0.08em;
+  }
+  .rail__chapter {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+  .rail__indicator {
+    color: var(--brass);
+    font-size: 1rem;
+    text-align: right;
+  }
+  .rail__map[popover] {
+    position: fixed;
+    inset: auto 0.75rem calc(4rem + env(safe-area-inset-bottom));
+    margin: 0 auto;
+    width: min(32rem, calc(100vw - 1.5rem));
+    max-height: min(65svh, calc(100dvh - 7.5rem));
+    padding: 0.5rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    border: 1px solid var(--brass);
+    border-radius: 0.3rem;
+    background: #0b1118;
+    color: var(--fg);
+    box-shadow: 0 1rem 3rem #0009;
+  }
+  .rail__map:popover-open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+  }
+  .rail__map[popover] .rail__dot {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: 1.3rem 0.5rem 1fr;
+    gap: 0.4rem;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.15rem;
+    opacity: 1;
+    transform: none;
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .rail__map[popover] .rail__dot::before {
+    content: attr(data-ordinal);
+    color: var(--brass);
+    font: 0.6rem monospace;
+  }
+  .rail__map[popover] .rail__label {
+    position: static;
+    transform: none;
+    opacity: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    color: var(--fg);
+    white-space: normal;
+    font-size: 0.76rem;
+    text-shadow: none;
+  }
+  .rail__map[popover] .rail__marker {
+    width: 0.35rem;
+    height: 0.35rem;
+    transform: none;
+    box-shadow: none;
+  }
+  .rail__map[popover] .is-current {
+    background: #c9a45c18;
+    border-color: var(--brass);
+  }
+  .rail__map[popover] .rail__dot:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: -3px;
+    box-shadow: none;
   }
 }

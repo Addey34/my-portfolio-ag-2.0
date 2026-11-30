@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 // Les vidéos de cette seule campagne fournissent la courte démonstration.
 test.use({ video: 'on' });
@@ -52,6 +52,7 @@ for (const fallback of [false, true]) {
     await page.goto('/');
     await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90000 });
     const navigate = async (id: string) => {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       if (!fallback) await waitForScrollEnd(page);
       await expect(

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRail } from './scroll-settle';
 
 for (const [width, height] of [
   [360, 800],
@@ -53,6 +54,7 @@ for (const [width, height] of [
 
       await page.evaluate(() => window.scrollTo(0, 0));
       const chapter = page.locator('.rail__dot[data-rail="stack"]');
+      await openRail(page);
       if (isMobile && width <= 860) {
         await chapter.tap();
       } else {

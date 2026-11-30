@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 /** Même entrée Lenis que les gestes de lecture ; aucun saut natif concurrent. */
 async function readAt(
@@ -55,6 +55,7 @@ for (const fallback of [false, true]) {
     await expect(canvas).toHaveCount(1);
     if (!fallback) {
       for (const id of ['intro', 'stack', 'freelance', 'projects-intro']) {
+        await openRail(page);
         await page.locator(`.rail__dot[data-rail="${id}"]`).click();
         await waitForScrollEnd(page);
         await expect(
@@ -64,6 +65,7 @@ for (const fallback of [false, true]) {
     }
     // Le rail reste visible ; revenir au lien du héros ferait concurrencer
     // l'auto-scroll de Playwright et la destination interne de Lenis.
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="galaxy"]').click();
     await waitForScrollEnd(page);
     const details = page.locator('#galaxy-observatory');
@@ -213,6 +215,7 @@ for (const fallback of [false, true]) {
       ).toHaveJSProperty('complete', true);
     }
     for (const id of ['ludora', 'magnotes', 'studies', 'contact']) {
+      await openRail(page);
       await page.locator(`.rail__dot[data-rail="${id}"]`).click();
       await waitForScrollEnd(page);
       await expect(

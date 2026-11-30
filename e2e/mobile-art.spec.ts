@@ -1,3 +1,4 @@
+import { openRail } from './scroll-settle';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { requireDevSources } from './dev-sources';
@@ -179,6 +180,7 @@ test('trois passages : composition, retour et navigation tactile', async ({
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     }
     for (const id of ['galaxy', 'ludora', 'magnotes', 'galaxy']) {
+      await openRail(page);
       const link = page.locator(`.rail__dot[data-rail="${id}"]`);
       if (isMobile) await link.tap();
       else await link.click();
@@ -279,6 +281,7 @@ test('lecture FR/EN sans WebGL et en mouvement réduit', async ({
       await page.keyboard.press('Enter');
     }
     for (const id of ['galaxy', 'ludora', 'magnotes']) {
+      await openRail(page);
       const link = page.locator(`.rail__dot[data-rail="${id}"]`);
       if (isMobile) await link.tap();
       else await link.click();

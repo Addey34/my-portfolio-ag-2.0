@@ -8,11 +8,9 @@ import type { VisualScene } from '@/visual/types';
 /**
  * Navigation persistante par chapitres.
  *
- * Le point et son titre forment une seule cible. Le chapitre courant constitue
- * le foyer d'une molette ; les voisins décroissent avec la distance. Sur
- * desktop la molette est verticale (à gauche), sur mobile horizontale (en bas,
- * glisser vers la gauche avance). Un appui-glissé fait défiler les chapitres en
- * direct ; chaque mouvement correspond à un déplacement explicite.
+ * Un index numéroté expose les chapitres sur desktop. Sur mobile, le repère
+ * courant ouvre le même index dans un popover natif ; le glissement horizontal
+ * reste facultatif. La position active suit le récit réellement parcouru.
  */
 interface RailItem {
   id: string;
@@ -41,13 +39,53 @@ interface RailDrag {
   previewIndex: number;
   moved: boolean;
   accumulatedY: number;
+  crossStart: number;
 }
 
 export class SectionRail {
+  private map!: HTMLElement;
+  private toggle!: HTMLButtonElement;
+  private act!: HTMLElement;
+  private chapter!: HTMLElement;
+  private count!: HTMLElement;
+  private expanded = false;
+  private readonly onMapToggle = () => {
+    this.expanded = this.map.matches(':popover-open');
+    this.nav.classList.toggle('is-map-open', this.expanded);
+    this.toggle.setAttribute('aria-expanded', String(this.expanded));
+    this.renderFocus(this.activeId);
+    if (this.expanded) {
+      const link = this.links.get(this.activeId);
+      // Le toggle natif est différé : ne pas reprendre un focus déjà choisi.
+      if (!this.map.contains(document.activeElement))
+        link?.focus({ preventScroll: true });
+      if (link)
+        this.map.scrollTop = Math.max(
+          0,
+          link.offsetTop - this.map.clientHeight * 0.4
+        );
+    }
+  };
+  private readonly onFocusIn = (event: FocusEvent) => {
+    if (
+      this.expanded &&
+      event.target instanceof Node &&
+      !this.nav.contains(event.target)
+    )
+      this.closeMap();
+  };
+  private readonly onMapKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMap();
+    this.toggle.focus({ preventScroll: true });
+  };
   private readonly nav: HTMLElement;
   private readonly links = new Map<string, HTMLAnchorElement>();
   private readonly unsubscribeScene: () => void;
   private readonly introTrigger: ScrollTrigger;
+  private readonly unsubscribeLocale: () => void;
   private scene: VisualScene = 'identity';
   private introVisible = false;
   private readonly items: RailItem[];
@@ -68,7 +106,19 @@ export class SectionRail {
   private readonly onPointerLeave = () => {
     if (!this.drag) this.clearProximity();
   };
-  private readonly onLayoutChange = () => this.renderFocus(this.activeId);
+  private readonly onLayoutChange = () => {
+    if (this.drag) {
+      if (this.nav.hasPointerCapture(this.drag.pointerId))
+        this.nav.releasePointerCapture(this.drag.pointerId);
+      this.drag = null;
+      this.nav.classList.remove('is-pressed', 'is-dragging');
+      this.nav.style.removeProperty('--rail-drag-shift');
+    }
+    this.closeMap();
+    if (this.horizontalQuery.matches) this.map.setAttribute('popover', 'auto');
+    else this.map.removeAttribute('popover');
+    this.renderFocus(this.activeId);
+  };
 
   constructor(
     private readonly scroll: SmoothScroll,
@@ -87,6 +137,10 @@ export class SectionRail {
     ];
     this.nav = this.build();
     document.body.appendChild(this.nav);
+    this.onLayoutChange();
+    this.map.addEventListener('toggle', this.onMapToggle);
+    this.map.addEventListener('keydown', this.onMapKey);
+    document.addEventListener('focusin', this.onFocusIn);
     // Le directeur partage les mêmes seuils de section avec le rail.
     this.unsubscribeScene = visual.onSceneChange((scene) => {
       this.scene = scene;
@@ -111,7 +165,7 @@ export class SectionRail {
     this.nav.addEventListener('pointerleave', this.onPointerLeave, {
       passive: true,
     });
-    onLocaleChange(() => this.syncLabels());
+    this.unsubscribeLocale = onLocaleChange(() => this.syncLabels());
     this.horizontalQuery.addEventListener('change', this.onLayoutChange);
   }
 
@@ -120,13 +174,40 @@ export class SectionRail {
     nav.className = 'rail';
     nav.style.setProperty('--rail-count', String(this.items.length));
     nav.setAttribute('aria-label', t('rail.aria'));
+    this.act = document.createElement('p');
+    this.act.className = 'rail__act';
+    this.toggle = document.createElement('button');
+    this.toggle.className = 'rail__toggle';
+    this.toggle.type = 'button';
+    this.toggle.setAttribute('aria-expanded', 'false');
+    this.toggle.setAttribute('aria-controls', 'rail-map');
+    this.map = document.createElement('div');
+    this.map.id = 'rail-map';
+    this.map.className = 'rail__map';
+    this.map.dataset.lenisPrevent = '';
+    this.toggle.popoverTargetElement = this.map;
+    this.toggle.popoverTargetAction = 'toggle';
+    this.toggle.addEventListener('click', (event) => {
+      if (this.suppressClick) event.preventDefault();
+    });
+    this.chapter = document.createElement('span');
+    this.chapter.className = 'rail__chapter';
+    this.count = document.createElement('span');
+    this.count.className = 'rail__count';
+    const indicator = document.createElement('span');
+    indicator.className = 'rail__indicator';
+    indicator.textContent = '↕';
+    indicator.setAttribute('aria-hidden', 'true');
+    this.toggle.append(this.count, this.chapter, indicator);
+    nav.append(this.act, this.toggle, this.map);
 
-    this.items.forEach((item) => {
+    this.items.forEach((item, index) => {
       const link = document.createElement('a');
       link.className = 'rail__dot';
       link.href = `#${item.id}`;
       link.draggable = false;
       link.dataset.rail = item.id;
+      link.dataset.ordinal = String(index + 1).padStart(2, '0');
       link.setAttribute('aria-label', item.label());
 
       const marker = document.createElement('span');
@@ -148,17 +229,13 @@ export class SectionRail {
       });
 
       this.links.set(item.id, link);
-      nav.appendChild(link);
+      this.map.appendChild(link);
     });
     return nav;
   }
 
   private syncActive(): void {
-    this.setActive(
-      this.scene === 'identity' && this.introVisible
-        ? 'intro'
-        : SCENE_TO_RAIL[this.scene]
-    );
+    this.setActive(this.introVisible ? 'intro' : SCENE_TO_RAIL[this.scene]);
   }
 
   private setActive(id: string): void {
@@ -188,7 +265,7 @@ export class SectionRail {
       link.classList.toggle('is-current', key === id);
       link.classList.toggle('is-complete', index < focusIndex);
       // Molette horizontale : les points hors écran ne reçoivent pas le focus.
-      link.tabIndex = this.horizontalQuery.matches && distance > 4 ? -1 : 0;
+      link.tabIndex = this.horizontalQuery.matches && !this.expanded ? -1 : 0;
       link.style.setProperty('--rail-distance', String(distance));
       link.style.setProperty('--rail-depth', depth.toFixed(3));
       link.style.setProperty(
@@ -197,6 +274,21 @@ export class SectionRail {
       );
     });
     this.nav.dataset.focus = id;
+    this.chapter.textContent = this.items[focusIndex].label();
+    this.count.textContent = `${String(focusIndex + 1).padStart(2, '0')} / ${this.items.length}`;
+    const act =
+      focusIndex < 2
+        ? 'intention'
+        : focusIndex < 4
+          ? 'architecture'
+          : focusIndex < 9
+            ? 'proofs'
+            : 'correspondence';
+    this.act.textContent = t(`rail.act.${act}`);
+    this.toggle.setAttribute(
+      'aria-label',
+      `${t('rail.open')} · ${this.items[focusIndex].label()} · ${focusIndex + 1}/${this.items.length}`
+    );
     this.nav.style.setProperty(
       '--rail-progress',
       (focusIndex / Math.max(1, this.items.length - 1)).toFixed(4)
@@ -204,7 +296,8 @@ export class SectionRail {
   }
 
   private navigate(item: RailItem): void {
-    this.setActive(item.id);
+    // Le repère actif suit le scroll réel ; la destination n'est pas une arrivée.
+    this.closeMap();
     this.scroll.scrollTo(item.id === 'top' ? 0 : `#${item.id}`);
     this.updateHash(item);
   }
@@ -237,6 +330,8 @@ export class SectionRail {
 
   private startDrag(event: PointerEvent): void {
     if (event.button !== 0) return;
+    if (this.horizontalQuery.matches && this.map.matches(':popover-open'))
+      return;
     this.suppressClick = false;
     const axis: RailAxis = this.horizontalQuery.matches ? 'x' : 'y';
     const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
@@ -248,7 +343,12 @@ export class SectionRail {
           0,
           this.items.findIndex((item) => item.id === targetId)
         )
-      : this.nearestIndex(axis === 'x' ? event.clientX : event.clientY, axis);
+      : axis === 'x'
+        ? Math.max(
+            0,
+            this.items.findIndex((item) => item.id === this.activeId)
+          )
+        : this.nearestIndex(event.clientY, axis);
     const coordinate = axis === 'x' ? -event.clientX : event.clientY;
     this.drag = {
       pointerId: event.pointerId,
@@ -258,6 +358,7 @@ export class SectionRail {
       previewIndex: startIndex,
       moved: false,
       accumulatedY: 0,
+      crossStart: event.clientY,
     };
     this.nav.style.setProperty('--rail-drag-shift', '0px');
     this.nav.classList.add('is-pressed');
@@ -267,6 +368,15 @@ export class SectionRail {
   private updateDrag(event: PointerEvent): void {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
     const drag = this.drag;
+    if (
+      drag.axis === 'x' &&
+      Math.abs(event.clientY - drag.crossStart) >
+        Math.abs(event.clientX + drag.startY) &&
+      Math.abs(event.clientY - drag.crossStart) > 8
+    ) {
+      this.finishDrag(event, false);
+      return;
+    }
     // Sur l'axe horizontal, glisser vers la gauche avance : on inverse X pour
     // que « positif » signifie toujours « chapitre suivant ».
     const coordinate = drag.axis === 'x' ? -event.clientX : event.clientY;
@@ -347,8 +457,9 @@ export class SectionRail {
       }, 1200);
     } else if (commit) {
       // La capture de pointeur peut rediriger le clic vers le rail lui-même.
+      if (this.horizontalQuery.matches) this.toggle.click();
+      else this.navigate(this.items[drag.previewIndex]);
       this.suppressClick = true;
-      this.navigate(this.items[drag.previewIndex]);
       window.setTimeout(() => {
         this.suppressClick = false;
       }, 0);
@@ -393,9 +504,23 @@ export class SectionRail {
       if (label) label.textContent = text;
     });
     this.nav.setAttribute('aria-label', t('rail.aria'));
+    this.renderFocus(this.activeId);
+  }
+
+  get isOpen(): boolean {
+    return this.expanded;
+  }
+
+  private closeMap(): void {
+    if (this.map.matches(':popover-open')) this.map.hidePopover();
   }
 
   destroy(): void {
+    this.unsubscribeLocale();
+    this.closeMap();
+    this.map.removeEventListener('toggle', this.onMapToggle);
+    this.map.removeEventListener('keydown', this.onMapKey);
+    document.removeEventListener('focusin', this.onFocusIn);
     this.unsubscribeScene();
     this.introTrigger.kill();
     this.nav.removeEventListener('pointermove', this.onPointerMove);

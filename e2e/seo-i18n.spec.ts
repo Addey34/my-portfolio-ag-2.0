@@ -1,3 +1,4 @@
+import { openRail } from './scroll-settle';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { DICTIONARIES } from '../src/i18n/dictionary';
@@ -22,6 +23,7 @@ uiTest(
       history.replaceState({ sentinel: 'conserve' }, '', location.href)
     );
     const link = page.locator('#lang-toggle');
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="galaxy"]').focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#galaxy$/);
@@ -42,6 +44,7 @@ uiTest(
     test.skip(isMobile, 'Interaction clavier de bureau');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openPortfolioUI(page);
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="galaxy"]').focus();
     await page.keyboard.press('Enter');
     const link = page.locator('#lang-toggle');
@@ -66,9 +69,11 @@ uiTest(
       history.replaceState({ sentinel: 'conserve' }, '', location.href)
     );
     const link = page.locator('#lang-toggle');
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="galaxy"]').focus();
     await page.keyboard.press('Enter');
     await expect(link).toHaveAttribute('href', '/en/#galaxy');
+    await openRail(page);
     await page.locator('.rail__dot[data-rail="top"]').focus();
     await page.keyboard.press('Enter');
     await page.locator('.hero__projects a[href="#magnotes"]').click();

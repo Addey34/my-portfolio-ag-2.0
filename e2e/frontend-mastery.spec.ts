@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { waitForScrollEnd } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 test.use({ video: 'on' });
 for (const fallback of [false, true]) {
@@ -63,6 +63,7 @@ for (const fallback of [false, true]) {
         await page.locator('.palette__input').fill('Approche');
         await page.locator('.palette__item').first().tap();
       } else {
+        if (id !== 'top' && id !== 'contact') await openRail(page);
         await page
           .locator(
             id === 'top'

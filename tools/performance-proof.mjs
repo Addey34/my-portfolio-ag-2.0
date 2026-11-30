@@ -1,4 +1,4 @@
-/* global document, window, performance, navigator, PerformanceObserver, requestAnimationFrame, WebGL2RenderingContext, HTMLCanvasElement, MutationObserver, addEventListener, scrollY, queueMicrotask, WheelEvent, scrollBy */
+/* global document, window, performance, navigator, PerformanceObserver, requestAnimationFrame, WebGL2RenderingContext, HTMLCanvasElement, MutationObserver, addEventListener, scrollY, innerHeight, queueMicrotask, WheelEvent, scrollBy */
 import { chromium, devices } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
@@ -11,11 +11,16 @@ const mode = process.argv[2] ?? 'pilot';
 const profile = process.env.PERF_PROFILE ?? 'android';
 const run =
   process.env.PERF_RUN ?? new Date().toISOString().replaceAll(':', '-');
-const root = `test-results/performance-010/${mode}-${profile}-${run}`;
-await mkdir('test-results/performance-010', { recursive: true });
+const directory = process.env.PERF_DIRECTORY ?? 'test-results/performance-010';
+const cinematic = process.env.PERF_JOURNEY === 'cinematic';
+const root = `${directory}/${mode}-${profile}-${run}`;
+await mkdir(directory, { recursive: true });
 await mkdir(root);
 const browser = await chromium.launch({ args: ['--use-angle=d3d11'] });
-const urls = { A: 'http://127.0.0.1:43140', B: 'http://127.0.0.1:43141' };
+const urls = {
+  A: process.env.PERF_REFERENCE_URL ?? 'http://127.0.0.1:43140',
+  B: process.env.PERF_CANDIDATE_URL ?? 'http://127.0.0.1:43141',
+};
 const diagnostic = mode.startsWith('pilot');
 const order =
   process.env.PERF_ORDER?.split(',') ??
@@ -436,7 +441,9 @@ try {
       page.evaluate((name) => {
         const data = window.__performance010;
         data.measureGpu =
-          /^(prepared-stack-contact|letter-active|cube-active)$/.test(name)
+          /^(prepared-stack-contact|letter-active|cube-active|selection-galaxy|studies-contact)$/.test(
+            name
+          )
             ? { phase: name, count: 0 }
             : null;
         data.actions.push({
@@ -464,6 +471,15 @@ try {
       );
     };
     const navigate = async (id) => {
+      if (cinematic) {
+        // Même geste de molette A/B, indépendant de la composition du rail.
+        const delta = await page
+          .locator('#' + id)
+          .evaluate((el) => el.getBoundingClientRect().top);
+        await page.mouse.wheel(0, delta);
+        await settle();
+        return;
+      }
       if (id !== 'contact') {
         const bounds = await page.locator(`[data-rail="${id}"]`).boundingBox();
         if (
@@ -477,6 +493,13 @@ try {
           await page.locator('.wordmark').click();
           await settle();
         }
+      }
+      const toggle = page.locator('.rail__toggle');
+      if (id !== 'contact' && (await toggle.isVisible())) {
+        await toggle.click();
+        await page.waitForFunction(() =>
+          document.querySelector('.rail__map')?.matches(':popover-open')
+        );
       }
       await page
         .locator(id === 'contact' ? '.hud__btn--link' : `[data-rail="${id}"]`)
@@ -523,6 +546,38 @@ try {
     await navigate('contact');
     await page.waitForTimeout(2200);
     await mark('prepared-end');
+    if (cinematic) {
+      for (const [from, target, start] of [
+        ['projects-intro', 'galaxy', 0.6],
+        ['studies', 'contact', 0.82],
+      ]) {
+        await navigate(from);
+        const sweep = async (fraction) => {
+          const delta = await page
+            .locator('#' + target)
+            .evaluate(
+              (el, fraction) =>
+                el.getBoundingClientRect().top - innerHeight * fraction,
+              fraction
+            );
+          await page.mouse.wheel(0, delta);
+          await page.waitForTimeout(120);
+        };
+        await sweep(start);
+        await settle();
+        const phase =
+          target === 'galaxy' ? 'selection-galaxy' : 'studies-contact';
+        await mark(phase);
+        for (const direction of [1, -1, 1])
+          for (let step = 1; step <= 8; step++)
+            await sweep(
+              start -
+                (start - 0.18) * (direction === 1 ? step / 8 : 1 - step / 8)
+            );
+        await settle();
+        await mark(phase + '-end');
+      }
+    }
     if (!diagnostic)
       for (const kind of ['contact', 'stack']) {
         if (kind === 'stack') await navigate('stack');
@@ -614,11 +669,13 @@ try {
       JSON.stringify(
         {
           protocol:
-            'Builds production exacts ; contextes neufs sans cache HTTP partagé ; même processus Chromium ANGLE D3D11, caches shaders/GPU non purgés. Pilot avec trace/sondes GL, compare sans trace/sondes lentes. A/B alternés ABBAABBA. rAF distinct de GPU/INP. Pas de données terrain CWV.',
+            `Builds production exacts ; contextes neufs sans cache HTTP partagé ; même processus Chromium ANGLE D3D11, caches shaders/GPU non purgés. Pilot avec trace/sondes GL, compare sans trace/sondes lentes. Ordre ${order.join('')}. rAF distinct de GPU/INP. Pas de données terrain CWV.`,
           results,
           builds,
           sourceSHA,
           order,
+          urls,
+          journey: cinematic ? 'cinematic' : 'resources-010',
           scenario: process.env.PERF_SCENARIO ?? 'first-after-loader',
           gpuScope:
             'Intervalle de commandes depuis le premier drawElements du callback à sa microtask finale ; clears antérieurs exclus, attente entre soumissions incluse, disjoint exclu des statistiques. Ce n’est pas un temps GPU total ni une occupation GPU exclusive.',

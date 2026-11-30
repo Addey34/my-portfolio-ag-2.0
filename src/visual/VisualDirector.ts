@@ -55,6 +55,7 @@ export class VisualDirector {
       progress: 0,
       sceneProgress: 0,
       transition: 1,
+      cinematic: false,
       identityStackProgress: 0,
       clockAgProgress: 0,
       openingVariant: 'medallion',
@@ -225,6 +226,11 @@ export class VisualDirector {
     this.exitExploration();
     this.animated = on;
     this.field?.setAnimated(on);
+  }
+
+  setCinematic(on: boolean): void {
+    this.state.cinematic = on;
+    this.field?.invalidateSculpture();
   }
 
   render(time: number): void {
