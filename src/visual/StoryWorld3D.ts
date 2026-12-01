@@ -3093,6 +3093,7 @@ export class StoryWorld3D {
         this.galaxySignature.install(root);
         spins.sort((a, b) => a.name.localeCompare(b.name));
         this.galaxyRingSpins.push(...spins);
+        this.explorationRig.installProduct('galaxy', root, spins);
       }
     );
   }
@@ -3526,7 +3527,12 @@ export class StoryWorld3D {
       '/models/ludora_dice.glb',
       'ludora',
       this.collectCraftedNode,
-      () => undefined
+      (root) =>
+        this.explorationRig.installProduct('ludora', root, [
+          this.craftedNodes.get('DICE__die_pivot'),
+          this.craftedNodes.get('DICE__tile_1_pivot'),
+          this.craftedNodes.get('DICE__tile_4_pivot'),
+        ])
     );
   }
 
@@ -3590,7 +3596,14 @@ export class StoryWorld3D {
       '/models/magnotes_grimoire.glb',
       'magnotes',
       this.collectCraftedNode,
-      () => undefined
+      (root) =>
+        this.explorationRig.installProduct(
+          'magnotes',
+          root,
+          [1, 2, 3].map((index) =>
+            this.craftedNodes.get(`NOTE__0${index}_pivot`)
+          )
+        )
     );
   }
 

@@ -1,4 +1,13 @@
-export type ExplorationKind = 'stack' | 'contact';
+export type ExplorationKind =
+  'stack' | 'contact' | 'galaxy' | 'ludora' | 'magnotes';
+
+export const EXPLORATION_PART_COUNT: Record<ExplorationKind, number> = {
+  stack: 4,
+  contact: 1,
+  galaxy: 3,
+  ludora: 3,
+  magnotes: 3,
+};
 
 export interface ExplorationState {
   kind: ExplorationKind | null;
@@ -43,7 +52,11 @@ export class ExplorationModel {
     if (!this.current.kind) return;
     if (values.selected !== undefined)
       this.current.selected = Math.round(
-        bounded(values.selected, 0, this.current.kind === 'stack' ? 3 : 0)
+        bounded(
+          values.selected,
+          0,
+          EXPLORATION_PART_COUNT[this.current.kind] - 1
+        )
       );
     if (values.amount !== undefined)
       this.current.amount = bounded(values.amount, 0, 1);

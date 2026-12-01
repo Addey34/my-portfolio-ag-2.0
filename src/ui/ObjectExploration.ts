@@ -1,15 +1,28 @@
 import { applyI18n, onLocaleChange, t } from '@/i18n';
 import type { VisualDirector } from '@/visual/VisualDirector';
-import type { ExplorationKind } from '@/visual/explorationState';
+import {
+  EXPLORATION_PART_COUNT,
+  type ExplorationKind,
+} from '@/visual/explorationState';
 
 /** Cabinet non modal : capture locale, pan vertical natif et commandes HTML équivalentes. */
 export function initObjectExploration(visual: VisualDirector): () => void {
   const abort = new AbortController();
   const signal = abort.signal;
   const entries = new Map<ExplorationKind, HTMLButtonElement>();
-  for (const kind of ['stack', 'contact'] as const) {
+  for (const kind of [
+    'stack',
+    'galaxy',
+    'ludora',
+    'magnotes',
+    'contact',
+  ] as const) {
     const host = document.querySelector(
-      kind === 'stack' ? '.stack__copy' : '.contact__primary'
+      kind === 'stack'
+        ? '.stack__copy'
+        : kind === 'contact'
+          ? '.contact__primary'
+          : `#${kind} .chapter__head`
     );
     if (!host) continue;
     const entry = document.createElement('span');
@@ -114,10 +127,23 @@ export function initObjectExploration(visual: VisualDirector): () => void {
       'inspect.amount.' + kind
     );
     panel.querySelector<HTMLElement>('.inspection-parts')!.hidden =
-      kind !== 'stack';
+      kind === 'contact';
+    const parts = panel.querySelector<HTMLElement>('.inspection-parts')!;
+    parts.setAttribute(
+      'aria-label',
+      t(kind === 'stack' ? 'inspect.parts' : 'inspect.parts.product')
+    );
     panel
       .querySelectorAll<HTMLButtonElement>('[data-explore-part]')
       .forEach((button) => {
+        const index = Number(button.dataset.explorePart);
+        button.hidden = index >= EXPLORATION_PART_COUNT[kind];
+        if (!button.hidden)
+          button.textContent = t(
+            kind === 'stack'
+              ? `inspect.part.${index}`
+              : `inspect.${kind}.part.${index}`
+          );
         button.setAttribute(
           'aria-pressed',
           String(Number(button.dataset.explorePart) === state.selected)
@@ -131,9 +157,13 @@ export function initObjectExploration(visual: VisualDirector): () => void {
             .querySelectorAll('.stack-family__decision')
             .item(state.selected)
             ?.textContent?.trim() ?? '')
-        : t(
-            state.amount > 0.8 ? 'inspect.letter.open' : 'inspect.letter.closed'
-          );
+        : kind === 'contact'
+          ? t(
+              state.amount > 0.8
+                ? 'inspect.letter.open'
+                : 'inspect.letter.closed'
+            )
+          : t(`inspect.${kind}.reading.${state.selected}`);
     const live = panel.querySelector('[data-explore-reading]')!;
     if (live.textContent !== reading) live.textContent = reading;
   };
@@ -291,14 +321,6 @@ export function initObjectExploration(visual: VisualDirector): () => void {
         visual.getState().exploration?.kind &&
         (event.target as Element | null)?.closest('a[href]')
       )
-        exit(false);
-    },
-    { signal, capture: true }
-  );
-  document.addEventListener(
-    'toggle',
-    (event) => {
-      if (event.target instanceof HTMLDetailsElement && !event.target.open)
         exit(false);
     },
     { signal, capture: true }
