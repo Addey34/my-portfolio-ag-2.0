@@ -94,6 +94,31 @@ try {
           const data = window.__performance010;
           (data.phases ??= []).push({ name, at, ...details });
         };
+        const createReflection = World.prototype.createMetalReflection;
+        World.prototype.createMetalReflection = function (renderer) {
+          const render = renderer.render;
+          const passes = { capture: [], filtering: [] };
+          const start = performance.now();
+          renderer.render = function (...args) {
+            const at = performance.now();
+            try {
+              return Reflect.apply(render, this, args);
+            } finally {
+              passes[args[1]?.isPerspectiveCamera ? 'capture' : 'filtering'].push(
+                performance.now() - at
+              );
+            }
+          };
+          try {
+            return createReflection.call(this, renderer);
+          } finally {
+            renderer.render = render;
+            record('PMREM', start, {
+              cost: performance.now() - start,
+              passes,
+            });
+          }
+        };
         for (const name of [
           'prepareRenderables',
           'primePipelines',
