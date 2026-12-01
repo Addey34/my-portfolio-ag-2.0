@@ -312,14 +312,22 @@ function boot(): void {
   if (canvas) {
     const loadWorld = () => {
       let atlas: Uint16Array | undefined;
-      void readStudioReflection().then((pixels) => (atlas = pixels));
-      void import('@/visual/StoryWorld3D')
+      const read = new AbortController();
+      const world = import('@/visual/StoryWorld3D');
+      if (!connection?.saveData) {
+        void readStudioReflection(read.signal).then(
+          (pixels) => (atlas = pixels)
+        );
+      }
+      void world
         .then(({ StoryWorld3D }) => {
+          read.abort();
           visual.attachField(new StoryWorld3D(canvas, atlas));
           // Un contexte indisponible masque le canvas sans lever d'erreur.
           if (canvas.hidden) dismissLoader();
         })
         .catch(() => {
+          read.abort();
           // Une erreur de chargement laisse le récit HTML utilisable.
           canvas.hidden = true;
           dismissLoader();

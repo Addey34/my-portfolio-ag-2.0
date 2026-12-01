@@ -1,10 +1,12 @@
 import studioAtlas from '@/assets/studio-cubeuv.bin?url';
 
 /** Atlas CubeUV RGBA16F produit par le studio Three.js de la scène, déjà filtré. */
-export async function readStudioReflection(): Promise<Uint16Array | undefined> {
+export async function readStudioReflection(
+  signal: AbortSignal
+): Promise<Uint16Array | undefined> {
   if (typeof DecompressionStream === 'undefined') return;
   try {
-    const response = await fetch(studioAtlas);
+    const response = await fetch(studioAtlas, { signal, priority: 'low' });
     if (!response.ok || !response.body) return;
     const bytes = await new Response(
       response.body.pipeThrough(new DecompressionStream('gzip'))

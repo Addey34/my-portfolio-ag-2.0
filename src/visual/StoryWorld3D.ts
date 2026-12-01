@@ -1204,7 +1204,10 @@ export class StoryWorld3D {
             : 0.88
       );
     }
-    for (let index = 0; index < NODE_COUNT; index += 1) {
+    // Seul le plateau provisoire de Ludora lit ces positions. Une fois son
+    // GLB installé, ses pièces articulées possèdent leurs propres pivots.
+    const prototypeNodes = this.craftedScenes.has('ludora') ? 0 : NODE_COUNT;
+    for (let index = 0; index < prototypeNodes; index += 1) {
       if (crossing === 'identity-stack') {
         const letter = this.pointFor('identity', index, 0, motionTime);
         const rail = this.pointFor('stack', index, 0.5, motionTime);
