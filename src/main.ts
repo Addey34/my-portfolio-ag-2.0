@@ -3,6 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SmoothScroll } from '@/core/SmoothScroll';
 import { ScrollChoreographer } from '@/core/ScrollChoreographer';
 import { initHero } from '@/core/heroAnim';
+import { readStudioReflection } from '@/visual/studioReflection';
 import { initHeroLight } from '@/core/heroLight';
 import { initReveals } from '@/core/reveals';
 import { initScrollScenes } from '@/core/scrollScenes';
@@ -310,9 +311,11 @@ function boot(): void {
   const dismissLoader = initBootLoader(Boolean(canvas));
   if (canvas) {
     const loadWorld = () => {
+      let atlas: Uint16Array | undefined;
+      void readStudioReflection().then((pixels) => (atlas = pixels));
       void import('@/visual/StoryWorld3D')
         .then(({ StoryWorld3D }) => {
-          visual.attachField(new StoryWorld3D(canvas));
+          visual.attachField(new StoryWorld3D(canvas, atlas));
           // Un contexte indisponible masque le canvas sans lever d'erreur.
           if (canvas.hidden) dismissLoader();
         })
