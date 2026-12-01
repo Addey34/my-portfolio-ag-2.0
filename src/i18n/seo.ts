@@ -16,9 +16,9 @@ export const SEO: Record<
   fr: {
     title: 'Adrian Guichard — Développeur full-stack TypeScript',
     description:
-      'Développeur full-stack TypeScript : produits web complets, de l’interface au déploiement, 3D et expériences interactives. Galaxy, Ludora, MagNotes.',
+      'Adrian Guichard, développeur full-stack TypeScript. Sites professionnels, outils métiers et expériences 3D. Missions à distance, du besoin à la mise en ligne.',
     socialDescription:
-      'Je conçois des produits web complets, de l’interface aux données, au temps réel et au déploiement. Galaxy, Ludora, MagNotes.',
+      'Sites professionnels, outils métiers et 3D interactive. Découvrez mes projets personnels Galaxy, Ludora et MagNotes et les missions que je propose à distance.',
     ogLocale: 'fr_FR',
     imageAlt:
       'Adrian Guichard, développeur full-stack TypeScript : pendentif AG sous une lampe, thème titane et laiton.',
@@ -27,9 +27,9 @@ export const SEO: Record<
   en: {
     title: 'Adrian Guichard — Full-stack TypeScript developer',
     description:
-      'Full-stack TypeScript developer building complete web products, from interface to deployment, 3D and interactive experiences. Galaxy, Ludora, MagNotes.',
+      'Adrian Guichard, full-stack TypeScript developer for remote projects. Business websites, internal tools and interactive 3D, from design to launch.',
     socialDescription:
-      'I design complete web products, from interfaces to data, real-time systems and deployment. Galaxy, Ludora, MagNotes.',
+      'Business websites, internal tools and interactive 3D. Explore my personal projects Galaxy, Ludora and MagNotes and the work I take on remotely.',
     ogLocale: 'en_US',
     imageAlt:
       'Adrian Guichard, full-stack TypeScript developer: AG pendant beneath a lamp, in titanium and brass.',

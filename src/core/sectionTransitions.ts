@@ -264,6 +264,9 @@ export class SectionTransitions {
       acts.forEach((act, index) => {
         const enterStyle = STYLES[this.drawn[index]];
         const exitStyle = STYLES[this.drawn[index + 1]];
+        const longReading =
+          act.trigger.id === 'freelance' ||
+          act.trigger.classList.contains('chapter');
         // Le glissé garde un sens constant (carrousel) ; les autres alternent.
         const directionAt = (boundary: number): 1 | -1 =>
           this.drawn[boundary] === 'slide' || boundary % 2 === 0 ? 1 : -1;
@@ -296,14 +299,9 @@ export class SectionTransitions {
           immediateRender: false,
           scrollTrigger: {
             trigger: act.trigger,
-            // Dossier produit : la fiche est longue, ses liens en bas restent
-            // pleinement lisibles jusqu'à ce qu'elle quitte vraiment l'écran.
-            start: act.trigger.classList.contains('chapter')
-              ? 'bottom 38%'
-              : 'bottom 72%',
-            end: act.trigger.classList.contains('chapter')
-              ? 'bottom -5%'
-              : 'bottom 40%',
+            // Les offres et les dossiers restent lisibles jusqu'à leur sortie.
+            start: longReading ? 'bottom 38%' : 'bottom 72%',
+            end: longReading ? 'bottom -5%' : 'bottom 40%',
             scrub: true,
           },
         });
