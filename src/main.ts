@@ -3,7 +3,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SmoothScroll } from '@/core/SmoothScroll';
 import { ScrollChoreographer } from '@/core/ScrollChoreographer';
 import { initHero } from '@/core/heroAnim';
-import { readStudioReflection } from '@/visual/studioReflection';
+import {
+  readStudioReflection,
+  studioTransferFits,
+} from '@/visual/studioReflection';
 import { initHeroLight } from '@/core/heroLight';
 import { initReveals } from '@/core/reveals';
 import { initScrollScenes } from '@/core/scrollScenes';
@@ -314,7 +317,11 @@ function boot(): void {
       let atlas: Uint16Array | undefined;
       const read = new AbortController();
       const world = import('@/visual/StoryWorld3D');
-      if (!connection?.saveData) {
+      const entry = performance.getEntriesByName(
+        import.meta.url,
+        'resource'
+      )[0] as PerformanceResourceTiming | undefined;
+      if (!connection?.saveData && studioTransferFits(entry)) {
         void readStudioReflection(read.signal).then(
           (pixels) => (atlas = pixels)
         );

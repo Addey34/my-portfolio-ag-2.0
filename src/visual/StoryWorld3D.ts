@@ -2534,7 +2534,10 @@ export class StoryWorld3D {
 
   private loadHeroGlb(url: string, install: (asset: GLTF) => void): void {
     new GLTFLoader(this.loadingManager).load(url, (asset) => {
-      if (this.destroyed) return;
+      if (this.destroyed) {
+        this.discardAsset(asset);
+        return;
+      }
       if (!this.programsReady) {
         install(asset);
         return;
