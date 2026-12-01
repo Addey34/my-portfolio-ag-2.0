@@ -14,7 +14,9 @@ uiTest(
       'Autodidacte'
     );
     await expect(page.locator('.hero__lead')).not.toContainText('autodidacte');
-    await expect(page.locator('.hero__lead')).toContainText('backend');
+    await expect(page.locator('.hero__lead')).toContainText(
+      'sites professionnels'
+    );
     const facts = page.locator('.intro__facts li');
     await expect(facts).toHaveCount(3);
     await expect(facts.first()).toContainText('Formé en construisant');

@@ -166,13 +166,13 @@ const fr: Dict = {
   'github.latest': 'Dernière activité',
   'hero.tag.1': 'Développeur full-stack JS/TS',
   'hero.tag.2': 'Autodidacte · Three.js & WebGL',
-  'hero.cta.projects': 'Explorer les produits',
+  'hero.cta.services': 'Voir les missions',
   'hero.projects': 'Accès direct aux projets',
   'hero.cue': 'Approche',
   'hero.cue.aria': 'Défiler vers l’approche',
   'hero.cta.contact': 'Parler d’un projet',
   'hero.lead':
-    'Je construis des applications web, des systèmes backend et des expériences 3D temps réel, de l’interface au déploiement.',
+    'Je crée des sites professionnels, des outils pour simplifier votre travail et des expériences 3D interactives, de la conception à la mise en ligne.',
   'intro.kicker': 'Des produits réels, pas seulement des écrans',
   'intro.title':
     'Je pars d’un usage et je construis le système qui le rend simple, fiable et vivant.',
@@ -225,24 +225,24 @@ const fr: Dict = {
   'freelance.kicker': 'Missions et postes',
   'freelance.title': 'Ce que je construis pour vous.',
   'freelance.lead':
-    'Quatre types de missions, chacune avec un résultat concret et une preuve en ligne.',
-  'freelance.proof': 'Preuves :',
+    'Je travaille à distance, par écrit, sur des missions petites à moyennes. Les projets personnels ci-dessous montrent les compétences que je peux mobiliser.',
+  'freelance.proof': 'Projets personnels :',
   'freelance.cta': 'Parler de ce besoin',
   'freelance.role.text':
     'Vous recrutez plutôt ? Le parcours technique est là, du code aux preuves.',
   'freelance.role.cta': 'Parler d’un poste',
   'freelance.card.product.title': 'Interfaces & sites web',
   'freelance.card.product.text':
-    'Une interface rapide, accessible et bilingue qui présente clairement votre activité et facilite la prise de contact.',
+    'Votre site explique mal votre activité ou décourage la prise de contact ? Je peux créer un site vitrine ou reprendre quelques pages clés, du contenu à la mise en ligne.',
   'freelance.card.system.title': 'Applications full-stack',
   'freelance.card.system.text':
-    'Un outil sur mesure (tableau de bord, espace client, MVP) pour sortir des tableurs et des tâches manuelles, de l’interface à la base de données.',
+    'Quand les tableurs et les allers-retours ralentissent une tâche, je peux livrer un tableau de bord, un espace client ou un outil métier centré sur un flux de travail.',
   'freelance.card.automation.title': 'Expériences 3D & interactives',
   'freelance.card.automation.text':
-    'Une visualisation, un configurateur ou un jeu temps réel qui rend une donnée complexe lisible et invite à explorer.',
+    'Pour expliquer des données ou montrer un produit, je peux réaliser une visualisation, un configurateur ou une démonstration 3D interactive, autour d’un usage précis.',
   'freelance.card.delivery.title': 'Systèmes backend & déploiement',
   'freelance.card.delivery.text':
-    'APIs, persistance, temps réel et mise en production : un service testé et déployé, que votre équipe peut exploiter.',
+    'Si vos outils communiquent mal ou qu’une mise en ligne est fragile, je peux intégrer une API, automatiser un flux ou fiabiliser le déploiement d’un service existant.',
   'projects.threshold.kicker': 'Sélection actuelle',
   'projects.threshold.title': 'Des produits choisis pour leurs systèmes.',
   'projects.threshold.lead':
@@ -251,9 +251,9 @@ const fr: Dict = {
   'contact.kicker': 'Construisons quelque chose d’utile',
   'contact.title': 'Un produit à lancer ?',
   'contact.lead':
-    'Parlez-moi de l’usage, du problème et du niveau d’avancement. Je vous dirai honnêtement par où je commencerais.',
+    'Écrivez-moi ce que vous voulez améliorer, ce qui existe déjà et le résultat que vous attendez. Un lien ou un exemple suffit pour situer le besoin.',
   'contact.cta': 'Écrire à Adrian',
-  'contact.reply': 'Réponse personnelle, sans intermédiaire.',
+  'contact.reply': 'Premier échange par écrit.',
   'contact.intent.aria': 'Nature de la demande',
   'contact.intent.mission': 'Mission',
   'contact.intent.role': 'Poste',
@@ -268,7 +268,7 @@ const fr: Dict = {
   'contact.form.label': 'Contact / brief',
   'contact.form.name': 'Nom',
   'contact.form.email': 'Email',
-  'contact.form.message': 'Projet ou contexte',
+  'contact.form.message': 'Objectif, situation actuelle et résultat attendu',
   'contact.form.submit': 'Préparer le message',
   'contact.form.note':
     'Le message s’ouvre dans votre client email. Sans client installé (webmail), copiez l’adresse ci-dessous et écrivez-moi directement.',
@@ -331,7 +331,7 @@ const fr: Dict = {
   'freelance.card.product.note': 'Contenu → design → mise en ligne.',
   'freelance.card.system.note': 'Besoin → interface → API → données.',
   'freelance.card.automation.note': 'Données → scène → interaction.',
-  'freelance.card.delivery.note': 'Service → test → production.',
+  'freelance.card.delivery.note': 'Passation documentée, sans astreinte.',
 };
 
 const en: Dict = {
@@ -483,13 +483,13 @@ const en: Dict = {
   'github.latest': 'Latest activity',
   'hero.tag.1': 'Full-stack JS/TS developer',
   'hero.tag.2': 'Self-taught · Three.js & WebGL',
-  'hero.cta.projects': 'Explore the products',
+  'hero.cta.services': 'See what I can build',
   'hero.projects': 'Jump to a project',
   'hero.cue': 'Approach',
   'hero.cue.aria': 'Scroll to the approach',
   'hero.cta.contact': 'Discuss a project',
   'hero.lead':
-    'I build web applications, backend systems and real-time 3D experiences, from interface to deployment.',
+    'I build business websites, tools that simplify everyday work and interactive 3D experiences, from design to launch.',
   'intro.kicker': 'Real products, not just screens',
   'intro.title':
     'I start with a use case and build the system that makes it simple, reliable and alive.',
@@ -542,24 +542,24 @@ const en: Dict = {
   'freelance.kicker': 'Projects and roles',
   'freelance.title': 'What I build for you.',
   'freelance.lead':
-    'Four kinds of engagements, each with a concrete outcome and public proof.',
-  'freelance.proof': 'Proof:',
+    'I work remotely, communicate in writing and take on small to midsize projects. The personal projects below show the skills I can bring to the work.',
+  'freelance.proof': 'Personal projects:',
   'freelance.cta': 'Discuss this need',
   'freelance.role.text':
     'Hiring instead? The technical track record is here, from code to evidence.',
   'freelance.role.cta': 'Discuss a role',
   'freelance.card.product.title': 'Interfaces & websites',
   'freelance.card.product.text':
-    'A fast, accessible, bilingual interface that presents your business clearly and makes it easy to get in touch.',
+    'If your website makes your work hard to understand or makes it difficult to get in touch, I can build a small business site or improve a few key pages, from content to launch.',
   'freelance.card.system.title': 'Full-stack applications',
   'freelance.card.system.text':
-    'A custom tool (dashboard, client area, MVP) to move off spreadsheets and manual tasks, from interface to database.',
+    'When spreadsheets and handoffs slow a task down, I can deliver a dashboard, client portal or internal tool focused on one workflow.',
   'freelance.card.automation.title': '3D & interactive experiences',
   'freelance.card.automation.text':
-    'A visualisation, configurator or real-time game that makes complex data legible and invites exploration.',
+    'To explain data or demonstrate a product, I can build an interactive visualisation, configurator or 3D demo for a specific use case.',
   'freelance.card.delivery.title': 'Backend systems & deployment',
   'freelance.card.delivery.text':
-    'APIs, persistence, real time and production release: a tested, deployed service your team can operate.',
+    'If tools fail to talk to each other or releases are fragile, I can integrate an API, automate a workflow or make an existing service easier to deploy reliably.',
   'projects.threshold.kicker': 'Current selection',
   'projects.threshold.title': 'Products chosen for their systems.',
   'projects.threshold.lead':
@@ -568,9 +568,9 @@ const en: Dict = {
   'contact.kicker': 'Let’s build something useful',
   'contact.title': 'A product to launch?',
   'contact.lead':
-    'Tell me about the use case, the problem and the current stage. I’ll tell you honestly where I would start.',
+    'Write to me about what you want to improve, what already exists and what outcome you need. A link or example is enough to give me some context.',
   'contact.cta': 'Write to Adrian',
-  'contact.reply': 'A personal reply, no middleman.',
+  'contact.reply': 'Start with a written exchange.',
   'contact.intent.aria': 'Type of request',
   'contact.intent.mission': 'Project',
   'contact.intent.role': 'Role',
@@ -585,7 +585,7 @@ const en: Dict = {
   'contact.form.label': 'Contact / brief',
   'contact.form.name': 'Name',
   'contact.form.email': 'Email',
-  'contact.form.message': 'Project or context',
+  'contact.form.message': 'Goal, current situation and expected outcome',
   'contact.form.submit': 'Prepare the message',
   'contact.form.note':
     'The message opens in your email client. Without one (webmail), copy the address below and write to me directly.',
@@ -648,7 +648,7 @@ const en: Dict = {
   'freelance.card.product.note': 'Content → design → go live.',
   'freelance.card.system.note': 'Need → interface → API → data.',
   'freelance.card.automation.note': 'Data → scene → interaction.',
-  'freelance.card.delivery.note': 'Service → test → production.',
+  'freelance.card.delivery.note': 'Documented handover, no on-call support.',
 };
 
 export const DICTIONARIES: Record<Locale, Dict> = { fr, en };

@@ -111,8 +111,19 @@
   gap: 0.3rem 0.85rem;
 }
 /* Le talon porte le même accent que la correspondance qu'il prépare. */
-.section--offers .offer-card.is-addressed {
+.section--offers .offer-card:is(.is-addressed, :target) {
   border-color: var(--brass);
+}
+.offer-card[id] {
+  scroll-margin-block-start: 5rem;
+}
+.offer-card h3 a {
+  color: inherit;
+  text-decoration-color: var(--brass-line);
+  text-underline-offset: 0.18em;
+}
+.offer-card h3 a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
 }
 .section--offers .offer-card__cta {
   position: relative;
