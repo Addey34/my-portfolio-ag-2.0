@@ -16,6 +16,47 @@ export type Localized = Record<Locale, string>;
 type Dict = Record<string, string>;
 
 const fr: Dict = {
+  'inspect.parts.product': 'Choisir une pièce',
+  'inspect.launch.galaxy': 'Écarter les anneaux',
+  'inspect.title.galaxy': 'Plans de l’astrolabe',
+  'inspect.hint.galaxy':
+    'Choisissez un anneau puis faites-le glisser. Les plans s’écartent autour de l’axe.',
+  'inspect.amount.galaxy': 'Écarter les plans',
+  'inspect.galaxy.part.0': 'Anneau extérieur',
+  'inspect.galaxy.part.1': 'Anneau médian',
+  'inspect.galaxy.part.2': 'Anneau intérieur',
+  'inspect.galaxy.reading.0': 'Le plan extérieur suit l’axe de l’atelier.',
+  'inspect.galaxy.reading.1':
+    'Le plan médian montre une seconde inclinaison indépendante.',
+  'inspect.galaxy.reading.2':
+    'Les inclinaisons sont des poses d’examen. Consultez l’observatoire pour les données astronomiques.',
+  'inspect.launch.ludora': 'Examiner le plateau',
+  'inspect.title.ludora': 'Dé et répliques',
+  'inspect.hint.ludora':
+    'Choisissez le dé ou une tuile. En glissant, soulevez le dé et dégagez les répliques.',
+  'inspect.amount.ludora': 'Dégager la mécanique',
+  'inspect.ludora.part.0': 'Dé central',
+  'inspect.ludora.part.1': 'Réplique A',
+  'inspect.ludora.part.2': 'Réplique B',
+  'inspect.ludora.reading.0':
+    'Le dé figure l’autorité dans cette représentation.',
+  'inspect.ludora.reading.1': 'La tuile à un point représente la réplique A.',
+  'inspect.ludora.reading.2':
+    'La tuile à quatre points représente la réplique B. Le laboratoire pilote la synchronisation.',
+  'inspect.launch.magnotes': 'Extraire une fiche',
+  'inspect.title.magnotes': 'Fiches du grimoire',
+  'inspect.hint.magnotes':
+    'Choisissez une fiche puis tirez-la au premier plan.',
+  'inspect.amount.magnotes': 'Extraire la fiche',
+  'inspect.magnotes.part.0': 'Fiche 01',
+  'inspect.magnotes.part.1': 'Fiche 02',
+  'inspect.magnotes.part.2': 'Fiche 03',
+  'inspect.magnotes.reading.0':
+    'Dans le graphe, les liens situent une note parmi les autres.',
+  'inspect.magnotes.reading.1':
+    'Dans le Kanban, le statut situe la note dans le travail en cours.',
+  'inspect.magnotes.reading.2':
+    'Dans la chronologie, l’échéance situe la note dans le temps. L’instrument conserve les données.',
   'inspect.launch.stack': 'Déplier le cube · 3D',
   'inspect.launch.contact': 'Desceller la lettre · 3D',
   'inspect.fallback':
@@ -294,6 +335,46 @@ const fr: Dict = {
 };
 
 const en: Dict = {
+  'inspect.parts.product': 'Choose a component',
+  'inspect.launch.galaxy': 'Separate the rings',
+  'inspect.title.galaxy': 'Astrolabe planes',
+  'inspect.hint.galaxy':
+    'Choose a ring and drag it. The planes separate around the axis.',
+  'inspect.amount.galaxy': 'Separate the planes',
+  'inspect.galaxy.part.0': 'Outer ring',
+  'inspect.galaxy.part.1': 'Middle ring',
+  'inspect.galaxy.part.2': 'Inner ring',
+  'inspect.galaxy.reading.0': 'The outer plane follows the workshop axis.',
+  'inspect.galaxy.reading.1':
+    'The middle plane shows a second independent tilt.',
+  'inspect.galaxy.reading.2':
+    'These are inspection poses. See the observatory for astronomical data.',
+  'inspect.launch.ludora': 'Examine the board',
+  'inspect.title.ludora': 'Die and replicas',
+  'inspect.hint.ludora':
+    'Choose the die or a tile. Drag to lift the die and space the replicas.',
+  'inspect.amount.ludora': 'Separate the mechanism',
+  'inspect.ludora.part.0': 'Central die',
+  'inspect.ludora.part.1': 'Replica A',
+  'inspect.ludora.part.2': 'Replica B',
+  'inspect.ludora.reading.0':
+    'The die represents the authority in this exhibit.',
+  'inspect.ludora.reading.1': 'The one-pip tile represents replica A.',
+  'inspect.ludora.reading.2':
+    'The four-pip tile represents replica B. The lab controls synchronization.',
+  'inspect.launch.magnotes': 'Draw out a card',
+  'inspect.title.magnotes': 'Grimoire cards',
+  'inspect.hint.magnotes': 'Choose a card and draw it forward.',
+  'inspect.amount.magnotes': 'Draw out the card',
+  'inspect.magnotes.part.0': 'Card 01',
+  'inspect.magnotes.part.1': 'Card 02',
+  'inspect.magnotes.part.2': 'Card 03',
+  'inspect.magnotes.reading.0':
+    'The graph shows how links place a note among others.',
+  'inspect.magnotes.reading.1':
+    'Kanban uses status to place a note within the workflow.',
+  'inspect.magnotes.reading.2':
+    'The timeline uses due dates to place a note in time. The instrument owns the data.',
   'inspect.launch.stack': 'Unfold the cube · 3D',
   'inspect.launch.contact': 'Unseal the letter · 3D',
   'inspect.fallback':

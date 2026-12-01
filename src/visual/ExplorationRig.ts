@@ -16,6 +16,7 @@ import {
   Vector3,
 } from 'three';
 import {
+  EXPLORATION_PART_COUNT,
   letterOpening,
   type ExplorationKind,
   type ExplorationState,
@@ -30,6 +31,7 @@ type Rest = {
   visible: boolean;
 };
 type Seal = { node: Object3D; position: Vector3 };
+type Product = Exclude<ExplorationKind, 'stack' | 'contact'>;
 
 /** Surcouche locale après la pose narrative : restaurée avant le rendu suivant. */
 export class ExplorationRig {
@@ -58,7 +60,15 @@ export class ExplorationRig {
   private readonly hitTargets: Record<ExplorationKind, Mesh[]> = {
     stack: [],
     contact: [],
+    galaxy: [],
+    ludora: [],
+    magnotes: [],
   };
+  private readonly products = new Map<
+    Product,
+    { root: Object3D; parts: Object3D[] }
+  >();
+  private readonly productHits = new Map<Object3D, number>();
   private readonly proxyMaterial = new MeshBasicMaterial({ visible: false });
   private readonly geometries: (BoxGeometry | PlaneGeometry)[] = [];
   private readonly textures: CanvasTexture[] = [];
@@ -200,6 +210,26 @@ export class ExplorationRig {
     this.addProxy(letter, proxy, 0, 'contact');
   }
 
+  installProduct(
+    kind: Product,
+    root: Object3D,
+    parts: readonly (Object3D | undefined)[]
+  ): void {
+    const nodes = parts.filter((part): part is Object3D => !!part);
+    if (nodes.length !== EXPLORATION_PART_COUNT[kind]) return;
+    this.products.set(kind, { root, parts: nodes });
+    this.watch(root);
+    nodes.forEach((part, index) => {
+      this.watch(part);
+      // Les mailles existantes évitent un volume plein dans le vide des anneaux.
+      part.traverse((node) => {
+        if (!(node instanceof Mesh)) return;
+        this.hitTargets[kind].push(node);
+        this.productHits.set(node, index);
+      });
+    });
+  }
+
   private addProxy(
     parent: Object3D,
     geometry: BoxGeometry,
@@ -253,7 +283,9 @@ export class ExplorationRig {
   }
 
   ready(kind: ExplorationKind): boolean {
-    return kind === 'stack' ? this.parts.length === 4 : !!this.hinge;
+    if (kind === 'stack') return this.parts.length === 4;
+    if (kind === 'contact') return !!this.hinge;
+    return this.products.has(kind);
   }
 
   restore(): void {
@@ -401,7 +433,47 @@ export class ExplorationRig {
       this.paper.position.y = this.opening.paper * 0.55 * mix;
       this.paper.position.z = 0.065 + this.opening.paper * 0.055 * mix;
       this.paper.scale.y = 0.35 + this.opening.paper * 0.65;
+    } else if (this.kind !== 'stack' && this.kind !== 'contact') {
+      this.applyProduct(this.kind, mix);
     }
+  }
+
+  private applyProduct(kind: Product, mix: number): void {
+    const product = this.products.get(kind);
+    if (!product) return;
+    const { root, parts } = product;
+    root.position.multiplyScalar(1 - mix);
+    root.scale.lerp(
+      this.targetScale.setScalar(kind === 'ludora' ? 0.78 : 0.94),
+      mix
+    );
+    root.rotation.y += (this.turn * 0.34 - root.rotation.y) * mix;
+    const amount = this.amount * mix;
+    parts.forEach((node, index) => {
+      const selected = index === this.selected;
+      if (kind === 'galaxy') {
+        // Déplier les plans optiques autour de l'axe, sans grandeur astronomique.
+        node.rotation.y *= 1 - mix;
+        node.position.y += (index - 1) * amount * 0.63;
+        node.position.z += selected ? amount * 0.46 : 0;
+        node.rotateX(selected ? (0.18 + this.amount * 0.7) * mix : 0);
+      } else if (kind === 'ludora') {
+        // L'autorité se soulève, les répliques se dégagent sur leurs rayons.
+        node.position.y +=
+          index === 0 ? amount * 0.8 : selected ? amount * 0.46 : 0;
+        if (index > 0) {
+          node.position.x *= 1 + amount * 0.34;
+          node.position.z *= 1 + amount * 0.34;
+        }
+        if (selected) node.rotateY(amount * 0.54);
+      } else if (selected) {
+        // La fiche extraite vient au premier plan tout en gardant son adresse.
+        node.position.y += amount * 0.28;
+        node.position.z += amount * 1.15;
+        node.scale.multiplyScalar(1 + amount * 0.48);
+        node.rotateX(-amount * 0.34);
+      }
+    });
   }
 
   pick(
@@ -415,9 +487,11 @@ export class ExplorationRig {
     this.world.updateMatrixWorld(true);
     this.pointer.set((clientX / width) * 2 - 1, 1 - (clientY / height) * 2);
     this.ray.setFromCamera(this.pointer, camera);
-    // Cinq proxies au maximum ; aucun parcours de scène, uniquement à l'appui.
+    // Liste locale préindexée ; aucun parcours de scène, uniquement à l'appui.
     const hit = this.ray.intersectObjects(this.hitTargets[this.kind], false)[0];
-    return hit ? Number(hit.object.userData.part) : null;
+    return hit
+      ? (this.productHits.get(hit.object) ?? Number(hit.object.userData.part))
+      : null;
   }
 
   publish(
@@ -445,7 +519,9 @@ export class ExplorationRig {
         ? this.parts
         : scene === 'contact' && this.letter
           ? [this.letter]
-          : [];
+          : this.kind && this.kind !== 'stack' && this.kind !== 'contact'
+            ? (this.products.get(this.kind)?.parts ?? [])
+            : [];
     canvas.dataset.explorationPose = JSON.stringify({
       kind: this.kind,
       scene,

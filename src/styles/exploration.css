@@ -143,6 +143,32 @@
 .inspection-reset {
   width: 100%;
 }
+/* L'œuvre prend la place du dossier pendant l'examen. La géométrie du récit reste en place. */
+body[data-exploring='galaxy'] #galaxy,
+body[data-exploring='ludora'] #ludora,
+body[data-exploring='magnotes'] #magnotes {
+  visibility: hidden;
+}
+.chapter__head .inspection-entry {
+  order: 4;
+  margin-top: 0.4rem;
+}
+body:is(
+    [data-exploring='galaxy'],
+    [data-exploring='ludora'],
+    [data-exploring='magnotes']
+  )
+  .exhibit-plaque {
+  visibility: hidden;
+}
+body:is(
+    [data-exploring='galaxy'],
+    [data-exploring='ludora'],
+    [data-exploring='magnotes']
+  )
+  .inspection-parts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .inspection-panel [hidden],
 .inspection-stage[hidden],
 .inspection-panel[hidden],
