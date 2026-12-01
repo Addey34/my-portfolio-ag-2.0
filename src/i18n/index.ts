@@ -74,21 +74,13 @@ export function onLocaleChange(cb: (locale: Locale) => void): () => void {
 export function applyI18n(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
-    if (!key) return;
-    const text = t(key);
-    if (el.textContent !== text) el.textContent = text;
+    if (key) el.textContent = t(key);
   });
   root.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => {
     const key = el.dataset.i18nAria;
-    if (!key) return;
-    const label = t(key);
-    if (el.getAttribute('aria-label') !== label)
-      el.setAttribute('aria-label', label);
+    if (key) el.setAttribute('aria-label', t(key));
   });
-  dynamicNodes.forEach(({ el, get }) => {
-    const text = get();
-    if (el.textContent !== text) el.textContent = text;
-  });
+  dynamicNodes.forEach(({ el, get }) => (el.textContent = get()));
 }
 
 /** Change la langue, persiste, et notifie tout le monde (avec View Transition). */
