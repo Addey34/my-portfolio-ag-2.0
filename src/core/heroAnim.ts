@@ -28,6 +28,8 @@ export function initHero(scroll: SmoothScroll): void {
     )
     .forEach((a) => {
       a.addEventListener('click', (e) => {
+        // En défilement natif, WebKit conserve ensemble le fragment, la preuve et l'historique.
+        if (!scroll.lenis && a.closest('.offer-card__proof')) return;
         e.preventDefault();
         scroll.scrollTo(a.getAttribute('href')!);
         if (
