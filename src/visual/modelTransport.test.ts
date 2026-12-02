@@ -14,6 +14,25 @@ vi.mock('virtual:packed-models', () => ({
 afterEach(() => vi.unstubAllGlobals());
 const source = readFileSync('public' + original);
 
+it.each([source, gzipSync(source)])(
+  'accepte les octets déjà décodés par HTTP et une enveloppe gzip résiduelle',
+  async (body) => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(new Uint8Array(body), {
+          headers: { 'Content-Encoding': 'gzip' },
+        })
+    );
+    vi.stubGlobal('fetch', fetcher);
+    expect(
+      Buffer.from(
+        await readModel(original, new AbortController().signal)
+      ).equals(source)
+    ).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  }
+);
+
 it('restitue les octets du monolithe à partir du seul transfert versionné', async () => {
   const fetcher = vi.fn(
     async () => new Response(new Uint8Array(gzipSync(source)))

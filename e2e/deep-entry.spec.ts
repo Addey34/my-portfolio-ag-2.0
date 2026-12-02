@@ -82,15 +82,15 @@ test('en économie de données, la lettre se prépare sans télécharger les aut
   );
   const files: string[] = [];
   page.on('request', (r) => {
-    if (r.url().includes('/models/'))
-      files.push(r.url().split('/').pop()!.replace(/\.gz$/, ''));
+    if (r.url().includes('/models/')) files.push(r.url().split('/').pop()!);
   });
   await page.goto('/#contact');
   await expect(page.locator('[data-explore=contact]')).toBeEnabled({
     timeout: 35000,
   });
-  expect([...new Set(files)].sort()).toEqual([
-    'contact_letter.glb',
-    'lamp.glb',
+  const suffix = files.some((name) => name.endsWith('.gz')) ? '.gz' : '';
+  expect(files.sort()).toEqual([
+    'contact_letter.glb' + suffix,
+    'lamp.glb' + suffix,
   ]);
 });
