@@ -291,10 +291,10 @@
 
         <!-- Les quatre familles restent lisibles sans WebGL et au clavier. -->
         <div class="stack-viz">
-          <div class="stack-lens" hidden>
+          <div class="stack-lens">
             <p id="stack-lens-label" data-i18n="folio.stack.lens">Lire les compétences par produit</p>
             <div class="stack-lens__controls" role="group" aria-labelledby="stack-lens-label"></div>
-            <p class="stack-lens__status" aria-live="polite"></p>
+            <p class="stack-lens__status" aria-live="polite" data-i18n="folio.stack.complete"></p>
           </div>
           <ul
             class="stack-graph stack-families"
@@ -798,6 +798,6 @@
       </section>
     </main>
 
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" async src="/src/main.ts"></script>
   </body>
 </html>

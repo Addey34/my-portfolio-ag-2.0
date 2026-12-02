@@ -337,10 +337,16 @@ export class VisualDirector {
     }
 
     // Un lien profond ouvre directement la bonne sculpture, sans morphing depuis le héros.
+    const hash = window.location.hash;
+    const anchor = document.getElementById(hash.slice(1));
     const initialHash =
-      window.location.hash === '#projects'
+      hash === '#projects'
         ? '#projects-intro'
-        : window.location.hash;
+        : anchor?.closest('.offer-card')
+          ? '#freelance'
+          : anchor?.closest('#studies')
+            ? '#studies'
+            : hash;
     const initialTarget = targets.find(
       (target) => target.selector === initialHash
     );

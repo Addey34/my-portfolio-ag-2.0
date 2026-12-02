@@ -78,6 +78,8 @@ import type { Material } from 'three';
 import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
 
+import { readModel } from './modelTransport';
+
 const NODE_COUNT = 24;
 type Renderable = Mesh | Points | Line | Sprite;
 interface PendingAsset {
@@ -87,6 +89,7 @@ interface PendingAsset {
   parsed?: GLTF;
   parsing?: Promise<GLTF | undefined>;
   installed: boolean;
+  started?: boolean;
   prepared?: boolean;
   install: (asset: GLTF) => void;
 }
@@ -448,6 +451,7 @@ export class StoryWorld3D {
   );
   private readonly preparationTarget = new WebGLRenderTarget(1, 1);
   private readonly requests = new Map<string, PendingAsset>();
+  private downloads = 0;
   private readonly resourceAbort = new AbortController();
   private readonly knownRenderables = new Set<Renderable>();
   private readonly allRenderables: Renderable[] = [];
@@ -460,8 +464,10 @@ export class StoryWorld3D {
   private preparationY = window.scrollY;
   private resourcesReady = false;
   private readonly discardedAssets = new WeakSet<GLTF>();
-  private readonly onPreparationVisibility = () =>
+  private readonly onPreparationVisibility = () => {
     this.preparation.resetClock();
+    if (!document.hidden) this.advanceDownloads();
+  };
   private preparationInputUntil = 0;
   private readonly onPreparationInput = () => {
     this.preparationInputUntil = performance.now() + 180;
@@ -581,7 +587,9 @@ export class StoryWorld3D {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly studioPixels?: Uint16Array
+    private readonly studioPixels?: Uint16Array,
+    initialScene: VisualScene = 'identity',
+    private readonly saveData = false
   ) {
     let renderer: WebGLRenderer | null = null;
     try {
@@ -595,6 +603,7 @@ export class StoryWorld3D {
       // Le contenu HTML reste complet si WebGL n'est pas disponible.
       canvas.hidden = true;
     }
+    this.activeScene = initialScene;
     this.renderer = renderer;
     if (!renderer) {
       return;
@@ -674,6 +683,7 @@ export class StoryWorld3D {
     this.loadMagnotesGrimoire();
     this.loadStudiesArtifacts();
     this.loadContactLetter();
+    this.advanceDownloads();
     // Filet de sécurité : le rendu reprend quoi qu'il arrive après 8 s.
     this.safetyTimer = window.setTimeout(() => {
       if (!this.programsReady) this.queueWarmup();
@@ -726,6 +736,7 @@ export class StoryWorld3D {
       );
       this.previousScene = this.activeScene;
       this.activeScene = state.scene;
+      this.advanceDownloads();
     }
     this.state = state;
     // L'état est mutable : mémoriser la phase, pas la référence partagée.
@@ -781,6 +792,7 @@ export class StoryWorld3D {
     this.canvas.style.visibility =
       paused || !this.programsReady ? 'hidden' : '';
     if (!paused) {
+      this.advanceDownloads();
       this.lastFrame = 0;
       this.render(0);
     }
@@ -2433,12 +2445,7 @@ export class StoryWorld3D {
     });
   }
 
-  /** Charge un objet Blender fini et remplace la forme procédurale de la scène. */
-  /**
-   * Chargement des objets hors héros : les fichiers se téléchargent tous tout de
-   * suite (en parallèle), mais leur analyse se fait un par un, après l'apparition du
-   * héros, avec une pause entre chaque pour laisser les images respirer.
-   */
+  /** Enregistre la sculpture avant de choisir la priorité de son transfert. */
   private enqueueGlb(url: string, onLoad: (asset: GLTF) => void): void {
     const scenes: VisualScene[] = [
       'stack',
@@ -2460,14 +2467,36 @@ export class StoryWorld3D {
       install: onLoad,
     };
     this.requests.set(url, request);
-    void fetch(url, { signal: this.resourceAbort.signal })
-      .then((response) => (response.ok ? response.arrayBuffer() : undefined))
-      .then((bytes) => {
-        if (!bytes || this.destroyed) return;
-        request.bytes = bytes;
-        this.scheduleAsset(request);
-      })
-      .catch(() => undefined);
+  }
+
+  /** Une demande de scène passe devant les transferts de fond déjà lancés. */
+  private advanceDownloads(): void {
+    if (this.destroyed || this.paused) return;
+    const pending = [...this.requests.values()].filter(
+      (r) => !r.started && !r.installed
+    );
+    const start = (r: PendingAsset) => {
+      r.started = true;
+      this.downloads++;
+      void readModel(r.url, this.resourceAbort.signal)
+        .then((bytes) => {
+          if (this.destroyed) return;
+          r.bytes = bytes;
+          this.scheduleAsset(r);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          this.downloads--;
+          this.advanceDownloads();
+        });
+    };
+    for (const request of pending)
+      if (request.scene === this.activeScene) start(request);
+    if (!this.programsReady || this.saveData || document.hidden) return;
+    for (const request of pending) {
+      if (this.downloads >= 2) break;
+      if (!request.started) start(request);
+    }
   }
 
   private scheduleAsset(request: PendingAsset): void {
@@ -2533,27 +2562,41 @@ export class StoryWorld3D {
   }
 
   private loadHeroGlb(url: string, install: (asset: GLTF) => void): void {
-    new GLTFLoader(this.loadingManager).load(url, (asset) => {
-      if (this.destroyed) {
-        this.discardAsset(asset);
-        return;
-      }
-      if (!this.programsReady) {
-        install(asset);
-        return;
-      }
-      const request: PendingAsset = {
-        url,
-        scene: 'identity',
-        parsed: asset,
-        installed: false,
-        install,
-        // Le buffer n'est pas relu : l'objet analysé survit à une restauration GPU.
-        bytes: new ArrayBuffer(0),
-      };
-      this.requests.set(url, request);
-      this.scheduleAsset(request);
-    });
+    if (
+      !url.endsWith('/lamp.glb') &&
+      this.activeScene !== 'identity' &&
+      this.activeScene !== 'stack'
+    ) {
+      this.enqueueGlb(url, install);
+      return;
+    }
+    this.loadingManager.itemStart(url);
+    void readModel(url, this.resourceAbort.signal)
+      .then((bytes) => new GLTFLoader().parseAsync(bytes, '/models/'))
+      .then((asset) => {
+        if (this.destroyed) {
+          this.discardAsset(asset);
+          return;
+        }
+        if (!this.programsReady) {
+          install(asset);
+          return;
+        }
+        const request: PendingAsset = {
+          url,
+          scene: 'identity',
+          parsed: asset,
+          started: true,
+          installed: false,
+          install,
+          // Le buffer n'est pas relu : l'objet analysé survit à une restauration GPU.
+          bytes: new ArrayBuffer(0),
+        };
+        this.requests.set(url, request);
+        this.scheduleAsset(request);
+      })
+      .catch(() => undefined)
+      .finally(() => this.loadingManager.itemEnd(url));
   }
 
   private discardAsset(asset: GLTF): void {
@@ -2638,6 +2681,7 @@ export class StoryWorld3D {
         this.prepareRenderables('hero', undefined, objects, () => {
           this.warmupQueued = false;
           this.markReady();
+          this.advanceDownloads();
           for (const request of this.requests.values()) {
             if (request.installed) {
               request.prepared = true;

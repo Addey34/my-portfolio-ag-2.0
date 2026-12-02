@@ -7,7 +7,7 @@ export const uiTest = test.extend({
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await context.route('**/models/*.glb', async (route) => {
+    await context.route('**/models/*.glb{,.gz}', async (route) => {
       await gate;
       if (!route.request().frame().page().isClosed()) await route.continue();
     });

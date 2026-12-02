@@ -17,28 +17,10 @@ export function initObjectExploration(visual: VisualDirector): () => void {
     'magnotes',
     'contact',
   ] as const) {
-    const host = document.querySelector(
-      kind === 'stack'
-        ? '.stack__copy'
-        : kind === 'contact'
-          ? '.contact__primary'
-          : `#${kind} .chapter__head`
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-explore="${kind}"]`
     );
-    if (!host) continue;
-    const entry = document.createElement('span');
-    entry.className = 'inspection-entry';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'inspection-launch';
-    button.dataset.explore = kind;
-    button.dataset.i18n = 'inspect.launch.' + kind;
-    button.setAttribute('aria-expanded', 'false');
-    button.setAttribute('aria-controls', 'inspection-panel');
-    const note = document.createElement('span');
-    note.className = 'inspection-availability';
-    note.dataset.i18n = 'inspect.fallback';
-    entry.append(button, note);
-    host.append(entry);
+    if (!button) continue;
     entries.set(kind, button);
     button.addEventListener(
       'click',

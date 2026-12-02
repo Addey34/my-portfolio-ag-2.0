@@ -20,6 +20,18 @@
   src: url('./assets/fonts/space-grotesk-latin.woff2') format('woff2');
 }
 
+/* Rapproche les retours à la ligne du premier affichage des polices du musée. */
+@font-face {
+  font-family: 'AG lecture locale';
+  src: local('Arial'), local('Roboto');
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: 'AG titre local';
+  src: local('Arial'), local('Roboto');
+  size-adjust: 108%;
+}
+
 *,
 *::before,
 *::after {
@@ -2818,30 +2830,16 @@ button:focus-visible {
 }
 
 .no-js .contact__disclosure,
-.no-js .contact__copy {
-  display: none;
-}
-
-.no-js .hud > :not(#lang-toggle) {
-  display: none;
+.no-js .contact__copy,
+.no-js .stack-lens,
+.no-js .instrument-exhibit,
+.no-js .hud button,
+.no-js .chapter__share {
+  visibility: hidden;
 }
 
 #lang-toggle {
   text-decoration: none;
-}
-
-.no-js-content {
-  padding: 4rem max(2rem, 10vw);
-}
-
-.no-js-content article {
-  margin: 2rem 0;
-}
-
-.no-js-content img {
-  display: block;
-  max-width: 100%;
-  height: auto;
 }
 
 .boot-loader {

@@ -20,7 +20,7 @@ for (const [locale, label] of [
     const gate = new Promise<void>((resolve) => {
       releaseModels = resolve;
     });
-    await page.route('**/models/*.glb', async (route) => {
+    await page.route('**/models/*.glb{,.gz}', async (route) => {
       await gate;
       await route.continue();
     });
@@ -46,7 +46,8 @@ for (const [locale, label] of [
       await expect(page.locator('.hero__cta--primary')).toBeFocused();
       await expect(page.locator('#boot-loader')).toHaveCount(0);
       await page.keyboard.press('Enter');
-      await expect(page.locator('#projects-intro')).toBeInViewport({
+      await expect(page).toHaveURL(/#freelance$/);
+      await expect(page.locator('#freelance')).toBeInViewport({
         ratio: 0.1,
       });
       await expect(page.locator('html')).not.toHaveAttribute(
