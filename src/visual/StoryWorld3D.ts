@@ -8,6 +8,7 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  CubeUVReflectionMapping,
   DataTexture,
   DirectionalLight,
   DodecahedronGeometry,
@@ -16,6 +17,9 @@ import {
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
+  HalfFloatType,
+  LinearFilter,
+  LinearSRGBColorSpace,
   IcosahedronGeometry,
   Line,
   LineBasicMaterial,
@@ -413,7 +417,7 @@ export class StoryWorld3D {
   private readonly clockMaterials: MeshStandardMaterial[] = [];
   private readonly pendantMaterials: MeshStandardMaterial[] = [];
   private readonly pendantOpacities = new Map<MeshStandardMaterial, number>();
-  private metalReflection: WebGLRenderTarget | null = null;
+  private metalReflection: { texture: Texture; dispose(): void } | null = null;
   private readonly pendantFinishes = new Map<
     MeshStandardMaterial,
     { color: Color; metalness: number; roughness: number }
@@ -575,7 +579,10 @@ export class StoryWorld3D {
   private crossingSwell = 0;
   private lastSwellCss = -1;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly studioPixels?: Uint16Array
+  ) {
     let renderer: WebGLRenderer | null = null;
     try {
       renderer = new WebGLRenderer({
@@ -1197,7 +1204,10 @@ export class StoryWorld3D {
             : 0.88
       );
     }
-    for (let index = 0; index < NODE_COUNT; index += 1) {
+    // Seul le plateau provisoire de Ludora lit ces positions. Une fois son
+    // GLB installé, ses pièces articulées possèdent leurs propres pivots.
+    const prototypeNodes = this.craftedScenes.has('ludora') ? 0 : NODE_COUNT;
+    for (let index = 0; index < prototypeNodes; index += 1) {
       if (crossing === 'identity-stack') {
         const letter = this.pointFor('identity', index, 0, motionTime);
         const rail = this.pointFor('stack', index, 0.5, motionTime);
@@ -1654,7 +1664,21 @@ export class StoryWorld3D {
     this.renderer?.dispose();
   }
 
-  private createMetalReflection(renderer: WebGLRenderer): WebGLRenderTarget {
+  private createMetalReflection(renderer: WebGLRenderer) {
+    if (this.studioPixels) {
+      const texture = new DataTexture(
+        this.studioPixels,
+        384,
+        512,
+        RGBAFormat,
+        HalfFloatType
+      );
+      texture.mapping = CubeUVReflectionMapping;
+      texture.colorSpace = LinearSRGBColorSpace;
+      texture.minFilter = texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      return { texture, dispose: () => texture.dispose() };
+    }
     // Reflets de studio fixes sur le métal uniquement ; la lampe visible garde son éclairage.
     const room = new Scene();
     room.background = new Color('#060a10');
@@ -2487,6 +2511,10 @@ export class StoryWorld3D {
             try {
               request.install(request.parsed!);
               request.installed = true;
+              // La scène installée possède ses objets ; la préparation GPU utilise ces objets.
+              delete request.bytes;
+              delete request.parsed;
+              delete request.parsing;
             } finally {
               this.installingAsset = false;
             }
@@ -2496,9 +2524,6 @@ export class StoryWorld3D {
               this.collectUnprepared(),
               () => {
                 request.prepared = true;
-                delete request.bytes;
-                delete request.parsed;
-                delete request.parsing;
               }
             );
           },
@@ -2509,7 +2534,10 @@ export class StoryWorld3D {
 
   private loadHeroGlb(url: string, install: (asset: GLTF) => void): void {
     new GLTFLoader(this.loadingManager).load(url, (asset) => {
-      if (this.destroyed) return;
+      if (this.destroyed) {
+        this.discardAsset(asset);
+        return;
+      }
       if (!this.programsReady) {
         install(asset);
         return;
@@ -2613,9 +2641,6 @@ export class StoryWorld3D {
           for (const request of this.requests.values()) {
             if (request.installed) {
               request.prepared = true;
-              delete request.bytes;
-              delete request.parsed;
-              delete request.parsing;
             }
           }
           this.canvas.style.visibility = this.paused ? 'hidden' : '';

@@ -3,6 +3,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SmoothScroll } from '@/core/SmoothScroll';
 import { ScrollChoreographer } from '@/core/ScrollChoreographer';
 import { initHero } from '@/core/heroAnim';
+import {
+  readStudioReflection,
+  studioTransferFits,
+} from '@/visual/studioReflection';
 import { initHeroLight } from '@/core/heroLight';
 import { initReveals } from '@/core/reveals';
 import { initScrollScenes } from '@/core/scrollScenes';
@@ -310,13 +314,27 @@ function boot(): void {
   const dismissLoader = initBootLoader(Boolean(canvas));
   if (canvas) {
     const loadWorld = () => {
-      void import('@/visual/StoryWorld3D')
+      let atlas: Uint16Array | undefined;
+      const read = new AbortController();
+      const world = import('@/visual/StoryWorld3D');
+      const entry = performance.getEntriesByName(
+        import.meta.url,
+        'resource'
+      )[0] as PerformanceResourceTiming | undefined;
+      if (!connection?.saveData && studioTransferFits(entry)) {
+        void readStudioReflection(read.signal).then(
+          (pixels) => (atlas = pixels)
+        );
+      }
+      void world
         .then(({ StoryWorld3D }) => {
-          visual.attachField(new StoryWorld3D(canvas));
+          read.abort();
+          visual.attachField(new StoryWorld3D(canvas, atlas));
           // Un contexte indisponible masque le canvas sans lever d'erreur.
           if (canvas.hidden) dismissLoader();
         })
         .catch(() => {
+          read.abort();
           // Une erreur de chargement laisse le récit HTML utilisable.
           canvas.hidden = true;
           dismissLoader();
