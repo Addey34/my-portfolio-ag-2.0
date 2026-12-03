@@ -31,19 +31,18 @@ export function initFolio(): void {
         : t('folio.stack.complete');
   };
   if (lens && controls) {
-    const choices = [{ id: '', name: t('folio.stack.all') }, ...PROJECTS];
-    choices.forEach(({ id, name }) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = name;
-      button.addEventListener('click', () => {
-        selected = id;
-        updateLens();
+    controls
+      .querySelectorAll<HTMLButtonElement>('[data-lens]')
+      .forEach((button) => {
+        const id = button.dataset.lens!;
+        button.disabled = false;
+        button.addEventListener('click', () => {
+          selected = id;
+          updateLens();
+        });
+        buttons.set(id, button);
       });
-      buttons.set(id, button);
-      controls.append(button);
-    });
-    lens.hidden = false;
+    status?.removeAttribute('data-i18n');
     updateLens();
   }
 

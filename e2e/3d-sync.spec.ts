@@ -195,7 +195,7 @@ test('le modèle différé est dessiné dès sa réception dans la phase courant
   const gate = new Promise<void>((resolve) => {
     releaseClock = resolve;
   });
-  await page.route('**/models/clock.glb', async (route) => {
+  await page.route('**/models/clock.glb{,.gz}', async (route) => {
     await gate;
     await route.continue();
   });

@@ -17,6 +17,7 @@ import {
  */
 interface Deps {
   hero: VisualDirector;
+  onBackgroundChange: (enabled: boolean) => void;
   chapters: Pick<VisualDirector, 'setAnimated'>;
   transitions: SectionTransitions;
 }
@@ -42,7 +43,10 @@ export class ControlPanel {
       {
         key: 'bg',
         i18n: 'controls.bg',
-        apply: (on) => this.deps.hero.setPaused(!on),
+        apply: (on) => {
+          this.deps.hero.setPaused(!on);
+          this.deps.onBackgroundChange(on);
+        },
       },
       {
         key: 'mouse',

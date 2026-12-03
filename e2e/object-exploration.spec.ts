@@ -51,7 +51,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     const errors: string[] = [];
     let heldLetter: Route | undefined;
     if (mode === 'normal')
-      await page.route('**/models/contact_letter.glb', (route) => {
+      await page.route('**/models/contact_letter.glb{,.gz}', (route) => {
         heldLetter = route;
       });
     page.on('pageerror', (error) => errors.push(error.message));

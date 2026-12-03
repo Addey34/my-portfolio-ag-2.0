@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { localizedHtml, localizedSitemap } from './tools/localizedHtml';
 import { localeFromPath } from './src/i18n/seo';
+import { modelAssets } from './tools/modelAssets';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [
+    modelAssets(),
     {
       name: 'html-bilingue',
       configureServer(server) {

@@ -40,12 +40,12 @@ test('HTML anticipé, ressource tardive, navigation profonde et récupération G
   let held: Route | undefined;
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/models/contact_letter.glb', (route) => {
+  await page.route('**/models/contact_letter.glb{,.gz}', (route) => {
     held = route;
   });
   await page.goto('/#contact', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-boot-skip]')).toBeEnabled();
-  await page.locator('[data-boot-skip]').click();
+  await expect(page.locator('#boot-loader')).toHaveCount(0);
+  await expect(page.locator('[data-contact-primary]')).toBeInViewport();
   await expect(page.locator('#boot-loader')).toBeHidden();
   await page.locator('.hud__btn--link').click();
   await waitForScrollEnd(page);

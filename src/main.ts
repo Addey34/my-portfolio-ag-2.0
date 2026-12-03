@@ -15,11 +15,7 @@ import { VisualDirector } from '@/visual/VisualDirector';
 import { bindLivingSculptures } from '@/visual/livingSculptures';
 import type { SceneLab } from '@/visual/SceneLab';
 import { FPSCounter } from '@/utils/FPSCounter';
-import {
-  renderHeroProjects,
-  renderProjects,
-  renderStudies,
-} from '@/content/renderProjects';
+import { bindCatalog } from '@/content/renderProjects';
 import { initI18n, initLocaleNavigation, initLocaleToggle, t } from '@/i18n';
 import { CommandPalette } from '@/ui/CommandPalette';
 import { ControlPanel } from '@/ui/ControlPanel';
@@ -216,21 +212,7 @@ function createFpsProbe(): FPSCounter {
 }
 
 function boot(): void {
-  // 1. Contenu injecté depuis la source unique (les chapitres projet).
-  const projectsMount = document.getElementById('projects');
-  if (projectsMount) {
-    const content = document.createElement('div');
-    renderProjects(content);
-    projectsMount.replaceChildren(...content.childNodes);
-  }
-  const heroProjectsMount = document.getElementById('hero-projects');
-  if (heroProjectsMount) renderHeroProjects(heroProjectsMount);
-  const studiesMount = document.getElementById('studies-list');
-  if (studiesMount) {
-    const content = document.createElement('div');
-    renderStudies(content);
-    studiesMount.replaceChildren(...content.childNodes);
-  }
+  bindCatalog();
 
   // 2. i18n : applique la langue courante à tout le DOM (statique + dynamique).
   initI18n();
@@ -311,9 +293,17 @@ function boot(): void {
   // Le contenu, les ancres et les contrôles démarrent avant le téléchargement
   // de Three.js. Le monde rejoint ensuite l'état visuel courant, même si le
   // visiteur a déjà navigué ou modifié ses préférences.
+  const deepEntry = document.getElementById(location.hash.slice(1));
+  if (deepEntry?.closest('main') && deepEntry.id !== 'top')
+    document.getElementById('boot-loader')?.remove();
   const dismissLoader = initBootLoader(Boolean(canvas));
+  let backgroundChanged: ((enabled: boolean) => void) | undefined;
   if (canvas) {
+    let enabled = false;
+    let started = false;
     const loadWorld = () => {
+      if (!enabled || started) return;
+      started = true;
       let atlas: Uint16Array | undefined;
       const read = new AbortController();
       const world = import('@/visual/StoryWorld3D');
@@ -329,7 +319,14 @@ function boot(): void {
       void world
         .then(({ StoryWorld3D }) => {
           read.abort();
-          visual.attachField(new StoryWorld3D(canvas, atlas));
+          visual.attachField(
+            new StoryWorld3D(
+              canvas,
+              atlas,
+              visual.getState().scene,
+              connection?.saveData
+            )
+          );
           // Un contexte indisponible masque le canvas sans lever d'erreur.
           if (canvas.hidden) dismissLoader();
         })
@@ -347,8 +344,17 @@ function boot(): void {
         setTimeout(loadWorld, 250);
       }
     };
-    if (document.readyState === 'complete') scheduleWorld();
-    else window.addEventListener('load', scheduleWorld, { once: true });
+    backgroundChanged = (next) => {
+      enabled = next;
+      canvas.toggleAttribute('data-paused', !enabled);
+      if (!enabled) {
+        dismissLoader();
+        window.removeEventListener('load', scheduleWorld);
+      } else if (!started) {
+        if (document.readyState === 'complete') scheduleWorld();
+        else window.addEventListener('load', scheduleWorld, { once: true });
+      }
+    };
   }
 
   // 6. Reveals + parallaxe du héros.
@@ -360,24 +366,12 @@ function boot(): void {
   // 8. Panneau de réglages visuels (⚙) : fond, souris, chapitres.
   const controls = new ControlPanel({
     hero: visual,
+    onBackgroundChange: (enabled) => backgroundChanged?.(enabled),
     chapters: visual,
     transitions,
   });
   const controlsBtn = document.getElementById('controls-open');
   if (controlsBtn) controls.attachTrigger(controlsBtn);
-
-  // Les chapitres sont injectés par JS : le navigateur peut manquer leur ancre initiale.
-  const restoreInitialAnchor = () => {
-    const target = document.getElementById(window.location.hash.slice(1));
-    if (!target) return;
-    gsap.delayedCall(0, () => {
-      ScrollTrigger.refresh();
-      scroll.scrollTo(target, 0, { immediate: true });
-      ScrollTrigger.update();
-    });
-  };
-  if (document.readyState === 'complete') restoreInitialAnchor();
-  else window.addEventListener('load', restoreInitialAnchor, { once: true });
 
   // Le premier rendu n'attend ni la palette, ni le rail, ni
   // l'appel GitHub : ils sont montés dès que le thread principal est libre.
@@ -438,22 +432,30 @@ function boot(): void {
 }
 
 // En cas d'échec synchrone au démarrage, restaurer le contenu statique complet.
-const staticMarkup = document.body.innerHTML;
-try {
-  if (
-    import.meta.env.DEV &&
-    new URLSearchParams(window.location.search).has('compact-mobile')
-  ) {
-    document.documentElement.classList.add('compact-mobile');
+function enhanceDocument(): void {
+  const staticMarkup = document.body.innerHTML;
+  try {
+    if (
+      import.meta.env.DEV &&
+      new URLSearchParams(window.location.search).has('compact-mobile')
+    ) {
+      document.documentElement.classList.add('compact-mobile');
+    }
+    document.documentElement.classList.replace('no-js', 'js');
+    boot();
+  } catch (error) {
+    document.body.innerHTML = staticMarkup;
+    // Le balisage restauré contient l'écran d'attente : sans démarrage, plus
+    // rien ne le retirerait. Le contenu statique doit rester seul à l'écran.
+    document.getElementById('boot-loader')?.remove();
+    document.documentElement.classList.remove('compact-mobile');
+    document.documentElement.classList.replace('js', 'no-js');
+    console.error('Échec du démarrage du portfolio :', error);
   }
-  document.documentElement.classList.replace('no-js', 'js');
-  boot();
-} catch (error) {
-  document.body.innerHTML = staticMarkup;
-  // Le balisage restauré contient l'écran d'attente : sans démarrage, plus
-  // rien ne le retirerait. Le contenu statique doit rester seul à l'écran.
-  document.getElementById('boot-loader')?.remove();
-  document.documentElement.classList.remove('compact-mobile');
-  document.documentElement.classList.replace('js', 'no-js');
-  console.error('Échec du démarrage du portfolio :', error);
 }
+
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', enhanceDocument, {
+    once: true,
+  });
+else enhanceDocument();

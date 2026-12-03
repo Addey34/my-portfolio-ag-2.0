@@ -32,8 +32,10 @@
   --edge: clamp(11.5rem, 15vw, 13rem);
 
   /* Typographie */
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font:
+    'Inter', 'AG lecture locale', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-display: 'Space Grotesk', 'AG titre local', system-ui, sans-serif;
   --reading-size: 1rem;
   --label-size: 0.875rem;
   --t-eyebrow: 0.78rem;

@@ -82,6 +82,17 @@ describe('documents localisés', () => {
         expect(content).toContain(study.limit[locale]);
       }
       const person = JSON.parse(serialize(find('type', 'application/ld+json')));
+      expect(
+        nodes.filter((node) =>
+          attr(node, 'class')?.split(' ').includes('instrument-exhibit')
+        )
+      ).toHaveLength(5);
+      expect(
+        nodes.filter((node) => attr(node, 'data-explore') !== undefined)
+      ).toHaveLength(5);
+      expect(
+        nodes.filter((node) => attr(node, 'data-lens') !== undefined)
+      ).toHaveLength(PROJECTS.length + 1);
       expect(person['@id']).toBe(ORIGIN + '/#person');
       expect(person.url).toBe(ORIGIN + '/');
       expect(html).not.toContain('<!-- PROJETS STATIQUES -->');

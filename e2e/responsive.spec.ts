@@ -48,7 +48,7 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
     page.getByRole('link', { name: 'contact@adrianguichard.dev' })
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
-    page.locator('.no-js-content a[href="https://galaxy.adrianguichard.dev/"]')
+    page.locator('#galaxy .chapter__links a[href="https://galaxy.adrianguichard.dev/"]')
   ).toBeVisible();
   await context.close();
 });
@@ -413,7 +413,7 @@ test('la lettre 3D reste visible lorsque le formulaire de contact est ouvert', a
 }, testInfo) => {
   test.setTimeout(60000);
   const letter = page.waitForResponse((response) =>
-    response.url().endsWith('/models/contact_letter.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/contact_letter.glb')
   );
   await page.goto('/?capture=contact#contact');
   expect((await letter).ok()).toBe(true);
@@ -507,7 +507,7 @@ test('le fil de progression est centré sur les repères du rail', async ({
 test('le contenu reste lisible si un objet 3D ne charge pas', async ({
   page,
 }, testInfo) => {
-  await page.route('**/models/galaxy_astrolabe.glb', (route) => route.abort());
+  await page.route('**/models/galaxy_astrolabe.glb{,.gz}', (route) => route.abort());
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
   await expect(page.locator('.rail__dot[data-rail="galaxy"]')).toBeAttached();
@@ -555,7 +555,7 @@ test('l’horloge se déploie en stacks et se reforme au retour', async ({
 }, testInfo) => {
   test.setTimeout(120_000);
   const assemblyResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock_breakup.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock_breakup.glb')
   );
   await page.goto('/');
   expect((await assemblyResponse).ok()).toBe(true);
@@ -588,13 +588,13 @@ test('médaillon AG devient horloge et retrouve AG au retour', async ({
 }, testInfo) => {
   test.setTimeout(180_000);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
   );
   const lampResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/lamp.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
   );
   const pendantResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/pendant.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/pendant.glb')
   );
   await page.goto('/');
   expect((await modelResponse).ok()).toBe(true);
@@ -647,7 +647,7 @@ test('suspension alignée du petit mobile au bureau', async ({
 }, testInfo) => {
   test.setTimeout(180_000);
   const lampResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/lamp.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
   );
   await page.goto('/');
   expect((await lampResponse).ok()).toBe(true);
@@ -725,7 +725,7 @@ test('captures des trois aiguilles aux repères réels du cadran', async ({
 }, testInfo) => {
   test.setTimeout(180_000);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
   );
   await page.goto('/');
   expect((await modelResponse).ok()).toBe(true);
