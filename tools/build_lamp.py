@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+import sys
 
 import bpy
 from mathutils import Vector
@@ -9,16 +10,14 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "assets" / "blender" / "lamp.blend"
+sys.path.insert(0, str(ROOT / "tools"))
+import blender_kit as kit
+from edit_lamp import refine
 
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.object.delete(use_global=False)
-
-export = bpy.data.collections.new("WEB_EXPORT")
-bpy.context.scene.collection.children.link(export)
-studio = bpy.data.collections.new("STUDIO_RENDER_ONLY")
-bpy.context.scene.collection.children.link(studio)
-pivot = bpy.data.objects.new("LAMP_SWING", None)
-export.objects.link(pivot)
+kit.reset_scene()
+export = kit.export
+studio = kit.studio
+pivot = kit.pivot("LAMP_SWING", (0, 0, 0))
 
 
 def move_to(obj, collection):
@@ -31,17 +30,8 @@ def move_to(obj, collection):
 
 
 def material(name, color, metallic=0, roughness=0.4, alpha=1, emission=None):
-    mat = bpy.data.materials.new(name)
-    mat.diffuse_color = (*color, alpha)
-    mat.use_nodes = True
-    shader = mat.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = (*color, 1)
-    shader.inputs["Metallic"].default_value = metallic
-    shader.inputs["Roughness"].default_value = roughness
-    shader.inputs["Alpha"].default_value = alpha
-    if emission:
-        shader.inputs["Emission Color"].default_value = (*emission[0], 1)
-        shader.inputs["Emission Strength"].default_value = emission[1]
+    tint, strength = emission or (None, 0)
+    mat = kit.material(name, color, metallic, roughness, tint, strength, alpha)
     if alpha < 1:
         mat.surface_render_method = "BLENDED"
     return mat
@@ -229,6 +219,7 @@ bpy.context.scene.render.resolution_y = 900
 bpy.context.scene.render.resolution_percentage = 100
 bpy.context.scene.world.color = (0.025, 0.033, 0.055)
 
+refine()
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT))

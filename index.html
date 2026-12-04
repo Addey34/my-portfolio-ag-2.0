@@ -602,22 +602,19 @@
       <!-- CONTACT -->
       <section id="contact" class="section section--contact">
         <div class="contact__letter">
-        <p class="contact__folio" data-i18n="folio.contact.edition">AG / Correspondance ouverte</p>
-        <p class="contact__kicker" data-reveal data-i18n="contact.kicker">
-          Construisons quelque chose d’utile
-        </p>
+        <p class="contact__folio" data-i18n="folio.contact.edition">AG / Correspondance</p>
         <h2 class="contact__title" data-reveal data-i18n="contact.title">
-          Un produit à lancer ?
+          Parlons de votre projet.
         </h2>
         <p class="contact__lead" data-reveal data-i18n="contact.lead">
-          Écrivez-moi ce que vous voulez améliorer, ce qui existe déjà et le
-          résultat que vous attendez. Un lien ou un exemple suffit pour situer le besoin.
+          Sites, applications, automatisation et 3D. Échangeons sur votre
+          projet ou un poste.
         </p>
         <div class="contact__context" hidden>
           <p><span data-i18n="folio.contact.context">Point de départ</span><strong data-contact-service></strong></p>
           <button type="button" data-clear-service data-i18n="folio.contact.clear">Effacer ce choix</button>
         </div>
-        <p class="contact__primary" data-reveal>
+        <div class="contact__primary">
           <a
             class="contact__cta contact__cta--email"
             href="mailto:contact@adrianguichard.dev"
@@ -625,42 +622,26 @@
             data-i18n="contact.cta"
             >Écrire à Adrian</a
           >
-          <span class="contact__reply" data-i18n="contact.reply"
-            >Premier échange par écrit.</span
-          >
-        </p>
-        <ul
-          class="contact__signals"
-          data-i18n-aria="contact.signals"
-          aria-label="Repères de collaboration"
-          data-reveal
-        >
-          <li>
-            <span data-i18n="contact.signal.1">Mission ou poste</span>
-          </li>
-          <li>
-            <span data-i18n="contact.signal.2">Du produit au déploiement</span>
-          </li>
-          <li>
-            <span data-i18n="contact.signal.3">Échange direct par email</span>
-          </li>
-        </ul>
+          <div class="contact__address">
+            <a href="mailto:contact@adrianguichard.dev" data-contact-email
+              >contact@adrianguichard.dev</a>
+            <button type="button" class="contact__copy" data-copy-email
+              data-i18n="contact.copy" aria-live="polite">Copier l’adresse</button>
+          </div>
+        </div>
         <details class="contact__disclosure" data-reveal>
           <summary class="contact__form-toggle">
             <span class="contact__form-open" data-i18n="contact.form.open"
-              >Déplier le formulaire</span
+              >Préparer mon message</span
             >
             <span class="contact__form-close" data-i18n="contact.form.close"
-              >Replier le formulaire</span
+              >Replier le brouillon</span
             >
             <span class="contact__form-toggle-icon" aria-hidden="true">+</span>
           </summary>
           <div class="contact__form-shell">
             <form id="contact-form" class="contact__form">
               <fieldset class="contact__fields" disabled>
-                <p class="contact__form-label" data-i18n="contact.form.label">
-                  Contact / brief
-                </p>
                 <div
                   class="contact__intents"
                   role="group"
@@ -717,7 +698,7 @@
                 </div>
                 <label>
                   <span data-i18n="contact.form.message"
-                    >Objectif, situation actuelle et résultat attendu</span
+                    >Votre message</span
                   >
                   <textarea id="contact-message" rows="4" required></textarea>
                 </label>
@@ -729,9 +710,8 @@
                   Préparer le message
                 </button>
                 <p class="contact__form-note" data-i18n="contact.form.note">
-                  Le message s’ouvre dans votre client email. Sans client
-                  installé (webmail), copiez l’adresse ci-dessous et écrivez-moi
-                  directement.
+                  Le brouillon s’ouvre dans votre application de messagerie.
+                  Vous pouvez aussi copier l’adresse et écrire depuis votre webmail.
                 </p>
                 <p class="contact__form-note" data-i18n="contact.privacy">
                   Ce formulaire n’envoie rien à un serveur et ne conserve pas
@@ -742,23 +722,12 @@
             </form>
           </div>
         </details>
-        <p class="contact__closing" data-i18n="folio.contact.closing">Du premier usage au prochain produit. La suite commence par un échange.</p>
+        <div class="contact__exhibit"></div>
         </div>
         <div class="contact__links">
           <p class="contact__availability" data-i18n="contact.availability">
             Ouvert aux opportunités · Montpellier, France
           </p>
-          <a href="mailto:contact@adrianguichard.dev" data-contact-email
-            >contact@adrianguichard.dev</a
-          >
-          <button
-            type="button"
-            class="contact__copy"
-            data-copy-email
-            data-i18n="contact.copy"
-          >
-            Copier l’adresse
-          </button>
           <a href="https://github.com/Addey34" rel="noopener" target="_blank"
             >GitHub</a
           >

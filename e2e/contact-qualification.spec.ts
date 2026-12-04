@@ -5,6 +5,75 @@ const name = 'NomSynthétique & é';
 const email = 'qualification@example.invalid';
 const message = 'MessageSynthétique & élève\nDeuxième ligne';
 
+test('la lettre articulée s’ouvre et rend le focus au Contact', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(90000);
+  await page.goto('/#contact');
+  const entry = page.locator('[data-explore=contact]');
+  await expect(entry).toBeEnabled({ timeout: 45000 });
+  if (isMobile) await entry.tap();
+  else await entry.press('Enter');
+  const canvas = page.locator('#world-3d');
+  const amount = page.locator('[data-explore-amount]');
+  const pose = async () =>
+    JSON.parse(
+      (await canvas.getAttribute('data-exploration-pose')) ?? '{}'
+    ) as {
+      kind?: string;
+      weight?: number;
+      hinge?: number;
+      paperVisible?: boolean;
+    };
+  await expect.poll(pose).toMatchObject({
+    kind: 'contact',
+    weight: 1,
+    paperVisible: false,
+  });
+  await amount.press('End');
+  await expect(amount).toHaveValue('100');
+  await expect.poll(async () => (await pose()).hinge ?? 0).toBeLessThan(-2.5);
+  await expect.poll(async () => (await pose()).paperVisible).toBe(true);
+  await page.locator('[data-explore-reset]').click();
+  await expect.poll(async () => (await pose()).hinge ?? 1).toBeCloseTo(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#inspection-panel')).toBeHidden();
+  await expect(entry).toBeFocused();
+});
+
+test('adresse et copie accessibles dans le Contact fermé', async ({ page }) => {
+  await page.addInitScript(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          if (attempts++) throw new Error('Permission refusée');
+          document.documentElement.dataset.testClipboard = value;
+        },
+      },
+    });
+  });
+  await openPortfolioUI(page, '/en/#contact');
+  const address = page.locator('[data-contact-email]');
+  const copy = page.locator('[data-copy-email]');
+  await expect(page.locator('.contact__disclosure')).not.toHaveAttribute(
+    'open'
+  );
+  await expect(address).toHaveText('contact@adrianguichard.dev');
+  await copy.click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-test-clipboard',
+    'contact@adrianguichard.dev'
+  );
+  await expect(copy).toHaveText('Address copied');
+  await copy.click();
+  await expect(copy).toHaveText('Copy the selected text');
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.toString()))
+    .toBe('contact@adrianguichard.dev');
+});
+
 test('validation native, trim, encodage exact et clavier FR/EN', async ({
   page,
 }) => {

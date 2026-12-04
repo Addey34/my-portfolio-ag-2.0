@@ -94,6 +94,19 @@ interface PendingAsset {
   install: (asset: GLTF) => void;
 }
 const TAU = Math.PI * 2;
+const BULB_COLOR = new Color('#ffc08a');
+const BOUNCE_COLOR = new Color('#ffd3a1');
+const CONTACT_BULB_COLOR = new Color('#ffd1a4');
+const CONTACT_BOUNCE_COLOR = new Color('#ffe6cc');
+const LETTER_FINISHES: Readonly<Record<string, readonly [string, number]>> = {
+  'blue black paper': ['#263d55', 0.26],
+  'slate paper': ['#334d66', 0.26],
+  'creased paper': ['#334a62', 0.26],
+  'uncoated ivory paper': ['#d3c7b1', 0.22],
+  'letterpress brass': ['#78512d', 0.28],
+  'oxblood sealing wax': ['#8a5039', 0.36],
+  'aged brass stamp': ['#bc925e', 0.32],
+};
 const PROJECT_SCENES: VisualScene[] = ['galaxy', 'ludora', 'magnotes'];
 /** Centres des quatre modules du cube (x, y), dans l'ordre des familles. */
 const CUBE_CENTERS: ReadonlyArray<readonly [number, number]> = [
@@ -384,10 +397,10 @@ export class StoryWorld3D {
   private readonly clock = new Group();
   private readonly pendantTrim = new Group();
   private readonly lampSwing = new Group();
-  private readonly bulbLight = new PointLight('#ffc08a', 30, 11, 2);
+  private readonly bulbLight = new PointLight(BULB_COLOR, 30, 11, 2);
   private readonly lightShaft = createLightShaft();
   private readonly reflectorBounce = new SpotLight(
-    '#ffd3a1',
+    BOUNCE_COLOR,
     22,
     11,
     0.69,
@@ -1128,8 +1141,18 @@ export class StoryWorld3D {
         ? 0
         : Math.sin(Math.PI * smooth(crossingProgress));
     this.crossingSwell = swell;
+    // L'horloge prend de la présence en portrait, puis retrouve l'échelle
+    // du raccord à mesure que le cube reçoit ses modules.
+    const portraitClockScale =
+      this.compact && innerHeight > innerWidth
+        ? 1 +
+          0.18 *
+            identityPresence *
+            smooth((clockAgProgress - 0.55) / 0.45) *
+            (1 - smooth(identityStackProgress))
+        : 1;
     this.world.scale.multiplyScalar(
-      (directOpening ? 1 : framing) * (1 - 0.1 * swell)
+      (directOpening ? 1 : framing) * (1 - 0.1 * swell) * portraitClockScale
     );
     this.syncSwellCss(swell);
     // Après le prologue, l'objet garde une seule position à l'écran : il ne monte
@@ -1178,8 +1201,9 @@ export class StoryWorld3D {
         this.reduced || !this.animated
           ? targetOffset
           : this.contactOffset + (targetOffset - this.contactOffset) * 0.12;
-      this.world.position.x = this.contactOffset * 2.1;
-      this.world.position.y -= this.contactOffset;
+      const short = this.canvas.clientHeight <= 520;
+      this.world.position.x = this.contactOffset * (short ? 0.4 : 1.34);
+      this.world.position.y -= this.contactOffset * (short ? 0.55 : 0.68);
     }
     if (this.heroTablet) {
       const heroY = medallionOpening
@@ -1338,7 +1362,8 @@ export class StoryWorld3D {
         ? 1 - smooth((identityStackProgress - 0.5) / 0.23)
         : 1 - shellBurst,
       galaxyPresence,
-      heroPresence
+      heroPresence,
+      contactPresence
     );
     if (directOpening || medallionOpening) {
       this.liquid.visible = false;
@@ -1580,8 +1605,8 @@ export class StoryWorld3D {
     this.heroTablet = heroTablet;
     this.desktopFormCenterX = visibleWidth * 0.22;
     const lampCompact = compact || heroTablet;
-    this.bulbLight.intensity = lampCompact ? 24 : 30;
-    this.reflectorBounce.intensity = lampCompact ? 17 : 22;
+    this.bulbLight.intensity = lampCompact ? 21 : 27;
+    this.reflectorBounce.intensity = lampCompact ? 15 : 19;
     this.bulbLight.shadow.mapSize.set(
       lampCompact ? 256 : 512,
       lampCompact ? 256 : 512
@@ -1601,7 +1626,7 @@ export class StoryWorld3D {
     );
     this.lampSwing.scale.setScalar(heroScale);
     // Sur mobile la sculpture est proche : le faisceau s'éteint avant le texte.
-    this.lightShaft.mesh.scale.set(1, lampCompact ? 0.7 : 1, 1);
+    this.lightShaft.mesh.scale.set(0.7, lampCompact ? 0.6 : 0.85, 0.7);
     this.world.position.set(
       compact ? 0 : this.desktopFormCenterX,
       compact ? 3.3 : 0,
@@ -1972,8 +1997,9 @@ export class StoryWorld3D {
       left.slice(1).forEach((point) => strip.lineTo(point.x, point.y));
       right.reverse().forEach((point) => strip.lineTo(point.x, point.y));
       strip.closePath();
+      // La traverse s'inscrit dans le A avec un léger décalage d'usinage.
       const baseDepth =
-        strokeIndex === 2 ? 0.28 : strokeIndex === 3 ? 0.1 : -0.12;
+        strokeIndex === 2 ? -0.04 : strokeIndex === 3 ? 0.06 : -0.12;
       const shadow = new MeshStandardMaterial({
         color: '#0b1118',
         metalness: 0.62,
@@ -1984,9 +2010,9 @@ export class StoryWorld3D {
       const face = new MeshStandardMaterial({
         color: '#e9dfc8',
         emissive: '#9a7950',
-        emissiveIntensity: 0.75,
+        emissiveIntensity: 0.6,
         metalness: 0.9,
-        roughness: 0.36,
+        roughness: 0.42,
         envMap: this.metalReflection?.texture,
         envMapIntensity: 0.65,
         roughnessMap: this.identityRoughness,
@@ -2009,10 +2035,10 @@ export class StoryWorld3D {
       });
       const stroke = new Mesh(
         new ExtrudeGeometry(strip, {
-          depth: 0.42,
+          depth: 0.26,
           bevelEnabled: true,
-          bevelThickness: 0.065,
-          bevelSize: 0.06,
+          bevelThickness: 0.045,
+          bevelSize: 0.048,
           bevelSegments: 5,
           steps: 1,
           curveSegments: 1,
@@ -2020,7 +2046,7 @@ export class StoryWorld3D {
         [face, side]
       );
       const shadowStroke = new Mesh(stroke.geometry, shadow);
-      shadowStroke.position.set(-0.055, -0.075, baseDepth - 0.085);
+      shadowStroke.position.set(-0.035, -0.05, baseDepth - 0.065);
       stroke.position.z = baseDepth;
       stroke.castShadow = true;
       stroke.receiveShadow = true;
@@ -2402,21 +2428,19 @@ export class StoryWorld3D {
           }
           if (material.name.includes('obsidian')) {
             material.color.set('#1a212a');
-            material.roughness = 0.3;
+            material.roughness = 0.42;
           }
           if (material.name.includes('graphite')) {
             material.color.set('#0b1118');
             material.roughness = 0.5;
           }
           if (material.name.includes('rune')) {
-            material.emissiveIntensity = 1.25;
+            material.emissiveIntensity = 0.48;
             material.envMapIntensity = 0.2;
           }
           if (material.name.includes('seam')) {
-            material.color.set('#4f8fd8');
-            material.emissive.set('#5aa8ff');
-            material.emissiveIntensity = 1.4;
-            material.envMapIntensity = 0;
+            material.emissiveIntensity = 0.06;
+            material.envMapIntensity = 0.48;
           }
           material.transparent = true;
           material.needsUpdate = true;
@@ -2902,24 +2926,6 @@ export class StoryWorld3D {
     });
   }
 
-  /** Charte titane / laiton : l'abat-jour devient graphite, le métal reste chaud. */
-  private tuneLampMaterial(material: MeshStandardMaterial): void {
-    const name = material.name.toLowerCase();
-    if (name.includes('cobalt enamel')) {
-      material.color.set('#1a212b');
-      material.metalness = 0.78;
-      material.roughness = 0.36;
-    } else if (name.includes('graphite powder')) {
-      material.color.set('#68757f');
-      material.metalness = 0.8;
-      material.roughness = 0.34;
-    } else if (name.includes('brass socket')) {
-      material.color.set('#9a7a3f');
-      material.metalness = 0.85;
-      material.roughness = 0.3;
-    }
-  }
-
   /** Gravure du monogramme au dos de l'horloge : le dos visible pendant la rotation n'est plus vide. */
   private addClockBackEngraving(root: Object3D): void {
     const back = root.getObjectByName('Back__dark_steel');
@@ -2934,9 +2940,9 @@ export class StoryWorld3D {
     canvas.height = 512;
     const context = canvas.getContext('2d');
     if (!context) return;
-    context.strokeStyle = '#e0a24a';
-    context.fillStyle = '#e0a24a';
-    context.lineWidth = 7;
+    context.strokeStyle = '#b58e56';
+    context.fillStyle = '#b58e56';
+    context.lineWidth = 4;
     context.beginPath();
     context.arc(256, 256, 238, 0, TAU);
     context.stroke();
@@ -2966,9 +2972,9 @@ export class StoryWorld3D {
       new PlaneGeometry(diameter, diameter),
       new MeshStandardMaterial({
         map: texture,
-        emissive: '#e0a24a',
+        emissive: '#bd9c6e',
         emissiveMap: texture,
-        emissiveIntensity: 0.7,
+        emissiveIntensity: 0.28,
         color: '#000000',
         metalness: 0,
         roughness: 0.6,
@@ -2999,7 +3005,13 @@ export class StoryWorld3D {
       )
     )
       brushed('#68757f', 0.55);
-    else if (/polished rhodium|satin rhodium|frosted ice/.test(name)) {
+    else if (name.includes('satin rhodium hour')) {
+      brushed('#c6bcaa', 0.38);
+      material.emissive.set('#413524');
+    } else if (name.includes('frosted ice minute')) {
+      brushed('#cad5df', 0.41);
+      material.emissive.set('#323e4a');
+    } else if (/polished rhodium|satin rhodium|frosted ice/.test(name)) {
       brushed('#b4bec6', 0.34);
       material.emissive.set('#2a2218');
     } else if (
@@ -3017,11 +3029,11 @@ export class StoryWorld3D {
     } else if (/luminous cyan/.test(name)) {
       material.color.set('#e0a24a');
       material.emissive.set('#e0a24a');
-      material.emissiveIntensity = 0.9;
+      material.emissiveIntensity = 0.55;
     } else if (/luminous numerals/.test(name)) {
       material.color.set('#f2e6cf');
       material.emissive.set('#e8c98e');
-      material.emissiveIntensity = 0.7;
+      material.emissiveIntensity = 0.49;
     }
   }
 
@@ -3049,7 +3061,7 @@ export class StoryWorld3D {
     if (name.includes('brass')) material.envMapIntensity = 0.9;
     if (name.includes('rune')) {
       // L'émission forte du GLB brûle les couleurs : on la ramène à l'accent.
-      material.emissiveIntensity = 1.25;
+      material.emissiveIntensity = name.startsWith('SEAL') ? 0.48 : 0.58;
       material.envMapIntensity = 0.2;
     }
     if (name.includes('sun')) {
@@ -3059,7 +3071,7 @@ export class StoryWorld3D {
       material.envMapIntensity = 0;
     }
     if (name.includes('seal glow') || name.includes('pupil')) {
-      material.emissiveIntensity = 1.6;
+      material.emissiveIntensity = name.startsWith('ART') ? 0.85 : 1.6;
       material.envMapIntensity = 0;
     }
     if (name.includes('lens glass')) {
@@ -3073,10 +3085,17 @@ export class StoryWorld3D {
       material.bumpScale = 0.012;
     }
     if (name.includes('energy')) {
-      material.emissiveIntensity = 1.3;
+      material.emissiveIntensity = 0.42;
       material.envMapIntensity = 0.2;
     }
     this.applyCraftedDetail(material);
+    if (name.startsWith('LETTER / ')) {
+      const finish = LETTER_FINISHES[name.slice('LETTER / '.length)];
+      if (finish) {
+        material.color.set(finish[0]);
+        material.envMapIntensity = finish[1];
+      }
+    }
   }
 
   /**
@@ -3091,8 +3110,9 @@ export class StoryWorld3D {
     material.roughnessMap = null;
     material.bumpMap = null;
     // Tranche des pages MagNotes : dorure sur les côtés du bloc de papier.
+    const letterPaper = kind === 'paper' && material.name.startsWith('LETTER');
     const gilt = /^BOOK.*paper/i.test(material.name)
-      ? { color: [0.86, 0.66, 0.27] as [number, number, number], mix: 0.6 }
+      ? { color: [0.86, 0.66, 0.27] as [number, number, number], mix: 0.24 }
       : undefined;
     // Matières non métalliques : le reflet froid d'environnement les rendrait argentées.
     if (kind === 'paper') {
@@ -3108,7 +3128,7 @@ export class StoryWorld3D {
     applyMaterialDetail(
       material,
       kind,
-      this.compact ? 0.8 : 1,
+      letterPaper ? (this.compact ? 0.34 : 0.46) : this.compact ? 0.8 : 1,
       gilt,
       !this.compact
     );
@@ -3170,8 +3190,8 @@ export class StoryWorld3D {
   private updateGalaxyAstrolabe(time: number, appear: number): void {
     const group = this.features.get('galaxy')?.group;
     if (!group || this.galaxyRingSpins.length === 0) return;
-    group.scale.setScalar((this.compact ? 1.45 : 1.2) * (0.6 + 0.4 * appear));
-    group.position.y = this.compact ? 0.3 : 0;
+    group.scale.setScalar((this.compact ? 1.33 : 1.15) * (0.6 + 0.4 * appear));
+    group.position.y = this.compact ? -0.16 : -0.06;
     group.rotation.set(-0.28, 0.5 + Math.sin(time * 0.25) * 0.2, 0);
     // Les anneaux tournent autour de leur axe, plus vite à l'apparition.
     this.galaxyRingSpins.forEach((spin, index) => {
@@ -3400,7 +3420,7 @@ export class StoryWorld3D {
       const letter = this.craftedNodes.get('LETTER__letter_pivot');
       const seal = this.features
         .get('contact')
-        ?.group.getObjectByName('LETTER__seal');
+        ?.group.getObjectByName('LETTER__seal_pivot');
       if (!lens || !eye || !letter || !seal) return;
       pairs.push(
         { from: lens, to: letter, incoming: true },
@@ -3780,8 +3800,13 @@ export class StoryWorld3D {
     lens.position.copy(this.craftedBase.get(lens.name)!);
     if (live?.kind === 'aigen') lens.position.set(0, 0.15, 0);
     if (live?.kind === 'siteguardian') eye.position.set(0, 0, 0);
+    const displayScale = this.compact
+      ? innerHeight > innerWidth
+        ? 0.86
+        : 0.66
+      : 0.85;
     group.scale.setScalar(
-      (live ? (this.compact ? 1.08 : 1.3) : this.compact ? 0.66 : 0.85) *
+      (live ? (this.compact ? 1.08 : 1.3) : displayScale) *
         (0.75 + 0.25 * appear)
     );
     group.rotation.set(-0.05, 0.2, 0);
@@ -3866,10 +3891,16 @@ export class StoryWorld3D {
     const group = this.features.get('contact')?.group;
     const letter = this.craftedNodes.get('LETTER__letter_pivot');
     if (!group || !letter) return;
-    group.scale.setScalar(1.1 * (0.75 + 0.25 * appear));
-    // Sur mobile la lettre monte : elle laisse le surtitre dégagé.
-    group.position.y = this.compact ? 0.45 : 0;
-    group.rotation.set(-0.08, 0.3, 0);
+    const short = this.compact && this.canvas.clientHeight <= 520;
+    const displayScale = short ? 2.92 : this.compact ? 1.55 : 1.62;
+    group.scale.setScalar(
+      displayScale * (1 - 0.12 * this.contactOffset) * (0.75 + 0.25 * appear)
+    );
+    // La lettre trouve sa place à droite du texte en paysage et sous la
+    // suspension sur les autres écrans. La lampe garde son point d'attache.
+    group.position.x = short ? 2.45 * appear : 0;
+    group.position.y = (short ? -1.05 : this.compact ? 0.37 : 0.72) * appear;
+    group.rotation.set(-0.09, 0.34, 0.025);
     // La lettre se retourne en arrivant puis flotte, sceau tourné vers le visiteur.
     letter.rotation.set(
       Math.sin(time * 0.6) * 0.05,
@@ -3936,17 +3967,17 @@ export class StoryWorld3D {
           material.envMapIntensity = 0.9;
           if (material.name.includes('titanium')) {
             // Métal brossé : stries et micro-entailles de la carte d'identité.
-            material.color.set('#68757f');
+            material.color.set('#77848e');
             material.metalness = 1;
             material.envMapIntensity = 0.85;
             material.roughnessMap = this.identityRoughness;
             material.bumpMap = this.identityRoughness;
             material.bumpScale = 0.03;
-            material.roughness = 0.62;
+            material.roughness = 0.54;
           }
           if (material.name.includes('rune')) {
             // L'émission forte du GLB brûle les couleurs : on la ramène à l'accent.
-            material.emissiveIntensity = 1.25;
+            material.emissiveIntensity = 0.5;
             material.envMapIntensity = 0.2;
           }
           if (material.name.includes('brass')) material.envMapIntensity = 0.6;
@@ -3964,7 +3995,7 @@ export class StoryWorld3D {
             // L'émission du GLB sature en blanc sous le tone mapping.
             material.color.set('#2f7fc4');
             material.emissive.set('#3b9dff');
-            material.emissiveIntensity = 1.3;
+            material.emissiveIntensity = 0.66;
             material.envMapIntensity = 0;
           }
           material.needsUpdate = true;
@@ -4426,17 +4457,17 @@ export class StoryWorld3D {
     this.bulbLight.shadow.radius = 2;
     this.lampSwing.add(this.bulbLight);
     // Le même réflecteur éclaire le cadran et les formes qui lui succèdent.
-    this.reflectorBounce.position.set(0, -1.28, 0);
-    this.reflectorBounce.target.position.set(0.42, -4.02, -1.15);
+    this.reflectorBounce.position.set(0, -1.35, 0);
+    this.reflectorBounce.target.position.set(0, -4.02, 0);
     this.reflectorBounce.layers.set(2);
     this.reflectorBounce.layers.enable(0);
     this.lampSwing.add(this.reflectorBounce, this.reflectorBounce.target);
     this.filamentGlow.position.copy(source);
-    this.filamentGlow.scale.set(1.05, 1.05, 1);
+    this.filamentGlow.scale.set(0.76, 0.76, 1);
     this.filamentGlow.layers.set(1);
     this.lampSwing.add(this.filamentGlow);
     // Faisceau visible sous le réflecteur : la lampe éclaire l'atelier.
-    this.lightShaft.mesh.position.set(0, -1.5, 0);
+    this.lightShaft.mesh.position.copy(source);
     this.lightShaft.mesh.layers.set(1);
     this.lampSwing.add(this.lightShaft.mesh);
     this.loadHeroGlb('/models/lamp.glb', (asset) => {
@@ -4496,8 +4527,9 @@ export class StoryWorld3D {
         });
       });
       materials.forEach((material) => {
-        this.tuneLampMaterial(material);
         if (material.name.toLowerCase().includes('porcelain reflector')) {
+          // La source ponctuelle est très proche de la paroi interne.
+          material.color.multiplyScalar(0.29);
           this.lampReflector = material;
           this.lampReflectorColor = material.color.clone();
         }
@@ -4655,7 +4687,8 @@ export class StoryWorld3D {
     medallionOpening: boolean,
     shellPresence: number,
     galaxyPresence: number,
-    heroPresence: number
+    heroPresence: number,
+    contactPresence: number
   ): void {
     const active =
       medallionOpening ||
@@ -4722,35 +4755,52 @@ export class StoryWorld3D {
       material.color.copy(start).lerp(end, directProgress === null ? morph : 0);
     });
     this.lampSwing.visible = this.lampReady;
+    // Au Contact, le verre garde sa chaleur et le reflet laisse lire le papier bleu.
+    this.bulbLight.color
+      .copy(BULB_COLOR)
+      .lerp(CONTACT_BULB_COLOR, contactPresence);
+    this.reflectorBounce.color
+      .copy(BOUNCE_COLOR)
+      .lerp(CONTACT_BOUNCE_COLOR, contactPresence);
     this.bulbLight.intensity =
-      (this.compact || this.heroTablet ? 24 : 30) *
+      (this.compact || this.heroTablet ? 21 : 27) *
       this.lampLab.power *
+      (1 - 0.49 * contactPresence) *
       (1 - 0.28 * galaxyPresence) *
       (1 - 0.18 * heroPresence) *
       (1 + 0.35 * this.crossingSwell);
     this.lightShaft.setIntensity(
-      this.lampLab.power *
+      0.43 *
+        this.lampLab.power *
+        (1 - 0.78 * contactPresence) *
         (1 - 0.3 * galaxyPresence) *
         (1 - 0.2 * heroPresence) *
         (1 + 0.3 * this.crossingSwell)
     );
     this.reflectorBounce.intensity =
-      (this.compact || this.heroTablet ? 17 : 22) *
+      (this.compact || this.heroTablet ? 15 : 19) *
       this.lampLab.power *
+      (1 - 0.31 * contactPresence) *
       (1 - 0.32 * galaxyPresence) *
       (1 - 0.2 * heroPresence) *
       (1 + 0.3 * this.crossingSwell);
     this.filamentGlowMaterial.opacity =
-      (this.compact || this.heroTablet ? 0.35 : 0.45) *
+      (this.compact || this.heroTablet ? 0.24 : 0.31) *
       (1 - 0.55 * galaxyPresence) *
-      (1 - 0.35 * heroPresence);
+      (1 - 0.35 * heroPresence) *
+      (1 - 0.18 * contactPresence);
     if (this.filamentMaterial)
       this.filamentMaterial.emissiveIntensity =
         2.7 * (1 - 0.5 * galaxyPresence) * (1 - 0.25 * heroPresence);
     if (this.lampReflector && this.lampReflectorColor)
       this.lampReflector.color
         .copy(this.lampReflectorColor)
-        .multiplyScalar((1 - 0.55 * galaxyPresence) * (1 - 0.3 * heroPresence));
+        .multiplyScalar(
+          (this.compact || this.heroTablet ? 0.55 : 1) *
+            (1 - 0.25 * contactPresence) *
+            (1 - 0.55 * galaxyPresence) *
+            (1 - 0.3 * heroPresence)
+        );
     this.clockMaterials.forEach((material, index) => {
       const finish = this.clockFinishes.get(material);
       if (finish) {

@@ -38,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 expo
 
 `tools/build_lamp.py` décrit sa construction reproductible. Dans l'Outliner, `LAMP_SWING` est le pivot supérieur des pièces de `WEB_EXPORT`. `Filament / glowing coil` est la bobine émissive visible derrière `Bulb / clear glass envelope` ; ses deux supports sont éditables séparément. Le groupe `LAMP_SWING_RUNTIME` dans Three.js reprend ce point d'attache ; la suspension reste fixe pour le moment, mais le pivot pourra porter une interaction future. Le studio Blender reste hors du GLB.
 
-`tools/edit_lamp.py` reprend le `.blend` existant pour élargir le profil de `Shade / spun metal shell` et déplacer `Shade / rolled brass lip` et `Shade / fine lower seam`. Il conserve la douille, le verre, le filament, le câble et le pivot. Pour réappliquer cette géométrie de manière idempotente après une édition locale sauvegardée :
+`tools/edit_lamp.py` affine la source historique en conservant les mailles nommées et le pivot. Il règle le profil tourné à 1,136 unité de diamètre, resserre le bord en laiton et redimensionne le câble, la fixation, la douille et le verre. Le centre de la bobine est à `(0, 0, -1.76)` dans Blender, soit `(0, -1.76, 0)` dans Three.js. Le script de construction partage la même finition. Pour reproduire la candidate à partir de la source originale, appliquer le script à une copie de cette source, puis exporter :
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 script -BlendFile assets/blender/lamp.blend -Script tools/edit_lamp.py
@@ -54,7 +54,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 scri
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 export -BlendFile assets/blender/pendant.blend -Output public/models/pendant.glb
 ```
 
-Inspecter puis exporter le GLB et contrôler le résultat dans WebGL sur bureau et mobile ; le reflet très clair de l'intérieur peut différer du rendu Cycles.
+Inspecter puis exporter le GLB et contrôler le résultat dans WebGL sur bureau et mobile. Three.js atténue le réflecteur selon le format et la scène car la source ponctuelle est très proche de sa paroi. L'échelle, la profondeur et le point d'attache du modèle restent ceux du cadrage historique.
+
+La correspondance utilise `assets/blender/contact_letter.blend`. Le script conserve le pivot racine `LETTER / letter pivot` et le studio lorsqu'il est lancé sur la source existante. Il reconstruit les feuilles de la poche, le pli supérieur, le sceau et le feuillet.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 script -BlendFile assets/blender/contact_letter.blend -Script tools/build_contact_letter.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 export -BlendFile assets/blender/contact_letter.blend -Output public/models/contact_letter.glb
+```
+
+`ExplorationRig` manipule les pivots exportés `LETTER / seal pivot`, `LETTER / flap hinge` et `LETTER / paper pivot`. Le feuillet reste logé dans la poche en position fermée, puis coulisse sans changer d'échelle. Vérifier la fermeture et la restauration de la pose après une ouverture, en portrait et en paysage.
 
 La section stacks possède sa source `assets/blender/stack_iris.blend`. `tools/build_stack_iris.py` construit quatre grands secteurs dans `WEB_EXPORT`, chacun sous un pivot `STACK / sector 01 pivot` à `04 pivot`. Chaque secteur contient un corps en titane, une gorge graphite, un accent coloré et trois petits objets `STACK / fragment 01 01` à `04 03`. Les accents reprennent les quatre familles visibles en HTML. `STACK / central bearing`, `central recess` et `central pin` terminent le noyau initial, puis disparaissent de la composition éclatée. `STUDIO_RENDER_ONLY` contient seulement la caméra et deux lumières pour le PNG, hors export. Le site anime les pivots et fragments depuis le scroll ; ne pas appliquer leurs transformations dans Blender sans adapter `StoryWorld3D`.
 

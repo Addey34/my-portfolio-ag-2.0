@@ -145,122 +145,134 @@
 .offer-card__cta:is(:hover, :focus-visible)::after {
   transform: scaleX(1);
 }
-/* Papier chaud : une conclusion HTML autonome, en regard de la lettre sculptée. */
+/* La correspondance prolonge le fond de la galerie. */
 .contact__letter {
-  --fg: #1b252b;
-  --fg-muted: #414b50;
-  --brass: #73501c;
-  --brass-line: #b4a17b;
-  --editorial-rule: #c9bfa9;
-  --line: #a99e87;
-  --bg-soft: #e7deca;
-  --plate-solid: #f0e8d7;
-  --bg: #f0e8d7;
   width: 100%;
-  padding: clamp(1.25rem, 3vw, 2.4rem);
   color: var(--fg);
-  background: #f0e8d7;
-  border-top: 3px solid #c7a35b;
-  box-shadow: 0 16px 50px #0003;
   text-align: left;
-  text-shadow: none;
-}
-#contact .contact__letter :is(h2, p, span, a, label) {
-  text-shadow: none;
 }
 .contact__folio {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 2rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--editorial-rule);
-  font: 500 0.72rem var(--font-display);
+  margin: 0 0 1.1rem;
+  color: var(--brass);
+  font: 500 0.78rem var(--font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-#contact .contact__letter .contact__kicker {
-  margin: 0 0 1rem;
-  color: var(--brass);
-  font-size: 0.75rem;
 }
 #contact .contact__letter .contact__title {
   margin: 0;
   color: var(--fg);
-  font-size: clamp(2.6rem, 5.2vw, 5rem);
-  line-height: 0.98;
+  max-width: 13ch;
+  font-size: clamp(2.15rem, 4.5vw, 4.65rem);
+  line-height: 1.02;
   text-align: left;
 }
 #contact .contact__letter .contact__lead {
-  margin: 1.3rem 0;
+  margin: 1rem 0 0;
+  max-width: 38ch;
   color: var(--fg-muted);
   font-size: 1rem;
   text-align: left;
 }
 #contact .contact__letter .contact__primary {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: flex-start;
-  margin: 1.5rem 0;
-  gap: 0.8rem;
+  margin: 1.4rem 0 0.75rem;
+  gap: 0.4rem;
 }
 #contact .contact__letter .contact__cta {
-  background: #1b252b;
-  color: #f0e8d7;
-  border-radius: 0;
-  border: 1px solid #1b252b;
+  width: auto;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  background: linear-gradient(150deg, #ddbf83, #c9a45c);
+  color: #16120b;
+  border: 0;
+  border-radius: 0.4rem;
+  box-shadow: none;
+  transform: none;
 }
-#contact .contact__letter .contact__reply {
-  color: var(--fg-muted);
+#contact .contact__letter .contact__cta:hover {
+  background: #e6cb95;
 }
-#contact .contact__letter .contact__signals {
-  width: 100%;
-  margin: 0 0 1.5rem;
-  gap: 0.45rem 1rem;
-  justify-content: flex-start;
+/* Le cartel suit le bord inférieur de l'enveloppe au repos. */
+.exhibit-plaque[data-scene='contact'] {
+  inset: calc(60svh + 1.15rem) auto auto calc(72% - min(19svh, 19vw));
 }
-#contact .contact__letter .contact__signals li {
-  font-size: 0.75rem;
+body[data-exploring='contact'] .exhibit-plaque[data-scene='contact'] {
+  visibility: hidden;
+}
+.contact__address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+.contact__address a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+  text-decoration-color: var(--brass-soft);
+  text-underline-offset: 0.22em;
+}
+#contact .contact__address .contact__copy {
+  padding: 0;
+  border: 0;
+  color: var(--brass);
+}
+.contact__exhibit .inspection-entry {
+  margin-top: 0.75rem;
 }
 #contact .contact__letter .contact__disclosure {
   width: 100%;
+  max-width: 34rem;
   margin: 0;
+  border-top: 1px solid var(--editorial-rule);
 }
 #contact .contact__letter .contact__form-toggle {
   width: 100%;
-  border-radius: 0;
-  border: 1px solid var(--line);
+  padding-inline: 0;
+  border: 0;
   background: transparent;
   color: var(--fg);
   justify-content: space-between;
 }
 .contact__letter .contact__form {
   background: none;
-  padding-inline: 0;
+  border: 0;
+  padding: 0 0 1rem;
+  backdrop-filter: none;
 }
 .contact__letter :is(input, textarea) {
-  color: #1b252b;
-  background: #fffaf0;
-  border-color: #8d816a;
+  font-size: 1rem;
+  color: var(--fg);
+  background: var(--plate-solid);
+  border-color: var(--editorial-rule);
 }
 .contact__letter .contact__intent {
-  color: #1b252b;
-  background: #fffaf0;
-  border-color: #8d816a;
+  min-height: 44px;
+  color: var(--fg-muted);
+  background: transparent;
+  border-color: var(--editorial-rule);
 }
 .contact__letter .contact__intent[aria-pressed='true'] {
-  color: #f0e8d7;
-  background: #1b252b;
+  color: var(--fg);
+  background: var(--plate-solid);
+  border-color: var(--brass);
 }
-.contact__closing {
-  margin: 1.5rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--editorial-rule);
-  color: var(--fg-muted);
-  font: 400 0.88rem/1.6 var(--font-display);
+#contact .contact__links:not([data-github-profile]) {
+  gap: 0.5rem 1.15rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .contact__context {
-  padding: 0.8rem 0;
-  border-block: 1px solid var(--editorial-rule);
+  margin-top: 0.9rem;
+  padding: 0 0 0 0.75rem;
+  border-left: 1px solid var(--brass);
 }
 .contact__context p {
   display: grid;
@@ -305,9 +317,25 @@
   }
 }
 @media (max-width: 980px) {
+  #contact.section--contact {
+    padding-top: clamp(14.5rem, 34svh, 19rem);
+  }
   #intro.section--intro {
     justify-content: flex-start;
     padding-top: max(250px, 35svh);
+  }
+  @media (max-width: 860px) and (orientation: portrait) {
+    #intro.section--intro {
+      padding-top: 13svh;
+    }
+    #intro .intro__kicker {
+      margin-bottom: 0.9rem;
+    }
+  }
+  @media (max-width: 860px) and (orientation: landscape) {
+    #intro.section--intro {
+      padding-top: max(4.75rem, 23svh);
+    }
   }
   #intro .intro__title {
     font-size: clamp(2rem, 7.5vw, 3rem);
@@ -335,12 +363,86 @@
     padding-top: 0;
   }
   #contact .contact__letter {
-    margin: 0;
-    width: 100%;
+    background: var(--bg);
+    padding-block: 0.85rem;
+    max-width: 38rem;
+  }
+}
+@media (max-width: 860px) {
+  #contact.section--contact {
+    /* L'ancre combine normalement la marge du chapitre et celle des commandes. */
+    scroll-margin-top: calc(-4.75rem - env(safe-area-inset-top));
+  }
+}
+@media (max-width: 600px) and (min-height: 740px) {
+  .exhibit-plaque[data-scene='contact'] {
+    inset: calc(31.5svh + 3px) auto auto 50%;
+    width: max-content;
+    display: block;
+    padding-block: 0;
+    opacity: 1;
+  }
+  .exhibit-plaque[data-scene='contact'] .exhibit-plaque__name {
+    display: block;
+    font-size: 0.76rem;
+    line-height: 1.05;
+  }
+  body:has(#contact .contact__disclosure[open])
+    .exhibit-plaque[data-scene='contact'] {
+    visibility: hidden;
+  }
+  .exhibit-plaque[data-scene='contact'] .exhibit-plaque__note {
+    display: none;
+  }
+}
+@media (max-width: 520px) and (521px <= height <= 680px) {
+  #contact.section--contact {
+    padding-top: clamp(11rem, 30svh, 13rem);
+  }
+  #contact .contact__folio {
+    margin-bottom: 0.85rem;
+  }
+  #contact .contact__letter .contact__lead {
+    margin-top: 0.75rem;
   }
   #contact .contact__letter .contact__primary {
-    align-items: flex-start;
+    margin-top: 1rem;
   }
+}
+@media (max-width: 980px) and (max-height: 520px) {
+  #contact.section--contact {
+    padding-top: 3.4rem;
+  }
+  #contact .contact__letter {
+    display: flex;
+    flex-direction: column;
+    width: 44%;
+  }
+  #contact .contact__folio {
+    margin-bottom: 0.55rem;
+  }
+  #contact .contact__letter .contact__title {
+    font-size: clamp(1.7rem, 4vw, 2.45rem);
+  }
+  #contact .contact__letter .contact__lead {
+    order: 1;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  #contact .contact__letter .contact__primary {
+    margin-top: 0.65rem;
+    gap: 0.15rem;
+  }
+  #contact .contact__disclosure {
+    order: 2;
+  }
+  #contact .contact__exhibit {
+    order: 3;
+  }
+}
+.no-js #contact.section--contact {
+  padding-top: clamp(5rem, 10svh, 8rem);
 }
 @media (prefers-reduced-motion: reduce) {
   #stack .stack-family,

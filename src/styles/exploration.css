@@ -6,10 +6,6 @@
   gap: 0.6rem;
   margin-top: 1rem;
 }
-.contact__primary .inspection-entry {
-  flex-basis: 100%;
-  margin-top: 0;
-}
 .inspection-launch,
 .inspection-panel button {
   min-height: 44px;
@@ -44,7 +40,7 @@
   top: 24svh;
   width: min(36vw, 500px);
   height: min(44svh, 400px);
-  border: 1px solid var(--brass-line);
+  border: 1px solid var(--editorial-rule);
   border-radius: 0;
   touch-action: pan-y;
   user-select: none;
@@ -107,6 +103,11 @@
 .inspection-panel__head button {
   flex-shrink: 0;
 }
+.inspection-launch:focus-visible,
+.inspection-panel :is(button, input):focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
 .inspection-hint,
 .inspection-reading {
   font-size: 0.8rem;
@@ -154,6 +155,7 @@ body[data-exploring='magnotes'] #magnotes {
   margin-top: 0.4rem;
 }
 body:is(
+    [data-exploring='stack'],
     [data-exploring='galaxy'],
     [data-exploring='ludora'],
     [data-exploring='magnotes']

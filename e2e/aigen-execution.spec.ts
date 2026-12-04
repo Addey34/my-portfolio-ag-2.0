@@ -3,7 +3,7 @@ import {
   DISPATCH_DELAY,
   EXECUTION_STEP,
 } from '../src/visual/aigenExecutionModel';
-import { openRail, waitForScrollEnd } from './scroll-settle';
+import { openRail, tapInReadingBand, waitForScrollEnd } from './scroll-settle';
 
 // Vidéos réutilisables pour la courte démo ; aucune seconde campagne d'enregistrement.
 test.use({ video: 'on' });
@@ -45,31 +45,34 @@ for (const fallback of [false, true]) {
     }
     let paused = false;
     const readAt = async (node: Locator) => {
-      if (paused || fallback) {
-        await node.evaluate((element) =>
-          window.scrollBy({
-            top: element.getBoundingClientRect().top - 100,
-            behavior: 'instant',
-          })
-        );
-      } else {
-        await node.evaluate((element) =>
-          window.dispatchEvent(
-            new WheelEvent('wheel', {
-              deltaY: element.getBoundingClientRect().top - 100,
-              bubbles: true,
-              cancelable: true,
-            })
-          )
-        );
-        await waitForScrollEnd(page);
-      }
+      const scrolled = await node.evaluate(
+        (element, { tactile, native }) => {
+          const rect = element.getBoundingClientRect();
+          const center = rect.top + rect.height / 2;
+          const target = tactile ? innerHeight * 0.46 : 100;
+          const deltaY = (tactile ? center : rect.top) - target;
+          if (tactile && Math.abs(deltaY) < 1) return false;
+          if (native) window.scrollBy({ top: deltaY, behavior: 'instant' });
+          else
+            window.dispatchEvent(
+              new WheelEvent('wheel', {
+                deltaY,
+                bubbles: true,
+                cancelable: true,
+              })
+            );
+          return true;
+        },
+        { tactile: isMobile, native: paused || fallback }
+      );
+      if (scrolled && paused && isMobile) await page.clock.runFor(17);
+      if (scrolled && !paused && !fallback) await waitForScrollEnd(page);
     };
     const act = async (node: Locator) => {
       // L'horloge suspendue empêche Lenis de concurrencer le placement natif.
-      if (paused) await node.scrollIntoViewIfNeeded();
+      if (paused && !isMobile) await node.scrollIntoViewIfNeeded();
       else await readAt(node);
-      if (isMobile) await node.tap();
+      if (isMobile) await tapInReadingBand(page, node);
       else {
         await node.focus();
         await page.keyboard.press('Enter');
@@ -150,7 +153,10 @@ for (const fallback of [false, true]) {
     const oneWorker = async () =>
       expect(root.locator('[data-state="running"]')).toHaveCount(1);
     await act(submit);
-    await root.locator('input[type="checkbox"]').check();
+    const failFirst = root.locator('input[type="checkbox"]');
+    if (isMobile) await act(failFirst);
+    else await failFirst.check();
+    await expect(failFirst).toBeChecked();
     await act(submit);
     await act(submit);
     await act(submit);
