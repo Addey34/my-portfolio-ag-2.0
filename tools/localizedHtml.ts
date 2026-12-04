@@ -73,7 +73,7 @@ export function localizedHtml(html: string, locale: Locale): string {
       content(node, catalog.lenses);
     const kind = classes?.includes('stack__copy')
       ? 'stack'
-      : classes?.includes('contact__primary')
+      : classes?.includes('contact__exhibit')
         ? 'contact'
         : undefined;
     if (kind)

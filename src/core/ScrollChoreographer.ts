@@ -144,9 +144,15 @@ export class ScrollChoreographer {
           const panel = section.querySelector<HTMLElement>('.chapter__panel');
           if (panel) {
             const panelTop = panel.getBoundingClientRect().top + scrollY;
-            // La fiche démarre sous une fenêtre dégagée : la sculpture du chapitre
-            // reste visible à l'arrivée au lieu de passer derrière la carte.
-            target = panelTop - Math.max(226, viewport * 0.42);
+            // En portrait la fiche s'arrête après le cartel. L'astrolabe
+            // descend plus bas que le dé et le registre sous la même lampe.
+            const clearance =
+              viewport > window.innerWidth
+                ? section.id === 'galaxy'
+                  ? viewport * 0.46 + 34
+                  : viewport * 0.38 + 38
+                : Math.max(184, viewport * 0.42);
+            target = panelTop - clearance;
           }
         }
 

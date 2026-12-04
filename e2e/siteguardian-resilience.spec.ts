@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { openRail, waitForScrollEnd } from './scroll-settle';
+import { openRail, tapInReadingBand, waitForScrollEnd } from './scroll-settle';
 
 test.use({ video: 'on' });
 for (const fallback of [false, true]) {
@@ -34,25 +34,32 @@ for (const fallback of [false, true]) {
     const read = async (node: Locator) => {
       // Aucun scroll à stabiliser si la commande est déjà entièrement lisible,
       // hors du bandeau supérieur et de la navigation fixe inférieure.
-      const readable = await node.evaluate((element) => {
+      const scrolled = await node.evaluate((element, tactile) => {
         const bounds = element.getBoundingClientRect();
-        return bounds.top >= 80 && bounds.bottom <= innerHeight - 160;
-      });
-      if (readable) return;
-      await node.evaluate((element) => {
-        const deltaY = element.getBoundingClientRect().top - 100;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+        const y = bounds.top + bounds.height / 2;
+        if (tactile) {
+          if (
+            element.contains(
+              document.elementFromPoint(bounds.x + bounds.width / 2, y)
+            )
+          )
+            return false;
+        } else if (bounds.top >= 80 && bounds.bottom <= innerHeight - 160)
+          return false;
+        const deltaY = tactile ? y - innerHeight * 0.46 : bounds.top - 100;
+        if (tactile || matchMedia('(prefers-reduced-motion: reduce)').matches)
           window.scrollBy({ top: deltaY, behavior: 'instant' });
         else
           window.dispatchEvent(
             new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })
           );
-      });
-      await waitForScrollEnd(page);
+        return true;
+      }, isMobile);
+      if (scrolled) await waitForScrollEnd(page);
     };
     const act = async (node: Locator) => {
       await read(node);
-      if (isMobile) await node.tap();
+      if (isMobile) await tapInReadingBand(page, node);
       else {
         await node.focus();
         await page.keyboard.press('Enter');
@@ -143,6 +150,7 @@ for (const fallback of [false, true]) {
       )
     ).toBeLessThanOrEqual(1);
     await act(page.locator('#lang-toggle'));
+    await expect(summary).toHaveText('Éprouver le diagnostic de résilience');
     for (const [scenario, length, incidents] of [
       ['isolated', 2, 0],
       ['outage', 7, 1],
@@ -159,7 +167,7 @@ for (const fallback of [false, true]) {
     }
     if (!fallback) {
       await read(root);
-      await root.screenshot({
+      await page.screenshot({
         path: info.outputPath('siteguardian-resilience.png'),
         scale: 'css',
         // Le cadrage de l'instrument entier exclut les commandes fixes de page.
@@ -177,7 +185,9 @@ for (const fallback of [false, true]) {
     await expect(threshold).toHaveValue('3');
     await probe('failure');
     await act(summary);
+    await expect(details).not.toHaveAttribute('open', '');
     await act(summary);
+    await expect(details).toHaveAttribute('open', '');
     await state('operational');
     await expect(root).toHaveAttribute('data-opened', '0');
     await expect(root.locator('.resilience__strip > li:visible')).toHaveCount(

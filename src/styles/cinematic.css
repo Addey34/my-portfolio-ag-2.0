@@ -610,8 +610,7 @@
   }
 }
 
-/* Mobile : le cartel de l'œuvre se pose juste au-dessus de la fiche produit, qui
-   s'accroche à max(226 px, 42 % de la hauteur) (voir ScrollChoreographer). */
+/* Position mobile de repli ; les cartels produits sont réglés dans museum.css. */
 @media (max-width: 860px) {
   .exhibit-plaque {
     top: calc(max(226px, 42svh) - 2.75rem);

@@ -50,17 +50,21 @@ export function initFolio(): void {
   const context = document.querySelector<HTMLElement>('.contact__context');
   const service = document.querySelector<HTMLElement>('[data-contact-service]');
   const form = document.querySelector<HTMLFormElement>('#contact-form');
+  const mailLinks = document.querySelectorAll<HTMLAnchorElement>(
+    '[data-contact-primary], [data-contact-email]'
+  );
   let source: HTMLElement | null = null;
   const updateService = (): void => {
     const title = source?.querySelector('h3')?.textContent?.trim() ?? '';
     if (context) context.hidden = !title;
     if (service) service.textContent = title;
     if (form) form.dataset.serviceTitle = title;
-    const primary = document.querySelector<HTMLAnchorElement>(
-      '[data-contact-primary]'
-    );
-    if (primary)
-      primary.href = `mailto:${CONTACT_EMAIL}${title ? `?subject=${encodeURIComponent(`${t('contact.subject.mission')} / ${title}`)}` : ''}`;
+    const subject = title
+      ? `?subject=${encodeURIComponent(`${t('contact.subject.mission')} / ${title}`)}`
+      : '';
+    mailLinks.forEach((link) => {
+      link.href = `mailto:${CONTACT_EMAIL}${subject}`;
+    });
     document.querySelectorAll('.offer-card').forEach((card) => {
       card.classList.toggle('is-addressed', card === source);
     });

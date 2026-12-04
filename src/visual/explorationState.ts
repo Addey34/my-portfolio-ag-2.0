@@ -101,7 +101,7 @@ export class ExplorationModel {
   }
 }
 
-/** Ouverture en deux temps : libérer le sceau, puis articuler le rabat. */
+/** Le sceau se décolle, le rabat bascule, puis le papier glisse de la poche. */
 export function letterOpening(amount: number): {
   seal: number;
   flap: number;
@@ -113,7 +113,7 @@ export function letterOpening(amount: number): {
   };
   return {
     seal: smooth(amount / 0.24),
-    flap: smooth((amount - 0.18) / 0.82),
-    paper: smooth((amount - 0.38) / 0.62),
+    flap: smooth((amount - 0.24) / 0.42),
+    paper: smooth((amount - 0.66) / 0.34),
   };
 }

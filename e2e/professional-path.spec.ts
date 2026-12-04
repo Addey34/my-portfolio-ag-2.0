@@ -60,6 +60,11 @@ test('des offres aux preuves et à la correspondance, sans WebGL', async ({
   await expect(page.locator('[data-contact-service]')).toHaveText(
     'Full-stack applications'
   );
+  const direct = page.locator('[data-contact-email]');
+  const directHref = await direct.getAttribute('href');
+  expect(new URL(directHref!).searchParams.get('subject')).toBe(
+    'Project / Full-stack applications'
+  );
   await page.locator('#contact-name').fill('Example');
   await page.locator('#contact-email').fill('demo@example.invalid');
   await page
@@ -76,6 +81,10 @@ test('des offres aux preuves et à la correspondance, sans WebGL', async ({
   });
   await activate(page.locator('[data-clear-service]'));
   await expect(page.locator('.contact__context')).toBeHidden();
+  await expect(direct).toHaveAttribute(
+    'href',
+    'mailto:contact@adrianguichard.dev'
+  );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));

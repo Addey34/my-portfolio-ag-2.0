@@ -127,15 +127,24 @@ function initContactEmail(): void {
     link.href = `mailto:${CONTACT_EMAIL}`;
     link.textContent = CONTACT_EMAIL;
   }
+  let resetCopy = 0;
   copy?.addEventListener('click', async () => {
+    let feedback = 'contact.copied';
     try {
       await navigator.clipboard.writeText(CONTACT_EMAIL);
     } catch {
-      return;
+      const selection = window.getSelection();
+      if (!link || !selection) return;
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback = 'contact.copy.manual';
     }
-    copy.dataset.i18n = 'contact.copied';
-    copy.textContent = t('contact.copied');
-    window.setTimeout(() => {
+    copy.dataset.i18n = feedback;
+    copy.textContent = t(feedback);
+    window.clearTimeout(resetCopy);
+    resetCopy = window.setTimeout(() => {
       copy.dataset.i18n = 'contact.copy';
       copy.textContent = t('contact.copy');
     }, 1800);

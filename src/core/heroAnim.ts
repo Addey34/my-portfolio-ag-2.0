@@ -34,7 +34,7 @@ export function initHero(scroll: SmoothScroll): void {
         scroll.scrollTo(a.getAttribute('href')!);
         if (
           a.closest(
-            '.hero__projects, .stack-proof, .stack-family__proof, .offer-card, .offer-aside, .intro__link, .approach-route, .project-threshold__list'
+            '.hud__btn--link, .hero__projects, .stack-proof, .stack-family__proof, .offer-card, .offer-aside, .intro__link, .approach-route, .project-threshold__list'
           )
         ) {
           replaceStoryHash(a.hash);

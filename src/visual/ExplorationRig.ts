@@ -30,7 +30,6 @@ type Rest = {
   scale: Vector3;
   visible: boolean;
 };
-type Seal = { node: Object3D; position: Vector3 };
 type Product = Exclude<ExplorationKind, 'stack' | 'contact'>;
 
 /** Surcouche locale après la pose narrative : restaurée avant le rendu suivant. */
@@ -52,9 +51,9 @@ export class ExplorationRig {
   private parts: Object3D[] = [];
   private letterGroup: Object3D | null = null;
   private letter: Object3D | null = null;
-  private hinge: Group | null = null;
-  private seals: Seal[] = [];
-  private paper: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
+  private hinge: Object3D | null = null;
+  private seal: Object3D | null = null;
+  private paper: Object3D | null = null;
   private readonly plates: Mesh<PlaneGeometry, MeshStandardMaterial>[] = [];
   private readonly proxies: Mesh[] = [];
   private readonly hitTargets: Record<ExplorationKind, Mesh[]> = {
@@ -107,7 +106,7 @@ export class ExplorationRig {
     const geometry = new PlaneGeometry(0.7, 0.7);
     const proxy = new BoxGeometry(1, 1, 1.65);
     this.geometries.push(geometry, proxy);
-    const texture = this.engraving(false);
+    const texture = this.engraving();
     const colors = ['#8fc3e8', '#6fe0ea', '#e8a3d6', '#e7b95c'];
     parts.forEach((part, index) => {
       this.watch(part);
@@ -157,56 +156,22 @@ export class ExplorationRig {
 
   installLetter(root: Object3D): void {
     const letter = root.getObjectByName('LETTER__letter_pivot');
-    if (!letter) return;
+    const hinge = root.getObjectByName('LETTER__flap_hinge');
+    const seal = root.getObjectByName('LETTER__seal_pivot');
+    const paper = root.getObjectByName('LETTER__paper_pivot');
+    if (!letter || !hinge || !seal || !paper) return;
     this.letterGroup = root;
     this.letter = letter;
+    this.hinge = hinge;
+    this.seal = seal;
+    this.paper = paper;
     this.watch(root);
     this.watch(letter);
-    const hinge = new Group();
-    hinge.name = 'EXPLORATION / letter hinge';
-    hinge.position.set(0, 0.575, 0.04);
-    letter.add(hinge);
-    root.updateMatrixWorld(true);
-    for (const name of [
-      'LETTER__flap',
-      'LETTER__flap_edge_a',
-      'LETTER__flap_edge_b',
-    ]) {
-      const node = root.getObjectByName(name);
-      if (node) hinge.attach(node);
-    }
-    this.hinge = hinge;
     this.watch(hinge);
-    for (const name of [
-      'LETTER__seal',
-      'LETTER__seal_core',
-      'LETTER__seal_ring',
-    ]) {
-      const node = root.getObjectByName(name);
-      if (node) {
-        this.seals.push({ node, position: node.position.clone() });
-        this.watch(node);
-      }
-    }
-    const geometry = new PlaneGeometry(1.44, 1.64);
-    const proxy = new BoxGeometry(1.8, 1.2, 0.45);
-    this.geometries.push(geometry, proxy);
-    const texture = this.engraving(true);
-    const material = new MeshStandardMaterial({
-      map: texture,
-      color: '#f0e8d7',
-      roughness: 0.78,
-      metalness: 0.08,
-      side: DoubleSide,
-    });
-    this.materials.push(material);
-    this.paper = new Mesh(geometry, material);
-    this.paper.name = 'EXPLORATION / engraved correspondence';
-    this.paper.position.set(0, 0, 0.045);
-    this.paper.visible = false;
-    this.paper.layers.set(2);
-    letter.add(this.paper);
-    this.watch(this.paper);
+    this.watch(seal);
+    this.watch(paper);
+    const proxy = new BoxGeometry(1.94, 1.14, 0.12);
+    this.geometries.push(proxy);
     this.addProxy(letter, proxy, 0, 'contact');
   }
 
@@ -245,26 +210,26 @@ export class ExplorationRig {
     this.hitTargets[kind].push(proxy);
   }
 
-  private engraving(paper: boolean): CanvasTexture {
+  private engraving(): CanvasTexture {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = paper ? 512 : 256;
+    canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const size = canvas.width;
-      ctx.fillStyle = paper ? '#f0e8d7' : '#293a44';
+      ctx.fillStyle = '#293a44';
       ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = paper ? '#c2b28f' : '#8caab7';
+      ctx.strokeStyle = '#8caab7';
       ctx.lineWidth = 1;
-      for (let i = 24; i < size - 20; i += paper ? 32 : 20) {
+      for (let i = 24; i < size - 20; i += 20) {
         ctx.beginPath();
         ctx.moveTo(24, i);
         ctx.lineTo(size - 24, i);
         ctx.stroke();
       }
-      ctx.strokeStyle = paper ? '#826334' : '#dfbf7d';
+      ctx.strokeStyle = '#dfbf7d';
       ctx.lineWidth = 3;
       ctx.strokeRect(14, 14, size - 28, size - 28);
-      ctx.fillStyle = paper ? '#1b252b' : '#e8cf9a';
+      ctx.fillStyle = '#e8cf9a';
       ctx.font = '500 ' + Math.round(size * 0.31) + 'px Georgia';
       ctx.textAlign = 'center';
       ctx.fillText('AG', size / 2, size * 0.48);
@@ -411,9 +376,14 @@ export class ExplorationRig {
       this.letterGroup &&
       this.letter &&
       this.hinge &&
+      this.seal &&
       this.paper
     ) {
-      this.letterGroup.scale.lerp(this.targetScale.setScalar(1.25), mix);
+      this.letterGroup.scale.lerp(
+        this.targetScale.setScalar(short ? 1.68 : 1.34),
+        mix
+      );
+      this.letterGroup.position.x *= 1 - mix;
       this.letterGroup.position.y *= 1 - mix;
       this.letterGroup.rotation.y +=
         (0.1 + this.turn * 0.35 - this.letterGroup.rotation.y) * mix;
@@ -422,17 +392,14 @@ export class ExplorationRig {
       this.letter.rotation.z *= 1 - mix;
       this.letter.position.y *= 1 - mix;
       this.letter.scale.lerp(this.targetScale.setScalar(1), mix);
-      this.hinge.rotation.x = Math.PI * 0.96 * this.opening.flap * mix;
-      for (const seal of this.seals) {
-        seal.node.position.x = seal.position.x + this.opening.seal * 0.78 * mix;
-        seal.node.position.y = seal.position.y - this.opening.seal * 0.28 * mix;
-        seal.node.position.z = seal.position.z + this.opening.seal * 0.3 * mix;
-        seal.node.rotation.z += this.opening.seal * 0.7 * mix;
-      }
-      this.paper.visible = this.opening.paper > 0.001;
-      this.paper.position.y = this.opening.paper * 0.55 * mix;
-      this.paper.position.z = 0.065 + this.opening.paper * 0.055 * mix;
-      this.paper.scale.y = 0.35 + this.opening.paper * 0.65;
+      // Le rabat bascule vers le visiteur puis se couche derrière le papier.
+      this.hinge.rotation.x -= Math.PI * 1.07 * this.opening.flap * mix;
+      const release = this.opening.seal * mix;
+      this.seal.position.x += release * release * 1.18;
+      this.seal.position.y -= release * (2 - release) * 0.26;
+      this.seal.position.z += Math.sin(release * Math.PI) * 0.12;
+      this.seal.rotation.z -= release * 0.28;
+      this.paper.position.y += this.opening.paper * 0.69 * mix;
     } else if (this.kind !== 'stack' && this.kind !== 'contact') {
       this.applyProduct(this.kind, mix);
     }
@@ -529,7 +496,10 @@ export class ExplorationRig {
       revision: state?.revision,
       selected: this.selected,
       hinge: this.hinge?.rotation.x,
-      paperVisible: this.paper?.visible,
+      paperVisible:
+        !!this.paper &&
+        this.kind === 'contact' &&
+        this.opening.paper * this.weight > 0.001,
       paperMatrix: this.paper?.matrixWorld.toArray(),
       flapMatrix: this.hinge?.matrixWorld.toArray(),
       frontEmission: this.frontLights.map(
@@ -558,7 +528,6 @@ export class ExplorationRig {
     this.restore();
     for (const node of this.proxies) node.removeFromParent();
     for (const node of this.plates) node.removeFromParent();
-    this.paper?.removeFromParent();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
     for (const texture of this.textures) texture.dispose();
