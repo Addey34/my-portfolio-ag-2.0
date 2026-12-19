@@ -396,6 +396,8 @@ const fr: Dict = {
   'colophon.agents.text':
     'Je rédige les missions et les critères d’acceptation. Des agents implémentent, puis je relis, je vérifie et je décide.',
   'colophon.source': 'Lire le code source sur GitHub',
+  'colophon.rights':
+    '© 2026 Adrian Guichard. Code, design, textes et modèles 3D : tous droits réservés.',
   'palette.colophon': 'Comment ce site est construit',
   'action.lang': 'Basculer FR / EN',
   'action.github': 'Ouvrir GitHub',
@@ -796,6 +798,8 @@ const en: Dict = {
   'colophon.agents.text':
     'I write the briefs and acceptance criteria. Agents implement, then I review, verify and decide.',
   'colophon.source': 'Read the source code on GitHub',
+  'colophon.rights':
+    '© 2026 Adrian Guichard. Code, design, text and 3D models: all rights reserved.',
   'palette.colophon': 'How this site is built',
   'action.lang': 'Toggle FR / EN',
   'action.github': 'Open GitHub',

@@ -1293,6 +1293,12 @@ html[data-parcours]
   color: #f0c77e;
   text-underline-offset: 0.3em;
 }
+/* Mention de droits : discrète, mais au contraste du texte secondaire. */
+.colophon__rights {
+  margin: 0.75rem 0 0;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
 @media (forced-colors: active) {
   .colophon__list li::before {
     background: CanvasText;

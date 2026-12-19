@@ -261,4 +261,8 @@ rate-limit GitHub n’empêche jamais le portfolio de fonctionner.
 
 ## Licence
 
-Code sous **PolyForm Noncommercial License 1.0.0** (comme Galaxy / Ludora / MagNotes).
+**Tous droits réservés.** Le code est public pour être lu et évalué, mais aucune
+licence n’est accordée : copie, modification, republication ou réutilisation
+(y compris pour un portfolio personnel) interdites sans autorisation écrite.
+Détails dans [LICENSE](LICENSE). Les versions antérieures étaient publiées sous
+PolyForm Noncommercial 1.0.0.
