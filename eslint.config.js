@@ -27,6 +27,20 @@ export default tseslint.config(
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
   },
   {
+    // Fonctions Cloudflare Pages : globales Web du runtime Workers.
+    files: ['cloudflare/**/*.js'],
+    languageOptions: {
+      globals: {
+        AbortSignal: 'readonly',
+        fetch: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+        TextEncoder: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     rules: {
       // Underscore = paramètre/variable volontairement inutilisé (convention du dépôt).
       '@typescript-eslint/no-unused-vars': [

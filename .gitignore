@@ -48,3 +48,6 @@ __pycache__/
 log/
 e2e-ios/test-results/
 e2e-ios/playwright-report/
+
+# Fichiers temporaires de Wrangler (publication Cloudflare Pages).
+.wrangler/
