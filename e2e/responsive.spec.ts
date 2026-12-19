@@ -1,5 +1,10 @@
 import { expect, test as base } from '@playwright/test';
 import { openRail, waitForScrollEnd } from './scroll-settle';
+import { SKILL_FAMILIES } from '../src/content/skills';
+
+/** Modèles .glb du parcours historique : le parcours modulaire publié construit ses sculptures en code. */
+const LEGACY_GLB =
+  'Parcours historique (horloge, lampe, suspension, lettre en .glb) : le parcours modulaire publié ne charge plus ces modèles.';
 
 /**
  * Les parcours mesurent des positions 3D : l'écran d'attente, qui couvre la page
@@ -48,7 +53,9 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
     page.getByRole('link', { name: 'contact@adrianguichard.dev' })
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
-    page.locator('.no-js-content a[href="https://galaxy.adrianguichard.dev/"]')
+    page.locator(
+      '#galaxy .chapter__links a[href="https://galaxy.adrianguichard.dev/"]'
+    )
   ).toBeVisible();
   await context.close();
 });
@@ -69,17 +76,26 @@ test('le contenu essentiel reste disponible si le module principal ne charge pas
 
 test('le contenu statique revient si le démarrage échoue', async ({ page }) => {
   await page.addInitScript(() => {
-    const original = Element.prototype.replaceChildren;
-    let fail = true;
-    Element.prototype.replaceChildren = function (...nodes: (Node | string)[]) {
-      if (fail && this.id === 'projects') {
-        fail = false;
+    // Le catalogue est désormais prérendu. Échouer pendant sa liaison aux boutons.
+    const original = HTMLButtonElement.prototype.addEventListener;
+    HTMLButtonElement.prototype.addEventListener = function (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions
+    ) {
+      if (type === 'click' && this.matches('.case-open')) {
+        HTMLButtonElement.prototype.addEventListener = original;
+        this.ownerDocument.documentElement.dataset.catalogFailure = 'true';
         throw new Error('Échec de démarrage simulé');
       }
-      return original.apply(this, nodes);
+      return Reflect.apply(original, this, [type, listener, options]);
     };
   });
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-catalog-failure',
+    'true'
+  );
   await expect(page.locator('html')).toHaveClass(/no-js/);
   await expect(page.locator('#galaxy')).toContainText('Galaxy');
   await expect(page.locator('[data-contact-email]')).toHaveAttribute(
@@ -113,8 +129,10 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
   page,
 }, testInfo) => {
   await page.goto('/#galaxy');
+  // Le masque d'entrée verrouille le défilement jusqu'à sa fermeture.
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90_000 });
   await expect(page.locator('#galaxy .ledger__row--decision')).toContainText(
-    'distances compressées en mode pédagogique'
+    'Le mode Éducatif rapproche les planètes'
   );
   const methodology = page
     .locator('#galaxy .chapter__links a')
@@ -123,10 +141,13 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
     'href',
     'https://galaxy.adrianguichard.dev/methodology/'
   );
-  await methodology.scrollIntoViewIfNeeded();
-  await waitForScrollEnd(page);
+  // Le défilement d'arrivée vers #galaxy peut encore courir : on réessaie.
+  await expect(async () => {
+    await methodology.scrollIntoViewIfNeeded();
+    await waitForScrollEnd(page);
+    await expect(methodology).toBeInViewport({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(methodology).toBeVisible();
-  await expect(methodology).toBeInViewport();
   await expect
     .poll(async () =>
       Number(
@@ -142,7 +163,7 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
   await expect(methodology).toBeInViewport();
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#galaxy .ledger__row--decision')).toContainText(
-    'compressed distances in educational mode'
+    'Educational mode brings planets closer'
   );
   await expect(
     page.locator('#galaxy .chapter__links a').filter({ hasText: 'Methodology' })
@@ -176,8 +197,12 @@ test('les aperçus des produits sont visibles, accessibles et traduits', async (
     'alt',
     'View of the interactive Galaxy solar system.'
   );
-  await expect(page.locator('#galaxy .chapter__exhibit-cta')).toHaveText(
-    'Open live demo'
+  await expect(page.locator('#galaxy .chapter__exhibit-badge')).toHaveText(
+    'Preview'
+  );
+  await expect(page.locator('#galaxy .chapter__exhibit')).toHaveAttribute(
+    'href',
+    'https://galaxy.adrianguichard.dev/'
   );
   expect(
     await page.evaluate(
@@ -188,51 +213,21 @@ test('les aperçus des produits sont visibles, accessibles et traduits', async (
   ).toBeLessThanOrEqual(1);
 });
 
-test('activité GitHub traduite, y compris depuis le cache et en cas d’échec', async ({
+test('le contact garde le lien GitHub sans charger de statistiques', async ({
   page,
 }) => {
-  await page.route('https://api.github.com/**', async (route) => {
-    const isRepos = route.request().url().includes('/repos?');
-    await route.fulfill({
-      json: isRepos
-        ? [
-            {
-              name: 'projet',
-              html_url: 'https://github.com/Addey34/projet',
-              pushed_at: '2026-10-05T12:00:00Z',
-              fork: false,
-              archived: false,
-            },
-          ]
-        : {
-            public_repos: 1,
-            followers: 2,
-            html_url: 'https://github.com/Addey34',
-          },
-    });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'api.github.com')
+      requests.push(request.url());
   });
-  await page.goto('/');
-  const profile = page.locator('[data-github-profile]');
-  const summary = page.locator('[data-github-summary]');
-  const latest = page.locator('[data-github-latest]');
-  await expect(profile).toHaveAttribute('data-github-state', 'ready');
-  await expect(summary).toHaveText('1 dépôt public · 2 abonnés');
-  await expect(latest).toContainText('Dernière activité : projet');
-  await page.locator('#lang-toggle').click();
-  await expect(summary).toHaveText('1 public repo · 2 followers');
-  await expect(latest).toContainText('Latest activity : projet');
-  await page.reload();
-  await expect(summary).toHaveText('1 public repo · 2 followers');
-  await page.locator('#lang-toggle').click();
-  await expect(summary).toHaveText('1 dépôt public · 2 abonnés');
-  await page.evaluate(() => sessionStorage.clear());
-  await page.unrouteAll();
-  await page.route('https://api.github.com/**', (route) => route.abort());
-  await page.reload();
-  await expect(profile).toHaveAttribute('data-github-state', 'fallback');
-  await expect(summary).toHaveText('Voir le profil GitHub');
-  await page.locator('#lang-toggle').click();
-  await expect(summary).toHaveText('View GitHub profile');
+  await page.goto('/#contact');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  await expect(
+    page.locator('#contact a[href="https://github.com/Addey34"]')
+  ).toHaveCount(1);
+  await expect(page.locator('[data-github-profile]')).toHaveCount(0);
+  expect(requests).toEqual([]);
 });
 
 test('stacks visibles et reliées aux projets en FR et EN', async ({
@@ -249,48 +244,41 @@ test('stacks visibles et reliées aux projets en FR et EN', async ({
     }
   );
   const stacks = page.locator('#stack .stack-node');
-  await expect(stacks).toHaveCount(24);
+  await expect(stacks).toHaveCount(
+    SKILL_FAMILIES.reduce((sum, family) => sum + family.skills.length, 0)
+  );
   await expect(stacks.filter({ hasText: 'WebXR' })).toHaveCount(1);
   await expect(stacks.first()).toBeVisible();
-  await expect(page.locator('#stack .stack-proof a')).toHaveCount(4);
+  await expect(page.locator('#stack .stack-family__proof a')).toHaveCount(
+    SKILL_FAMILIES.reduce((sum, family) => sum + family.proofs.length, 0)
+  );
   await expect(page.locator('#stack .stack__title')).toHaveText(
-    'Du navigateur au déploiement.'
+    'De l’interface à la mise en ligne'
   );
   await page.locator('#stack .stack-graph').scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('stacks-fr.png') });
-  await page.locator('#stack .stack-proof').scrollIntoViewIfNeeded();
-  await waitForScrollEnd(page);
-  if (page.viewportSize()!.width <= 980) {
-    // Le décalage ne sert que si le bloc reste sous le rail : le défilement
-    // lissé peut sinon le pousser hors de l'écran et le faire disparaître.
-    const hiddenByRail = await page.evaluate(() => {
-      const proof = document.querySelector('#stack .stack-proof');
-      return proof
-        ? proof.getBoundingClientRect().bottom > innerHeight * 0.85
-        : false;
-    });
-    if (hiddenByRail) {
-      await page.evaluate(() => window.scrollBy(0, innerHeight * 0.25));
-      await waitForScrollEnd(page);
-    }
-  }
-  await expect(page.locator('#stack .stack-proof')).toBeInViewport();
+  // Centrer le bloc évite qu'il reste sous la barre de navigation du bas.
+  const proof = page.locator(
+    '#stack .stack-family[data-layer="realtime"] .stack-family__proof'
+  );
+  const centerProof = async (): Promise<void> => {
+    await proof.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    await waitForScrollEnd(page);
+    await expect(proof).toBeInViewport();
+  };
+  await centerProof();
   await page.screenshot({ path: testInfo.outputPath('stacks-proofs-fr.png') });
 
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#stack .stack__title')).toHaveText(
-    'From browser to deployment.'
+    'From interface to deployment'
   );
   await expect(
     page.locator('#stack .stack-family[data-layer="deploy"]')
-  ).toContainText('Delivery & quality');
+  ).toContainText('Testing and deployment');
   await page.screenshot({ path: testInfo.outputPath('stacks-en.png') });
-  if (page.viewportSize()!.width <= 980) {
-    await page.locator('#stack .stack-proof').scrollIntoViewIfNeeded();
-    await waitForScrollEnd(page);
-    await expect(page.locator('#stack .stack-proof')).toBeInViewport();
-  }
-  await page.locator('#stack .stack-proof a').first().click();
+  await centerProof();
+  await proof.locator('a').first().click();
   await expect(page.locator('#galaxy')).toBeInViewport({ ratio: 0.01 });
   expect(
     await page.evaluate(
@@ -411,9 +399,10 @@ test('la lettre 3D reste visible lorsque le formulaire de contact est ouvert', a
   page,
   isMobile,
 }, testInfo) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(60000);
   const letter = page.waitForResponse((response) =>
-    response.url().endsWith('/models/contact_letter.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/contact_letter.glb')
   );
   await page.goto('/?capture=contact#contact');
   expect((await letter).ok()).toBe(true);
@@ -482,32 +471,32 @@ test('le fil de progression est centré sur les repères du rail', async ({
 }) => {
   test.skip(isMobile, 'Le fil vertical est réservé au bureau.');
   await page.goto('/');
-  const rail = page.locator('.rail');
-  await expect(rail).toBeVisible();
-  const alignment = await rail.evaluate((element) => {
-    const railBounds = element.getBoundingClientRect();
-    const progress = getComputedStyle(element, '::after');
-    const x =
-      railBounds.left +
-      parseFloat(progress.left) +
-      parseFloat(progress.width) / 2;
+  const map = page.locator('.rail__map');
+  await expect(map).toBeVisible();
+  // Le fil (piste ::before et progression ::after) est porté par la carte du rail.
+  const alignment = await map.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const line = getComputedStyle(element, '::after');
+    const x = bounds.left + parseFloat(line.left) + parseFloat(line.width) / 2;
     const markers = [...element.querySelectorAll('.rail__marker')];
     return {
-      background: getComputedStyle(element, '::before').display,
+      count: markers.length,
       distances: markers.map((marker) => {
         const rect = marker.getBoundingClientRect();
         return Math.abs(rect.left + rect.width / 2 - x);
       }),
     };
   });
-  expect(alignment.background).toBe('none');
+  expect(alignment.count).toBeGreaterThan(0);
   expect(Math.max(...alignment.distances)).toBeLessThan(1);
 });
 
 test('le contenu reste lisible si un objet 3D ne charge pas', async ({
   page,
 }, testInfo) => {
-  await page.route('**/models/galaxy_astrolabe.glb', (route) => route.abort());
+  await page.route('**/models/galaxy_astrolabe.glb{,.gz}', (route) =>
+    route.abort()
+  );
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
   await expect(page.locator('.rail__dot[data-rail="galaxy"]')).toBeAttached();
@@ -553,9 +542,10 @@ test('passage Ludora vers MagNotes et retour', async ({ page }, testInfo) => {
 test('l’horloge se déploie en stacks et se reforme au retour', async ({
   page,
 }, testInfo) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(120_000);
   const assemblyResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock_breakup.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock_breakup.glb')
   );
   await page.goto('/');
   expect((await assemblyResponse).ok()).toBe(true);
@@ -586,15 +576,16 @@ test('l’horloge se déploie en stacks et se reforme au retour', async ({
 test('médaillon AG devient horloge et retrouve AG au retour', async ({
   page,
 }, testInfo) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(180_000);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
   );
   const lampResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/lamp.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
   );
   const pendantResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/pendant.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/pendant.glb')
   );
   await page.goto('/');
   expect((await modelResponse).ok()).toBe(true);
@@ -645,9 +636,10 @@ test('médaillon AG devient horloge et retrouve AG au retour', async ({
 test('suspension alignée du petit mobile au bureau', async ({
   page,
 }, testInfo) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(180_000);
   const lampResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/lamp.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
   );
   await page.goto('/');
   expect((await lampResponse).ok()).toBe(true);
@@ -723,9 +715,10 @@ test('récit complet au seuil tablette', async ({ page }, testInfo) => {
 test('captures des trois aiguilles aux repères réels du cadran', async ({
   page,
 }, testInfo) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(180_000);
   const modelResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/models/clock.glb')
+    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
   );
   await page.goto('/');
   expect((await modelResponse).ok()).toBe(true);
@@ -757,7 +750,7 @@ test('atelier 3D local : repères précis et retour', async ({
     'Atelier scene-lab : outil du serveur de développement, absent d’un build.'
   );
   test.setTimeout(180_000);
-  await page.goto('/?scene-lab=1');
+  await page.goto('/comparateur?scene-lab=1');
   const lab = page.locator('.scene-lab');
   await expect(lab).toBeVisible();
   await expect(lab.locator('#scene-lab-metrics')).not.toHaveText(
@@ -795,7 +788,7 @@ test('comparaison des deux ouvertures avec retour au cadran', async ({
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?scene-lab=1');
+  await page.goto('/comparateur?scene-lab=1');
   const lab = page.locator('.scene-lab');
   await expect(page.locator('#world-3d')).toBeVisible();
   for (const variant of ['ag', 'direct'] as const) {
@@ -989,11 +982,15 @@ test('contenu et navigation disponibles sans WebGL', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('#world-3d')).toBeHidden();
   await expect(page.locator('#top h1')).toBeVisible();
-  await expect(page.locator('#hero-projects a').first()).toHaveAttribute(
+  await expect(page.locator('.hero__cta--primary')).toHaveAttribute(
     'href',
-    '#galaxy'
+    '#projects-intro'
   );
-  const projectLink = page.locator('#stack .stack-proof a').first();
+  const projectLink = page
+    .locator(
+      '#stack .stack-family[data-layer="realtime"] .stack-family__proof a'
+    )
+    .first();
   await projectLink.scrollIntoViewIfNeeded();
   await projectLink.click();
   await expect(page).toHaveURL(/#galaxy$/);
@@ -1461,39 +1458,50 @@ for (const size of [
   { width: 360, height: 640 },
   { width: 390, height: 664 },
 ]) {
-  test(`liens projets accessibles sur ${size.width} px`, async ({
+  test(`actions d’accueil accessibles sur ${size.width} px`, async ({
     page,
     isMobile,
   }, testInfo) => {
     test.skip(!isMobile, 'Contrôle réservé aux profils tactiles.');
     await page.setViewportSize(size);
     await page.goto('/');
-    await expect(page.locator('.hero__projects a')).toHaveCount(3);
+    await expect(page.locator('.hero__ctas a')).toHaveCount(2);
     await expect(page.locator('.rail')).toBeAttached();
     await page.waitForFunction(() => {
-      const projects = document.querySelector('.hero__projects');
+      const projects = document.querySelector('.hero__ctas');
       return projects && getComputedStyle(projects).opacity === '1';
     });
     const initialOverlap = await page.evaluate(() => {
       const rail = document.querySelector('.rail')!.getBoundingClientRect();
-      return [...document.querySelectorAll('.hero__projects a')].some(
-        (link) => {
-          const rect = link.getBoundingClientRect();
-          return (
-            rect.top < innerHeight &&
-            rect.bottom > rail.top &&
-            rect.top < rail.bottom
-          );
-        }
-      );
+      return [
+        ...document.querySelectorAll('.hero__ctas a, .hero__status'),
+      ].some((link) => {
+        const rect = link.getBoundingClientRect();
+        return (
+          rect.top < innerHeight &&
+          rect.bottom > rail.top &&
+          rect.top < rail.bottom
+        );
+      });
     });
     expect(initialOverlap).toBe(false);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const rail = document.querySelector('.rail')!.getBoundingClientRect();
+          const status = document
+            .querySelector('.hero__status')!
+            .getBoundingClientRect();
+          return rail.top - status.bottom;
+        })
+      )
+      .toBeGreaterThanOrEqual(4);
     for (const lang of ['fr', 'en']) {
       if ((await page.locator('html').getAttribute('lang')) !== lang) {
         await page.locator('#lang-toggle').click();
       }
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
-      for (const link of await page.locator('.hero__projects a').all()) {
+      for (const link of await page.locator('.hero__ctas a').all()) {
         await link.evaluate((element) =>
           element.scrollIntoView({ block: 'center', inline: 'nearest' })
         );

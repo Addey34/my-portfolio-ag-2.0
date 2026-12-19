@@ -1,4 +1,4 @@
-import type { Locale } from './dictionary';
+﻿import type { Locale } from './dictionary';
 
 export const ORIGIN = 'https://www.adrianguichard.dev';
 export const LANGUAGE_PATHS: Record<Locale, string> = { fr: '/', en: '/en/' };
@@ -14,26 +14,24 @@ export const SEO: Record<
   }
 > = {
   fr: {
-    title: 'Adrian Guichard — Développeur full-stack TypeScript',
+    title: 'Adrian Guichard — Développeur full-stack, 3D et IA locale',
     description:
-      'Adrian Guichard, développeur full-stack TypeScript. Sites professionnels, outils métiers et expériences 3D. Missions à distance, du besoin à la mise en ligne.',
+      'Adrian Guichard, développeur full-stack à Montpellier : produits web TypeScript et Python, 3D temps réel, IA locale et automatisation. Missions à distance.',
     socialDescription:
-      'Sites professionnels, outils métiers et 3D interactive. Découvrez mes projets personnels Galaxy, Ludora et MagNotes et les missions que je propose à distance.',
+      'Développeur full-stack : produits web, 3D temps réel, IA locale et automatisation. Une ingénierie assistée par IA, vérifiée par des tests.',
     ogLocale: 'fr_FR',
-    imageAlt:
-      'Adrian Guichard, développeur full-stack TypeScript : pendentif AG sous une lampe, thème titane et laiton.',
-    jobTitle: 'Développeur full-stack TypeScript',
+    imageAlt: 'Monogramme AG éclairé par une lampe sur fond sombre.',
+    jobTitle: 'Développeur full-stack TypeScript et Python',
   },
   en: {
-    title: 'Adrian Guichard — Full-stack TypeScript developer',
+    title: 'Adrian Guichard — Full-stack developer, 3D and local AI',
     description:
-      'Adrian Guichard, full-stack TypeScript developer for remote projects. Business websites, internal tools and interactive 3D, from design to launch.',
+      'Adrian Guichard, full-stack developer in Montpellier, France: TypeScript and Python web products, real-time 3D, local AI and automation. Remote projects.',
     socialDescription:
-      'Business websites, internal tools and interactive 3D. Explore my personal projects Galaxy, Ludora and MagNotes and the work I take on remotely.',
+      'Full-stack developer: web products, real-time 3D, local AI and automation, built with AI-assisted engineering and verified by tests.',
     ogLocale: 'en_US',
-    imageAlt:
-      'Adrian Guichard, full-stack TypeScript developer: AG pendant beneath a lamp, in titanium and brass.',
-    jobTitle: 'Full-stack TypeScript developer',
+    imageAlt: 'A lamp lights the AG monogram against a dark background.',
+    jobTitle: 'Full-stack TypeScript and Python developer',
   },
 };
 
@@ -58,10 +56,22 @@ export function personData(locale: Locale): Record<string, unknown> {
     ],
     knowsAbout: [
       'TypeScript',
+      'Python',
+      'FastAPI',
       'WebGL',
       'full-stack development',
       'real-time systems',
-      'product engineering',
+      'Three.js',
+      'React',
+      'Node.js',
+      'Docker',
+      'GLSL',
+      'Blender',
+      'PyTorch',
+      'Playwright',
+      'local AI',
+      'automation',
+      'AI-assisted software engineering',
     ],
   };
 }

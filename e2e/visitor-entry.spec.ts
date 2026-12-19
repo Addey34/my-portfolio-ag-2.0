@@ -20,10 +20,15 @@ for (const [locale, label] of [
     const gate = new Promise<void>((resolve) => {
       releaseModels = resolve;
     });
-    await page.route('**/models/*.glb', async (route) => {
-      await gate;
-      await route.continue();
-    });
+    // Retenir le module de la scène : le parcours modulaire ne charge aucun .glb,
+    // c'est ce module qui retarde la préparation de la 3D.
+    await page.route(
+      /\/StoryWorld3D[.-][^?]*(?:\?(?!import)[^/]*)?$/,
+      async (route) => {
+        await gate;
+        await route.continue();
+      }
+    );
     const started = Date.now();
     try {
       await page.goto(locale === 'en' ? '/en/' : '/', {
@@ -46,6 +51,8 @@ for (const [locale, label] of [
       await expect(page.locator('.hero__cta--primary')).toBeFocused();
       await expect(page.locator('#boot-loader')).toHaveCount(0);
       await page.keyboard.press('Enter');
+      // L'appel principal du héros mène à la sélection de projets.
+      await expect(page).toHaveURL(/#projects-intro$/);
       await expect(page.locator('#projects-intro')).toBeInViewport({
         ratio: 0.1,
       });
@@ -54,7 +61,7 @@ for (const [locale, label] of [
         'true'
       );
       console.log(
-        `${testInfo.project.name} ${locale}: sélection utilisable en ${Date.now() - started} ms, GLB encore retenus`
+        `${testInfo.project.name} ${locale}: sélection utilisable en ${Date.now() - started} ms, scène encore retenue`
       );
       await page.locator('.hud__btn--link[href="#contact"]').click();
       await expect(page.locator('#contact')).toBeInViewport({ ratio: 0.1 });
@@ -102,7 +109,9 @@ test('repli sans WebGL et mouvement réduit : aucun écran d’attente persistan
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toHaveCount(0);
   await expect(page.locator('#world-3d')).toBeHidden();
-  await expect(page.locator('#hero-projects a')).toHaveCount(3);
+  // Le héros présente les domaines techniques et ses deux appels, sans WebGL.
+  await expect(page.locator('.hero__domains li')).toHaveCount(6);
+  await expect(page.locator('.hero__ctas a')).toHaveCount(2);
   const contact = page.locator('.hero__cta[href="#contact"]');
   await contact.focus();
   await page.keyboard.press('Enter');

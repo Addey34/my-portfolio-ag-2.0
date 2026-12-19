@@ -58,6 +58,12 @@ it('préserve la pose d’une lettre chargée pendant l’exploration du cube', 
   root.position.set(2, 3, 4);
   const letter = new Group();
   letter.name = 'LETTER__letter_pivot';
+  const [hinge, seal, paper] = Array.from({ length: 3 }, () => new Group());
+  hinge.name = 'LETTER__flap_hinge';
+  seal.name = 'LETTER__seal_pivot';
+  paper.name = 'LETTER__paper_pivot';
+  paper.position.y = -0.047;
+  letter.add(hinge, seal, paper);
   root.add(letter);
   world.add(root);
   rig.installLetter(root);
@@ -65,11 +71,16 @@ it('préserve la pose d’une lettre chargée pendant l’exploration du cube', 
   rig.restore();
   expect(root.position.toArray()).toEqual([2, 3, 4]);
   expect(letter.scale.toArray()).toEqual([1, 1, 1]);
-  expect(
-    root.getObjectByName('EXPLORATION / letter hinge')?.scale.toArray()
-  ).toEqual([1, 1, 1]);
-  const paper = root.getObjectByName('EXPLORATION / engraved correspondence');
-  expect(paper?.scale.toArray()).toEqual([1, 1, 1]);
-  expect(paper?.visible).toBe(false);
+  expect(hinge.rotation.x).toBeCloseTo(0);
+  expect(paper.position.y).toBe(-0.047);
+  model.enter('contact');
+  model.set({ amount: 1 });
+  rig.apply(model.state, 'contact', 412, 839, 32, true);
+  expect(hinge.rotation.x).toBeLessThan(-Math.PI);
+  expect(paper.position.y).toBeCloseTo(0.643);
+  expect(paper.scale.toArray()).toEqual([1, 1, 1]);
+  rig.restore();
+  expect(hinge.rotation.x).toBeCloseTo(0);
+  expect(paper.position.y).toBe(-0.047);
   rig.dispose();
 });

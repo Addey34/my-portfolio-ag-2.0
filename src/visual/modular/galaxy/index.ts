@@ -1,0 +1,1 @@
+export { galaxyScene } from './scene';

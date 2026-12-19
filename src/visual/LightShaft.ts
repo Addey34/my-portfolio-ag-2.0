@@ -33,8 +33,10 @@ const fragmentShader = /* glsl */ `
   varying float vDepth;
   void main() {
     float facing = abs(dot(normalize(vNormalView), normalize(-vPositionView)));
-    float edge = pow(facing, 2.2);
-    float falloff = pow(1.0 - vDepth, 1.7) * smoothstep(0.0, 0.06, vDepth);
+    // La densité apparente croît sur l'axe du cône et s'annule à sa tangente.
+    float edge = smoothstep(0.0, 0.94, facing) * facing;
+    float falloff = smoothstep(0.006, 0.066, vDepth) * exp(-4.3 * vDepth)
+      * (1.0 - smoothstep(0.58, 1.0, vDepth));
     float alpha = edge * falloff * 0.17 * uIntensity;
     gl_FragColor = vec4(uColor, alpha);
   }

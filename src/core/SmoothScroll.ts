@@ -1,4 +1,4 @@
-import Lenis from 'lenis';
+﻿import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
@@ -51,7 +51,24 @@ export class SmoothScroll {
 
     // Le ticker GSAP devient la boucle maîtresse. lagSmoothing(0) évite les sauts
     // après un onglet en arrière-plan. `time` est en secondes → Lenis attend des ms.
-    this.tick = (time: number) => this.lenis?.raf(time * 1000);
+    this.tick = (time: number) => {
+      const lenis = this.lenis;
+      if (!lenis) return;
+      lenis.raf(time * 1000);
+      // Garde-fou (molette) : Lenis ne finit son lerp que si round(valeur) === round(cible). Pour une
+      // cible exactement en demi-pixel (ex. 355,5), la valeur approche par le bas et n'y arrive qu'après
+      // plusieurs secondes. À moins de 0,75 px de la cible, on conclut le défilement. Les défilements
+      // programmés (cible = valeur animée, écart nul) sont déjà arrondis par `scrollTo`.
+      const gap = Math.abs(lenis.targetScroll - lenis.animatedScroll);
+      if (
+        lenis.isScrolling === 'smooth' &&
+        lenis.targetScroll % 1 !== 0 &&
+        gap > 0 &&
+        gap < 0.75
+      ) {
+        lenis.scrollTo(Math.round(lenis.targetScroll), { immediate: true });
+      }
+    };
     gsap.ticker.add(this.tick);
     gsap.ticker.lagSmoothing(0);
   }
@@ -70,7 +87,19 @@ export class SmoothScroll {
       // Un dépliant peut changer la hauteur avant le ResizeObserver de Lenis.
       // Rafraîchir sa limite avant un saut évite de tronquer la destination.
       this.lenis.resize();
-      this.lenis.scrollTo(target, { offset, ...options });
+      // Cible entière : le navigateur arrondit la position, et une cible en demi-pixel
+      // (ex. 15402,5) laisserait l'animation de Lenis « en cours » sans jamais l'atteindre.
+      const element =
+        typeof target === 'string'
+          ? document.querySelector<HTMLElement>(target)
+          : target instanceof HTMLElement
+            ? target
+            : null;
+      if (element) {
+        this.scrollToElement(this.lenis, element, offset, options);
+      } else {
+        this.lenis.scrollTo(target, { offset, ...options });
+      }
       return;
     }
     if (typeof target === 'number') {
@@ -80,6 +109,35 @@ export class SmoothScroll {
     const el =
       typeof target === 'string' ? document.querySelector(target) : target;
     if (el instanceof HTMLElement) el.scrollIntoView({ block: 'start' });
+  }
+
+  /**
+   * Défilement lissé vers un élément. La page peut s'allonger pendant le trajet
+   * (ressources et sculptures chargées après un accès rapide) : la cible,
+   * calculée au départ, serait alors trop haute. À l'arrivée, on mesure de
+   * nouveau et on reprend jusqu'à trois fois. Une interruption par le visiteur
+   * annule le trajet de Lenis, donc aucun rattrapage n'a lieu.
+   */
+  private scrollToElement(
+    lenis: Lenis,
+    element: HTMLElement,
+    offset: number,
+    options: SmoothScrollOptions,
+    attempt = 0
+  ): void {
+    const top = element.getBoundingClientRect().top;
+    lenis.scrollTo(Math.round(top + lenis.animatedScroll + offset), {
+      ...options,
+      onComplete: () => {
+        if (attempt >= 3) return;
+        lenis.resize();
+        const drift = element.getBoundingClientRect().top + offset;
+        // Cible sous le bas de page (dernière section courte) : rien à rattraper.
+        const reachable = drift < 0 || lenis.animatedScroll < lenis.limit - 1;
+        if (Math.abs(drift) > 2 && reachable)
+          this.scrollToElement(lenis, element, offset, options, attempt + 1);
+      },
+    });
   }
 
   destroy(): void {

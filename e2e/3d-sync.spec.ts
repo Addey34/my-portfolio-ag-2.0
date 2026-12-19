@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { requireDevSources } from './dev-sources';
 
+const LEGACY_GLB =
+  'Modèles .glb du parcours historique (horloge, pendentif, lettre) : le parcours modulaire publié construit ses sculptures en code et n’en télécharge aucun.';
+
 interface SyncState {
   scene: string;
   openingVariant: string;
@@ -133,6 +136,7 @@ test.use({ reducedMotion: 'reduce' });
 test('la phase visible est redessinée immédiatement, y compris au retour rapide', async ({
   page,
 }) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(120_000);
   await instrument(page);
   await page.goto('/');
@@ -189,13 +193,14 @@ test('la phase visible est redessinée immédiatement, y compris au retour rapid
 test('le modèle différé est dessiné dès sa réception dans la phase courante', async ({
   page,
 }) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(120_000);
   await instrument(page);
   let releaseClock = (): void => {};
   const gate = new Promise<void>((resolve) => {
     releaseClock = resolve;
   });
-  await page.route('**/models/clock.glb', async (route) => {
+  await page.route('**/models/clock.glb{,.gz}', async (route) => {
     await gate;
     await route.continue();
   });

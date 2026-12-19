@@ -100,7 +100,9 @@ export class VisualDirector {
       this.interactive &&
       !this.state.sculpture &&
       this.state.scene === kind &&
-      (this.state.transition >= 0.999 ||
+      // Les sculptures modulaires sont déjà visibles pendant la transition des points.
+      ((kind !== 'contact' && !!this.field?.stackInJourney()) ||
+        this.state.transition >= 0.999 ||
         prefersReducedMotion() ||
         !this.animated) &&
       !!this.field?.canExplore(kind)
@@ -110,6 +112,10 @@ export class VisualDirector {
   onExplorationChange(listener: () => void): () => void {
     this.explorationListeners.add(listener);
     return () => this.explorationListeners.delete(listener);
+  }
+
+  invalidateLens(): void {
+    this.field?.invalidateSculpture();
   }
 
   private explorationChanged(): void {
@@ -125,7 +131,9 @@ export class VisualDirector {
   }
 
   setExploration(
-    values: Partial<Pick<ExplorationState, 'selected' | 'amount' | 'turn'>>
+    values: Partial<
+      Pick<ExplorationState, 'selected' | 'component' | 'amount' | 'turn'>
+    >
   ): void {
     this.exploration.set(values);
     this.explorationChanged();
@@ -150,6 +158,13 @@ export class VisualDirector {
   }
   pickExploration(x: number, y: number): number | null {
     return this.field?.pickExploration(x, y) ?? null;
+  }
+  /** Pièce touchée et, pour le cube de la Stack, technologie touchée (−1 sinon). */
+  pickExplorationDetail(
+    x: number,
+    y: number
+  ): { part: number; component: number } | null {
+    return this.field?.pickExplorationDetail(x, y) ?? null;
   }
 
   setSculpture(projection: SculptureProjection | undefined): void {
@@ -337,10 +352,16 @@ export class VisualDirector {
     }
 
     // Un lien profond ouvre directement la bonne sculpture, sans morphing depuis le héros.
+    const hash = window.location.hash;
+    const anchor = document.getElementById(hash.slice(1));
     const initialHash =
-      window.location.hash === '#projects'
+      hash === '#projects'
         ? '#projects-intro'
-        : window.location.hash;
+        : anchor?.closest('.offer-card')
+          ? '#freelance'
+          : anchor?.closest('#studies')
+            ? '#studies'
+            : hash;
     const initialTarget = targets.find(
       (target) => target.selector === initialHash
     );

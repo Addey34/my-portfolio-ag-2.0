@@ -46,12 +46,16 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     page,
     isMobile,
   }, info) => {
+    test.skip(
+      mode !== 'fallback',
+      'Ancien panneau d’inspection (bouton [data-explore], lettre .glb et son papier) : le parcours modulaire ouvre l’exploration par .ag-lens, couverte par product-exploration.spec.ts.'
+    );
     test.setTimeout(240000);
     page.setDefaultTimeout(25000);
     const errors: string[] = [];
     let heldLetter: Route | undefined;
     if (mode === 'normal')
-      await page.route('**/models/contact_letter.glb', (route) => {
+      await page.route('**/models/contact_letter.glb{,.gz}', (route) => {
         heldLetter = route;
       });
     page.on('pageerror', (error) => errors.push(error.message));
@@ -94,9 +98,10 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       if (id === 'stack') {
         await openRail(page);
         await page.locator('.rail a[href="#stack"]').click();
-      } else if (id === 'contact')
+      } else if (id === 'contact') {
         await page.locator('.hud__btn--link').click();
-      else {
+        await expect(page).toHaveURL(/#contact$/);
+      } else {
         await page.locator('#palette-open').click();
         await page
           .locator('.palette__input')
@@ -196,7 +201,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       await expect(page.locator('.stack-lens__status')).toContainText('Galaxy');
       await navigate('contact');
       await expect(page.locator('[data-explore=contact]')).toBeDisabled();
-      await expect(page.locator('[data-contact-primary]')).toHaveAttribute(
+      await expect(page.locator('[data-contact-email]')).toHaveAttribute(
         'href',
         /^mailto:/
       );
@@ -392,18 +397,22 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       });
     }
     await opened('contact');
-    const letterClosed = await page
-      .locator('.inspection-stage')
-      .screenshot({ path: info.outputPath('letter-sealed.png') });
+    const captureLetter = async (name: string) => {
+      const stage = page.locator('.inspection-stage');
+      await expect(stage).toBeVisible();
+      await expect(stage).toBeInViewport({ ratio: 0.99 });
+      // Montrer la lettre, le cartel d'examen et les commandes dans leur cadrage réel.
+      const shot = await page.screenshot({ path: info.outputPath(name) });
+      await expect(stage).toBeVisible();
+      expect((await pose(page)).kind).toBe('contact');
+      return shot;
+    };
+    const letterClosed = await captureLetter('letter-sealed.png');
     value = await pose(page);
     await drag(value.parts[0].screen[0], value.parts[0].screen[1], 155);
-    await expect
-      .poll(async () => (await pose(page)).hinge)
-      .toBeGreaterThan(2.5);
+    await expect.poll(async () => (await pose(page)).hinge).toBeLessThan(-2.5);
     await expect.poll(async () => (await pose(page)).paperVisible).toBe(true);
-    const letterOpen = await page
-      .locator('.inspection-stage')
-      .screenshot({ path: info.outputPath('letter-open.png') });
+    const letterOpen = await captureLetter('letter-open.png');
     expect(letterOpen.equals(letterClosed)).toBe(false);
     await page.screenshot({
       path: info.outputPath('letter-open-composition.png'),
@@ -449,7 +458,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       await drag(value.parts[0].screen[0], value.parts[0].screen[1], 155);
       await expect
         .poll(async () => (await pose(page)).hinge)
-        .toBeGreaterThan(2.5);
+        .toBeLessThan(-2.5);
       await page.screenshot({
         path: info.outputPath('letter-landscape-640x360.png'),
       });

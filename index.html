@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="fr" class="no-js">
   <head>
     <meta charset="UTF-8" />
@@ -10,21 +10,21 @@
     <link rel="stylesheet" href="/src/styles/museum.css" />
     <link rel="stylesheet" href="/src/styles/folio.css" />
     <link rel="stylesheet" href="/src/styles/exploration.css" />
-    <title>Adrian Guichard — Développeur full-stack TypeScript</title>
+    <title>Adrian Guichard — Développeur full-stack, 3D et IA locale</title>
     <meta
       name="description"
-      content="Développeur full-stack TypeScript : produits web complets, de l’interface au déploiement, 3D et expériences interactives. Galaxy, Ludora, MagNotes."
+      content="Adrian Guichard, développeur full-stack à Montpellier : produits web TypeScript et Python, 3D temps réel, IA locale et automatisation. Missions à distance."
     />
     <meta name="theme-color" content="#03050a" />
     <meta name="robots" content="index,follow" />
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
-      content="Adrian Guichard — Développeur full-stack TypeScript"
+      content="Adrian Guichard — Développeur full-stack, 3D et IA locale"
     />
     <meta
       property="og:description"
-      content="Je conçois des produits web complets, de l’interface aux données, au temps réel et au déploiement. Galaxy, Ludora, MagNotes."
+      content="Développeur full-stack : produits web, 3D temps réel, IA locale et automatisation. Une ingénierie assistée par IA, vérifiée par des tests."
     />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="Adrian Guichard" />
@@ -37,7 +37,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Adrian Guichard, développeur full-stack TypeScript : pendentif AG sous une lampe, thème titane et laiton."
+      content="Monogramme AG éclairé par une lampe sur fond sombre."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
@@ -52,17 +52,29 @@
         "@type": "Person",
         "url": "https://www.adrianguichard.dev/",
         "name": "Adrian Guichard",
-        "jobTitle": "Développeur full-stack TypeScript",
+        "jobTitle": "Développeur full-stack TypeScript et Python",
         "sameAs": [
           "https://github.com/Addey34",
           "https://www.linkedin.com/in/adrianguichard/"
         ],
         "knowsAbout": [
           "TypeScript",
+          "Python",
+          "FastAPI",
           "WebGL",
           "full-stack development",
           "real-time systems",
-          "product engineering"
+          "Three.js",
+          "React",
+          "Node.js",
+          "Docker",
+          "GLSL",
+          "Blender",
+          "PyTorch",
+          "Playwright",
+          "local AI",
+          "automation",
+          "AI-assisted software engineering"
         ]
       }
     </script>
@@ -75,7 +87,7 @@
           <circle cx="32" cy="32" r="28" />
           <path d="M32 8v6M32 50v6M8 32h6M50 32h6" />
         </svg>
-        <span class="boot-loader__ag">AG</span>
+        <span class="boot-loader__ag">AG<span class="boot-loader__caret">_</span></span>
       </div>
       <span class="boot-loader__bar" aria-hidden="true"></span>
       <button
@@ -95,16 +107,6 @@
     <div id="story-background" class="story-background" aria-hidden="true">
       <canvas id="world-3d" aria-hidden="true"></canvas>
       <div class="story-vignette"></div>
-      <!-- Cartel de l'objet exposé : relie le texte à la sculpture visible. -->
-      <p class="exhibit-plaque" data-scene="identity" aria-hidden="true">
-        <span class="exhibit-plaque__no"></span>
-        <span class="exhibit-plaque__name" data-i18n="plaque.identity.name"
-          >Médaillon AG</span
-        >
-        <span class="exhibit-plaque__note" data-i18n="plaque.identity.note"
-          >Une horloge qui devient signature.</span
-        >
-      </p>
     </div>
 
     <!-- Progression du scroll : ligne horizontale en bas de page. -->
@@ -119,22 +121,50 @@
         href="#top"
         data-i18n-aria="nav.hero"
         aria-label="Retour en haut"
-        >AG</a
       >
+        <!-- Monogramme : AG suivi d'un curseur de terminal. -->
+        <svg class="wordmark__mark" viewBox="0 0 66 32" width="52" height="25" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="wordmark__a" d="M3 28 14 4l11 24M8 19h12"/>
+          <path d="M46 9a12 12 0 1 0 1 13v-6h-9"/>
+          <rect class="wordmark__caret" x="54" y="25" width="10" height="4" rx="1" fill="currentColor" stroke="none"/>
+        </svg>
+      </a>
 
-      <!-- HUD fixe : reglages visuels, langue et palette. -->
+      <!-- Accès permanents au contact, aux réglages, à la langue et à la recherche. -->
       <div class="hud">
-        <a class="hud__btn hud__btn--link" href="#contact" data-i18n="nav.contact"
-          >Contact</a
+        <a class="hud__btn hud__btn--link" href="#contact">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="3"/>
+            <path d="m3 7 9 6 9-6"/>
+          </svg>
+          <span data-i18n="nav.contact">Contact</span>
+        </a>
+        <a
+          class="hud__btn hud__btn--icon hud__btn--github"
+          href="https://github.com/Addey34"
+          rel="noopener"
+          target="_blank"
+          data-i18n-aria="hud.github.aria"
+          aria-label="Mon GitHub (nouvel onglet)"
         >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/>
+          </svg>
+        </a>
         <button
           id="controls-open"
+          aria-haspopup="dialog"
+          aria-controls="visual-controls"
+          aria-expanded="false"
           class="hud__btn hud__btn--icon"
           type="button"
           data-i18n-aria="controls.aria"
           aria-label="Réglages visuels"
         >
-          &#9881;
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+            <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+          </svg>
         </button>
         <a
           id="lang-toggle"
@@ -147,12 +177,15 @@
         >
         <button
           id="palette-open"
+          aria-haspopup="dialog"
+          aria-controls="command-dialog"
+          aria-expanded="false"
+          aria-keyshortcuts="Control+k Meta+k"
           class="hud__btn hud__btn--cmd"
           type="button"
           data-i18n-aria="palette.aria"
           aria-label="Ouvrir la palette de commandes"
         >
-          <!-- Loupe visible on touch, keyboard hint on desktop. -->
           <svg
             class="hud__cmd-icon"
             viewBox="0 0 24 24"
@@ -178,38 +211,42 @@
           <!-- Badges identite animes par heroAnim.ts -->
           <div class="hero__tags">
             <span class="hero__tag" data-i18n="hero.tag.1"
-              >Développeur full-stack JS/TS</span
+              >Développeur full-stack</span
             >
             <span class="hero__tag" data-i18n="hero.tag.2"
-              >Autodidacte · Three.js &amp; WebGL</span
+              >Ingénierie produit assistée par IA</span
             >
           </div>
 
           <!-- Titre decoupe lettre par lettre par heroAnim.ts -->
-          <p class="hero__edition" data-i18n="hero.edition">AG — Le musée des systèmes</p>
           <h1 class="hero__title" aria-label="Adrian Guichard">
             <span class="hero__word">Adrian</span><br />
             <span class="hero__word hero__word--gradient">Guichard</span>
           </h1>
 
-          <p class="hero__lead" data-i18n="hero.lead">
-            Je crée des sites professionnels, des outils pour simplifier votre
-            travail et des expériences 3D interactives, de la conception à la mise en ligne.
-          </p>
+          <p class="hero__lead" data-i18n="hero.lead">Je conçois des produits web et des systèmes interactifs, de l’interface au serveur. TypeScript pour les applications, Python pour le calcul et l’IA.</p>
+          <!-- Domaines techniques : un élément par domaine, libellés dans le dictionnaire. -->
+          <ul class="hero__domains" data-i18n-aria="hero.domains.aria" aria-label="Domaines techniques">
+            <li data-i18n="hero.domain.web">Web &amp; produit</li>
+            <li data-i18n="hero.domain.3d">3D temps réel</li>
+            <li data-i18n="hero.domain.ai">IA locale</li>
+            <li data-i18n="hero.domain.realtime">Multijoueur temps réel</li>
+            <li data-i18n="hero.domain.automation">Automatisation</li>
+            <li data-i18n="hero.domain.cloud">Cloud &amp; fiabilité</li>
+          </ul>
 
           <!-- CTAs smoothscroll via heroAnim.ts + effet magnetique -->
           <div class="hero__ctas">
-            <a href="#freelance" class="hero__cta hero__cta--primary">
-              <span data-i18n="hero.cta.services">Voir les missions</span>
+            <a href="#projects-intro" class="hero__cta hero__cta--primary">
+              <span data-i18n="hero.cta.projects">Découvrir mes projets</span>
             </a>
             <a
               href="#contact"
               class="hero__cta hero__cta--ghost"
               data-i18n="hero.cta.contact"
-              >Parler d’un projet</a
+              >Me contacter</a
             >
           </div>
-          <nav id="hero-projects" class="hero__projects"></nav>
           <p class="hero__status">
             <span class="hero__status-dot" aria-hidden="true"></span>
             <span data-i18n="contact.availability"
@@ -225,13 +262,8 @@
 
       <!-- INTRO -->
       <section id="intro" class="section section--intro">
-        <p class="intro__kicker" data-reveal data-i18n="intro.kicker">
-          Des produits réels, pas seulement des écrans
-        </p>
-        <h2 class="intro__title" data-i18n="intro.title">
-          Je pars d’un usage et je construis le système qui le rend simple,
-          fiable et vivant.
-        </h2>
+        <p class="intro__kicker" data-reveal data-i18n="intro.kicker">Développeur autodidacte</p>
+        <h2 class="intro__title" data-i18n="intro.title">J’ai appris à coder en créant mes propres outils.</h2>
         <ul
           class="intro__facts"
           data-reveal
@@ -239,38 +271,26 @@
           aria-label="Ce qui me distingue"
         >
           <li data-story-focus>
-            <a class="approach-route" href="#projects" data-i18n="folio.approach.build">01 / Construire ↗</a>
-            <strong data-i18n="intro.fact.1.title"
-              >Formé en construisant</strong
-            >
+            <a class="approach-route" href="#projects" data-i18n="folio.approach.build">01 / Concevoir ↗</a>
             <span data-i18n="intro.fact.1.text"
-              >Mes choix techniques se retrouvent dans des produits en ligne et
-              des dépôts publics.</span
+              >Je pars du besoin et du parcours de l’utilisateur, puis je choisis la technologie, pas l’inverse.</span
             >
           </li>
           <li data-story-focus>
-            <a class="approach-route" href="#stack" data-i18n="folio.approach.connect">02 / Relier ↗</a>
-            <strong data-i18n="intro.fact.2.title"
-              >JS/TS de bout en bout</strong
-            >
+            <a class="approach-route" href="#stack" data-i18n="folio.approach.connect">02 / Orchestrer ↗</a>
             <span data-i18n="intro.fact.2.text"
-              >Interface, API, temps réel et données reposent sur un même
-              langage, avec des tests automatisés.</span
+              >Je pilote des agents IA avec des missions écrites, des critères d’acceptation et une revue séparée. Les décisions restent les miennes.</span
             >
           </li>
           <li data-story-focus>
-            <a class="approach-route" href="#freelance" data-i18n="folio.approach.deliver">03 / Livrer ↗</a>
-            <strong data-i18n="intro.fact.3.title"
-              >Livré, pas seulement montré</strong
-            >
+            <a class="approach-route" href="#freelance" data-i18n="folio.approach.deliver">03 / Fiabiliser ↗</a>
             <span data-i18n="intro.fact.3.text"
-              >Docker, Cloudflare Pages et Oracle Cloud : des produits en ligne,
-              pas des maquettes.</span
+              >Ce site passe plus de 750 tests automatisés. Ses parcours sont rejoués sur Chromium et WebKit, au clavier et en mouvement réduit.</span
             >
           </li>
         </ul>
         <a class="intro__link" href="#projects" data-i18n="intro.link"
-          >Voir les trois produits</a
+          >Voir mes projets</a
         >
       </section>
 
@@ -280,13 +300,7 @@
           <p class="intro__kicker" data-reveal data-i18n="stack.kicker">
             Stacks en pratique
           </p>
-          <h2 class="stack__title" data-reveal data-i18n="stack.title">
-            Du navigateur au déploiement.
-          </h2>
-          <p class="stack__lead" data-reveal data-i18n="stack.lead">
-            Interfaces, 3D, services et livraison : quatre familles de
-            compétences, reliées aux produits qui les mettent en pratique.
-          </p>
+          <h2 class="stack__title" data-reveal data-i18n="stack.title">De l’interface à la mise en ligne</h2>
         </div>
 
         <!-- Les quatre familles restent lisibles sans WebGL et au clavier. -->
@@ -294,181 +308,32 @@
           <div class="stack-lens" hidden>
             <p id="stack-lens-label" data-i18n="folio.stack.lens">Lire les compétences par produit</p>
             <div class="stack-lens__controls" role="group" aria-labelledby="stack-lens-label"></div>
-            <p class="stack-lens__status" aria-live="polite"></p>
+            <p class="stack-lens__status" aria-live="polite" data-i18n="folio.stack.complete"></p>
           </div>
           <ul
             class="stack-graph stack-families"
             data-i18n-aria="stack.techs"
             aria-label="Technologies utilisées"
           >
-            <li class="stack-family" data-layer="interface" data-story-focus>
-              <h3 class="stack-family__name" data-i18n="stack.part.interface">
-                Module · Interface
-              </h3>
-              <p
-                class="stack-family__decision"
-                data-i18n="stack.family.interface"
-              >
-                TypeScript strict et Vite : des interfaces rapides, typées de
-                bout en bout, accessibles et traduites.
-              </p>
-              <ul class="stack-family__chips">
-                <li
-                  class="stack-node"
-                  data-layer="interface"
-                  data-weight="primary"
-                >
-                  TypeScript
-                </li>
-                <li
-                  class="stack-node"
-                  data-layer="interface"
-                  data-weight="primary"
-                >
-                  React
-                </li>
-                <li
-                  class="stack-node"
-                  data-layer="interface"
-                  data-weight="primary"
-                >
-                  Vite
-                </li>
-                <li class="stack-node" data-layer="interface">HTML / CSS</li>
-                <li class="stack-node" data-layer="interface">GSAP</li>
-                <li class="stack-node" data-layer="interface">i18n</li>
-              </ul>
-              <p class="stack-family__proof">
-                <span data-i18n="stack.family.proof">Mis en pratique dans</span>
-                <a href="#magnotes">MagNotes</a>,
-                <a href="#ludora">Ludora</a>
-              </p>
-            </li>
-            <li class="stack-family" data-layer="realtime" data-story-focus>
-              <h3 class="stack-family__name" data-i18n="stack.part.realtime">
-                Module · 3D &amp; interaction
-              </h3>
-              <p
-                class="stack-family__decision"
-                data-i18n="stack.family.realtime"
-              >
-                Échelle réelle, niveaux de détail et éphémérides : rendre une
-                scène complexe lisible en temps réel.
-              </p>
-              <ul class="stack-family__chips">
-                <li
-                  class="stack-node"
-                  data-layer="realtime"
-                  data-weight="primary"
-                >
-                  Three.js
-                </li>
-                <li class="stack-node" data-layer="realtime">WebGL</li>
-                <li class="stack-node" data-layer="realtime">WebXR</li>
-                <li class="stack-node" data-layer="realtime">GLSL</li>
-                <li class="stack-node" data-layer="realtime">Canvas 2D</li>
-                <li class="stack-node" data-layer="realtime">
-                  astronomy-engine
-                </li>
-              </ul>
-              <p class="stack-family__proof">
-                <span data-i18n="stack.family.proof">Mis en pratique dans</span>
-                <a href="#galaxy">Galaxy</a>,
-                <a href="#ludora">Ludora</a>
-              </p>
-            </li>
-            <li class="stack-family" data-layer="data" data-story-focus>
-              <h3 class="stack-family__name" data-i18n="stack.part.data">
-                Module · Services &amp; données
-              </h3>
-              <p class="stack-family__decision" data-i18n="stack.family.data">
-                Un modèle par usage : MongoDB pour les notes, PostgreSQL pour
-                les incidents, Nakama pour le multijoueur.
-              </p>
-              <ul class="stack-family__chips">
-                <li class="stack-node" data-layer="data" data-weight="primary">
-                  Node.js
-                </li>
-                <li class="stack-node" data-layer="data">MongoDB</li>
-                <li class="stack-node" data-layer="data">Nakama</li>
-                <li class="stack-node" data-layer="data">Express</li>
-                <li class="stack-node" data-layer="data">PostgreSQL</li>
-                <li class="stack-node" data-layer="data">Python</li>
-              </ul>
-              <p class="stack-family__proof">
-                <span data-i18n="stack.family.proof">Mis en pratique dans</span>
-                <a href="#magnotes">MagNotes</a>, <a href="#ludora">Ludora</a>,
-                <a href="#siteguardian">SiteGuardian</a>
-              </p>
-            </li>
-            <li class="stack-family" data-layer="deploy" data-story-focus>
-              <h3 class="stack-family__name" data-i18n="stack.part.deploy">
-                Module · Livraison &amp; qualité
-              </h3>
-              <p class="stack-family__decision" data-i18n="stack.family.deploy">
-                Livrer avec des preuves : tests Playwright, audit
-                d’accessibilité, Docker et contrôle de production.
-              </p>
-              <ul class="stack-family__chips">
-                <li
-                  class="stack-node"
-                  data-layer="deploy"
-                  data-weight="primary"
-                >
-                  Docker
-                </li>
-                <li class="stack-node" data-layer="deploy">Playwright</li>
-                <li class="stack-node" data-layer="deploy">GitHub Actions</li>
-                <li class="stack-node" data-layer="deploy">Vitest</li>
-                <li class="stack-node" data-layer="deploy">ESLint</li>
-                <li class="stack-node" data-layer="deploy">pnpm</li>
-              </ul>
-              <p class="stack-family__proof">
-                <span data-i18n="stack.family.proof">Mis en pratique dans</span>
-                <a href="#magnotes">MagNotes</a>, <a href="#galaxy">Galaxy</a>,
-                <a href="#siteguardian">SiteGuardian</a>
-              </p>
-            </li>
+            <!-- Généré au build depuis src/content/skills.ts (tools/skillsHtml.ts). -->
           </ul>
 
-          <p class="stack-proof">
-            <span data-i18n="stack.proof">Voir ces stacks en action :</span>
-            <a href="#galaxy">Galaxy</a>, <a href="#ludora">Ludora</a>,
-            <a href="#magnotes">MagNotes</a>,
-            <a href="#studies" data-i18n="stack.studies"
-              >études complémentaires</a
-            >.
-          </p>
         </div>
       </section>
 
       <!-- SOLUTIONS : missions concrètes, chacune reliée à une preuve et au contact. -->
       <section id="freelance" class="section section--offers">
         <div class="section-copy">
-          <p class="intro__kicker" data-reveal data-i18n="freelance.kicker">
-            Missions et postes
-          </p>
-          <h2 class="stack__title" data-reveal data-i18n="freelance.title">
-            Ce que je construis pour vous.
-          </h2>
-          <p class="stack__lead" data-reveal data-i18n="freelance.lead">
-            Je travaille à distance, par écrit, sur des missions petites à
-            moyennes. Les projets personnels ci-dessous montrent les compétences
-            que je peux mobiliser.
-          </p>
+          <p class="intro__kicker" data-reveal data-i18n="freelance.kicker">Missions à distance</p>
+          <h2 class="stack__title" data-reveal data-i18n="freelance.title">Ce que je peux faire pour vous</h2>
+          <p class="stack__lead" data-reveal data-i18n="freelance.lead">Pour une mission courte ou de taille moyenne, on définit ensemble une première version à tester. Je vous envoie ensuite un suivi écrit.</p>
         </div>
 
         <div class="offer-grid">
           <article id="service-web" class="offer-card" data-story-focus data-reveal>
             <span>01</span>
-            <h3><a href="#service-web" data-i18n="freelance.card.product.title">Interfaces &amp; sites web</a></h3>
-            <p data-i18n="freelance.card.product.text">
-              Votre site explique mal votre activité ou décourage la prise de contact ?
-              Je peux créer un site vitrine ou reprendre quelques pages clés, du contenu à la mise en ligne.
-            </p>
-            <p class="story-note" data-i18n="freelance.card.product.note">
-              Contenu → design → mise en ligne.
-            </p>
+            <h3><a href="#service-web" data-i18n="freelance.card.product.title">Sites et interfaces web</a></h3>
+            <p data-i18n="freelance.card.product.text">Je simplifie les formulaires et les espaces clients pour faciliter l’inscription et la commande sur mobile.</p>
             <p class="offer-card__foot">
               <span class="offer-card__proof"
                 ><span data-i18n="freelance.proof">Projets personnels :</span>
@@ -480,47 +345,33 @@
                 href="#contact"
                 data-contact-intent="mission"
                 data-i18n="freelance.cta"
-                >Parler de ce besoin</a
+                >Discuter de cette mission</a
               >
             </p>
           </article>
           <article id="service-app" class="offer-card" data-story-focus data-reveal>
             <span>02</span>
-            <h3><a href="#service-app" data-i18n="freelance.card.system.title">Applications full-stack</a></h3>
-            <p data-i18n="freelance.card.system.text">
-              Quand les tableurs et les allers-retours ralentissent une tâche, je
-              peux livrer un tableau de bord, un espace client ou un outil métier
-              centré sur un flux de travail.
-            </p>
-            <p class="story-note" data-i18n="freelance.card.system.note">
-              Besoin → interface → API → données.
-            </p>
+            <h3><a href="#service-app" data-i18n="freelance.card.system.title">Outils métier et IA locale</a></h3>
+            <p data-i18n="freelance.card.system.text">J’automatise vos traitements de documents, de médias et de données sur vos propres machines, sans envoyer vos fichiers dans le cloud.</p>
             <p class="offer-card__foot">
               <span class="offer-card__proof"
                 ><span data-i18n="freelance.proof">Projets personnels :</span>
                 <a href="#magnotes">MagNotes</a>,
-                <a href="#siteguardian">SiteGuardian</a>
+                <a href="#studies">AIGen</a>
               </span>
               <a
                 class="offer-card__cta"
                 href="#contact"
                 data-contact-intent="mission"
                 data-i18n="freelance.cta"
-                >Parler de ce besoin</a
+                >Discuter de cette mission</a
               >
             </p>
           </article>
           <article id="service-3d" class="offer-card" data-story-focus data-reveal>
             <span>03</span>
-            <h3><a href="#service-3d" data-i18n="freelance.card.automation.title">Expériences 3D &amp; interactives</a></h3>
-            <p data-i18n="freelance.card.automation.text">
-              Pour expliquer des données ou montrer un produit, je peux réaliser
-              une visualisation, un configurateur ou une démonstration 3D interactive,
-              autour d’un usage précis.
-            </p>
-            <p class="story-note" data-i18n="freelance.card.automation.note">
-              Données → scène → interaction.
-            </p>
+            <h3><a href="#service-3d" data-i18n="freelance.card.automation.title">3D interactive</a></h3>
+            <p data-i18n="freelance.card.automation.text">Je crée des vues 3D pour examiner un produit ou comparer des mesures dans le navigateur.</p>
             <p class="offer-card__foot">
               <span class="offer-card__proof"
                 ><span data-i18n="freelance.proof">Projets personnels :</span>
@@ -532,40 +383,32 @@
                 href="#contact"
                 data-contact-intent="mission"
                 data-i18n="freelance.cta"
-                >Parler de ce besoin</a
+                >Discuter de cette mission</a
               >
             </p>
           </article>
           <article id="service-delivery" class="offer-card" data-story-focus data-reveal>
             <span>04</span>
-            <h3><a href="#service-delivery" data-i18n="freelance.card.delivery.title">Systèmes backend &amp; déploiement</a></h3>
-            <p data-i18n="freelance.card.delivery.text">
-              Si vos outils communiquent mal ou qu’une mise en ligne est fragile,
-              je peux intégrer une API, automatiser un flux ou fiabiliser le
-              déploiement d’un service existant.
-            </p>
-            <p class="story-note" data-i18n="freelance.card.delivery.note">
-              Passation documentée, sans astreinte.
-            </p>
+            <h3><a href="#service-delivery" data-i18n="freelance.card.delivery.title">API et déploiement</a></h3>
+            <p data-i18n="freelance.card.delivery.text">Je connecte vos outils par API et j’automatise les tests et la mise en ligne.</p>
             <p class="offer-card__foot">
               <span class="offer-card__proof"
                 ><span data-i18n="freelance.proof">Projets personnels :</span>
                 <a href="#ludora">Ludora</a>,
-                <a href="#siteguardian">SiteGuardian</a>
+                <a href="#studies">AIGen</a>
               </span>
               <a
                 class="offer-card__cta"
                 href="#contact"
                 data-contact-intent="mission"
                 data-i18n="freelance.cta"
-                >Parler de ce besoin</a
+                >Discuter de cette mission</a
               >
             </p>
           </article>
           <p class="offer-aside" data-reveal>
             <span data-i18n="freelance.role.text"
-              >Vous recrutez plutôt ? Le parcours technique est là, du code aux
-              preuves.</span
+              >Vous recrutez un développeur full-stack ?</span
             >
             <a
               href="#contact"
@@ -577,23 +420,14 @@
         </div>
       </section>
 
-      <!-- PROJETS : chapitres immersifs injectes depuis src/content/projects.ts. -->
-      <section id="projects" class="chapters">
-        <!-- PROJETS STATIQUES -->
-      </section>
 
-      <!-- ETUDES COMPLEMENTAIRES : hors chapitres, avant la conclusion. -->
+      <section id="projects" class="chapters"></section>
+
+      <!-- Projet personnel injecté depuis le catalogue. -->
       <section id="studies" class="section section--studies">
-        <p class="studies__kicker" data-i18n="studies.kicker">
-          Études complémentaires
-        </p>
-        <h2 class="studies__title" data-i18n="studies.title">
-          Deux autres systèmes, deux problèmes concrets.
-        </h2>
-        <p class="studies__lead" data-i18n="studies.lead">
-          Des projets au code privé, présentés par leurs décisions, leurs
-          preuves datées et leurs limites connues.
-        </p>
+        <p class="studies__kicker" data-i18n="studies.kicker">Projet personnel en IA</p>
+        <h2 class="studies__title" data-i18n="studies.title">Un studio d’IA sur votre PC</h2>
+        <p class="studies__lead" data-i18n="studies.lead">Comment créer sa première image sans ouvrir un terminal ?</p>
         <div id="studies-list" class="studies__list">
           <!-- ÉTUDES STATIQUES -->
         </div>
@@ -602,70 +436,38 @@
       <!-- CONTACT -->
       <section id="contact" class="section section--contact">
         <div class="contact__letter">
-        <p class="contact__folio" data-i18n="folio.contact.edition">AG / Correspondance ouverte</p>
-        <p class="contact__kicker" data-reveal data-i18n="contact.kicker">
-          Construisons quelque chose d’utile
-        </p>
-        <h2 class="contact__title" data-reveal data-i18n="contact.title">
-          Un produit à lancer ?
-        </h2>
-        <p class="contact__lead" data-reveal data-i18n="contact.lead">
-          Écrivez-moi ce que vous voulez améliorer, ce qui existe déjà et le
-          résultat que vous attendez. Un lien ou un exemple suffit pour situer le besoin.
-        </p>
-        <div class="contact__context" hidden>
-          <p><span data-i18n="folio.contact.context">Point de départ</span><strong data-contact-service></strong></p>
-          <button type="button" data-clear-service data-i18n="folio.contact.clear">Effacer ce choix</button>
+        <div class="contact__intro">
+        <p class="contact__folio" data-i18n="folio.contact.edition">AG / Correspondance</p>
+        <h2 class="contact__title" data-reveal data-i18n="contact.title">Parlons de votre projet</h2>
+        <p class="contact__lead" data-reveal data-i18n="contact.lead">Que voulez-vous construire, pour qui et dans quel délai ? Si vous recrutez, parlez-moi de l’équipe et du rôle à pourvoir.</p>
         </div>
-        <p class="contact__primary" data-reveal>
-          <a
-            class="contact__cta contact__cta--email"
-            href="mailto:contact@adrianguichard.dev"
-            data-contact-primary
-            data-i18n="contact.cta"
-            >Écrire à Adrian</a
-          >
-          <span class="contact__reply" data-i18n="contact.reply"
-            >Premier échange par écrit.</span
-          >
-        </p>
-        <ul
-          class="contact__signals"
-          data-i18n-aria="contact.signals"
-          aria-label="Repères de collaboration"
-          data-reveal
-        >
-          <li>
-            <span data-i18n="contact.signal.1">Mission ou poste</span>
-          </li>
-          <li>
-            <span data-i18n="contact.signal.2">Du produit au déploiement</span>
-          </li>
-          <li>
-            <span data-i18n="contact.signal.3">Échange direct par email</span>
-          </li>
-        </ul>
         <details class="contact__disclosure" data-reveal>
-          <summary class="contact__form-toggle">
-            <span class="contact__form-open" data-i18n="contact.form.open"
-              >Déplier le formulaire</span
-            >
-            <span class="contact__form-close" data-i18n="contact.form.close"
-              >Replier le formulaire</span
-            >
-            <span class="contact__form-toggle-icon" aria-hidden="true">+</span>
+          <summary class="contact__form-toggle" data-contact-primary>
+            <span class="contact__paper" aria-hidden="true"></span>
+            <span class="contact__form-open" data-i18n="contact.form.open">Écrire un message</span>
+            <span class="contact__form-close" data-i18n="contact.form.close">Replier le formulaire</span>
+            <svg class="contact__compose-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <path d="m17 3 4 4-10 10-5 1 1-5zM15 5l4 4"/>
+            </svg>
+            <svg class="contact__close-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
           </summary>
           <div class="contact__form-shell">
-            <form id="contact-form" class="contact__form">
+            <h3 class="contact__draft-title" id="draft-title" data-i18n="contact.form.open">Écrire un message</h3>
+            <div class="contact__context" hidden>
+              <p><span data-i18n="folio.contact.context">Point de départ</span><strong data-contact-service></strong></p>
+              <button type="button" data-clear-service data-i18n="folio.contact.clear">Effacer ce choix</button>
+            </div>
+            <form id="contact-form" class="contact__form" aria-labelledby="draft-title">
               <fieldset class="contact__fields" disabled>
-                <p class="contact__form-label" data-i18n="contact.form.label">
-                  Contact / brief
-                </p>
+                <div class="contact__subject">
+                <span class="contact__subject-label" id="draft-subject" data-i18n="contact.intent.aria">Objet</span>
                 <div
                   class="contact__intents"
                   role="group"
-                  data-i18n-aria="contact.intent.aria"
-                  aria-label="Nature de la demande"
+                  aria-labelledby="draft-subject"
                 >
                   <button
                     type="button"
@@ -695,20 +497,21 @@
                     Autre
                   </button>
                 </div>
+                </div>
                 <div class="contact__form-grid">
                   <label>
                     <span data-i18n="contact.form.name">Nom</span>
                     <input
-                      id="contact-name"
+                      id="contact-name" maxlength="100"
                       type="text"
                       autocomplete="name"
                       required
                     />
                   </label>
                   <label>
-                    <span data-i18n="contact.form.email">Email</span>
+                    <span data-i18n="contact.form.email">Adresse e-mail</span>
                     <input
-                      id="contact-email"
+                      id="contact-email" maxlength="254" pattern=".+@.+[.].+"
                       type="email"
                       autocomplete="email"
                       required
@@ -717,48 +520,31 @@
                 </div>
                 <label>
                   <span data-i18n="contact.form.message"
-                    >Objectif, situation actuelle et résultat attendu</span
+                    >Votre message</span
                   >
-                  <textarea id="contact-message" rows="4" required></textarea>
+                  <textarea id="contact-message" maxlength="5000" rows="4" required></textarea>
                 </label>
-                <button
-                  class="contact__cta"
-                  type="submit"
-                  data-i18n="contact.form.submit"
-                >
-                  Préparer le message
-                </button>
-                <p class="contact__form-note" data-i18n="contact.form.note">
-                  Le message s’ouvre dans votre client email. Sans client
-                  installé (webmail), copiez l’adresse ci-dessous et écrivez-moi
-                  directement.
-                </p>
-                <p class="contact__form-note" data-i18n="contact.privacy">
-                  Ce formulaire n’envoie rien à un serveur et ne conserve pas
-                  vos saisies : le message n’est transmis que si vous l’envoyez
-                  depuis votre client email.
-                </p>
+                <div class="contact__draft-actions">
+                  <p class="contact__form-note" role="status" data-i18n="contact.privacy">J’utiliserai votre adresse pour vous répondre.</p>
+                  <button class="contact__cta" type="submit">
+                    <span data-i18n="contact.form.submit">Envoyer le message</span>
+                  </button>
+                </div>
               </fieldset>
             </form>
           </div>
         </details>
-        <p class="contact__closing" data-i18n="folio.contact.closing">Du premier usage au prochain produit. La suite commence par un échange.</p>
+        <div class="contact__footer">
+        <div class="contact__primary">
+          <div class="contact__address">
+            <a href="mailto:contact@adrianguichard.dev" data-contact-email>contact@adrianguichard.dev</a>
+            <button type="button" class="contact__copy" data-copy-email
+              data-i18n="contact.copy" aria-live="polite">Copier l’adresse</button>
+          </div>
         </div>
+        <div class="contact__exhibit"></div>
         <div class="contact__links">
-          <p class="contact__availability" data-i18n="contact.availability">
-            Ouvert aux opportunités · Montpellier, France
-          </p>
-          <a href="mailto:contact@adrianguichard.dev" data-contact-email
-            >contact@adrianguichard.dev</a
-          >
-          <button
-            type="button"
-            class="contact__copy"
-            data-copy-email
-            data-i18n="contact.copy"
-          >
-            Copier l’adresse
-          </button>
+          <p class="contact__availability" data-i18n="contact.availability">Ouvert aux opportunités · Montpellier, France</p>
           <a href="https://github.com/Addey34" rel="noopener" target="_blank"
             >GitHub</a
           >
@@ -768,36 +554,64 @@
             target="_blank"
             >LinkedIn</a
           >
+          <button
+            type="button"
+            class="contact__colophon"
+            data-colophon-open
+            aria-haspopup="dialog"
+            aria-controls="colophon"
+            data-i18n="colophon.open"
+          >Comment ce site est construit</button>
         </div>
-
-        <div
-          class="contact__links"
-          data-reveal
-          data-github-profile
-          data-github-state="loading"
-          aria-live="polite"
-        >
-          <a
-            href="https://github.com/Addey34"
-            rel="noopener"
-            target="_blank"
-            data-github-summary
-            data-i18n="github.loading"
-            >GitHub · chargement…</a
-          >
-          <a
-            href="https://github.com/Addey34"
-            rel="noopener"
-            target="_blank"
-            data-github-latest
-            hidden
-            data-i18n="github.latest"
-            >Dernière activité GitHub</a
-          >
+        </div>
         </div>
       </section>
     </main>
 
-    <script type="module" src="/src/main.ts"></script>
+    <!-- Colophon : les choix techniques du site, ouvert depuis le contact et la palette. -->
+    <dialog id="colophon" class="colophon" aria-labelledby="colophon-title" data-lenis-prevent>
+      <div class="colophon__head">
+        <p class="colophon__kicker" data-i18n="colophon.kicker">Colophon</p>
+        <h2 id="colophon-title" class="colophon__title" data-i18n="colophon.title">Comment ce site est construit</h2>
+        <button type="button" class="colophon__close" data-colophon-close data-i18n-aria="colophon.close" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="colophon__lead" data-i18n="colophon.lead">Ce portfolio est lui-même une démonstration technique. Voici les choix qui le font tenir.</p>
+      <ul class="colophon__list">
+        <li>
+          <h3 data-i18n="colophon.types.title">TypeScript strict et Vite</h3>
+          <p data-i18n="colophon.types.text">Aucune échappatoire de typage. Chaque langue a sa propre page générée, avec son titre, sa description et ses liens alternatifs.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.render.title">Un seul moteur 3D</h3>
+          <p data-i18n="colophon.render.text">Une scène Three.js persistante change de sculpture au fil du récit, au lieu d’un canevas par section.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.clock.title">Une seule horloge</h3>
+          <p data-i18n="colophon.clock.text">Défilement, animations et rendu partagent la même boucle GSAP, qui pilote aussi le défilement doux de Lenis.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.blender.title">Sculptures générées dans Blender</h3>
+          <p data-i18n="colophon.blender.text">Les objets du récit sont construits par des scripts Python pour Blender, puis exportés en glTF.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.access.title">Lisible sans WebGL</h3>
+          <p data-i18n="colophon.access.text">Sans 3D disponible, le contenu reste un document HTML complet. Le mouvement réduit est respecté partout, et tout se parcourt au clavier.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.tests.title">Vérifié avant chaque version</h3>
+          <p data-i18n="colophon.tests.text">Plus de 750 tests unitaires, puis des parcours Playwright sur Chromium et WebKit, sur ordinateur et mobile émulé.</p>
+        </li>
+        <li>
+          <h3 data-i18n="colophon.agents.title">Construit avec des agents IA</h3>
+          <p data-i18n="colophon.agents.text">Je rédige les missions et les critères d’acceptation. Des agents implémentent, puis je relis, je vérifie et je décide.</p>
+        </li>
+      </ul>
+      <p class="colophon__source">
+        <a href="https://github.com/Addey34/my-portfolio-ag-2.0" rel="noopener" target="_blank" data-i18n="colophon.source">Lire le code source sur GitHub</a>
+      </p>
+    </dialog>
+    <script type="module" async src="/src/main.ts"></script>
   </body>
 </html>

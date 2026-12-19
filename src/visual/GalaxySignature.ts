@@ -76,7 +76,7 @@ export class GalaxySignature {
           material.color.set('#a88750');
           material.metalness = 0.93;
           material.roughness = 0.34;
-          material.envMapIntensity = 1.15;
+          material.envMapIntensity = 0.87;
         }
       });
     });

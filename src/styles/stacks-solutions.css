@@ -389,3 +389,82 @@
     padding-top: 0.8rem;
   }
 }
+
+/* ---- Solutions : la matière 3D prend la forme de chaque prestation ------- */
+.solution-shape {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1.4rem 0 0;
+}
+.solution-shape__label {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+}
+.solution-shape__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.solution-shape__tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--brass-line);
+  border-radius: 0;
+  background: var(--plate-solid);
+  color: var(--fg);
+  font: 500 0.8rem var(--font-display);
+  cursor: pointer;
+}
+.solution-shape__tab > span:first-child {
+  color: var(--brass);
+  font:
+    600 0.7rem ui-monospace,
+    monospace;
+}
+.solution-shape__tab[aria-pressed='true'] {
+  background: var(--brass);
+  color: #101318;
+}
+.solution-shape__tab[aria-pressed='true'] > span:first-child {
+  color: inherit;
+}
+.solution-shape__tab:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.solution-shape__action {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--brass-line);
+  background: none;
+  color: var(--fg-muted);
+  font: 500 0.78rem var(--font-display);
+  cursor: pointer;
+}
+.solution-shape__action:hover {
+  color: var(--fg);
+  border-bottom-color: var(--brass);
+}
+.solution-shape__action:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.solution-shape__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* La carte dont la forme est affichée garde un filet clair. */
+.section--offers .offer-card[data-shape-active='true'] {
+  box-shadow: inset 0 0 0 1px var(--brass-line);
+}

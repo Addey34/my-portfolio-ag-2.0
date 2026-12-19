@@ -1,4 +1,4 @@
-import type { Localized } from '@/i18n/dictionary';
+﻿import type { Localized } from '@/i18n/dictionary';
 
 /**
  * Catalogue des projets - SOURCE UNIQUE.
@@ -73,37 +73,37 @@ export const PROJECTS: Project[] = [
     status: live,
     visual: 'immersive',
     thesis: {
-      fr: "Rendre l'immensité navigable.",
-      en: 'Making immensity navigable.',
+      fr: 'Explorer le système solaire',
+      en: 'Explore the solar system',
     },
     tagline: {
-      fr: 'Un système solaire navigable en temps réel, fondé sur des éphémérides astronomiques et plusieurs niveaux de détail.',
-      en: 'A real-time navigable solar system built on astronomical ephemerides and multiple levels of detail.',
+      fr: 'Suivez les planètes en temps réel et zoomez jusqu’à voir les détails de leur surface.',
+      en: 'Explore the solar system in real time, from planetary orbits down to surface details.',
     },
     proof: {
       problem: {
-        fr: 'Représenter des distances et des données astronomiques sans perdre la lisibilité.',
-        en: 'Represent astronomical distances and data without losing clarity.',
+        fr: 'À l’échelle du système solaire, comment suivre une sonde qui passe tout près d’une planète ?',
+        en: 'How do you follow a spacecraft flying close to a planet when the whole solar system is in view?',
       },
       role: {
-        fr: 'Conception du moteur 3D, de la navigation et de la stratégie de rendu.',
-        en: '3D engine, navigation and rendering strategy design.',
+        fr: 'J’ai développé la scène Three.js, les commandes de navigation et le calcul des positions à la date choisie.',
+        en: 'I built the Three.js scene, navigation controls and position calculations for the selected date.',
       },
       challenge: {
-        fr: 'Faire cohabiter échelle vraie, éphémérides et textures de 1K à 8K en temps réel.',
-        en: 'Combining true scale, ephemerides and 1K-to-8K textures in real time.',
+        fr: 'Si les distances restent proportionnelles, une planète et ses lunes peuvent se confondre à l’écran.',
+        en: 'At true relative distances, a planet and its moons can overlap on screen.',
       },
       result: {
-        fr: 'Une exploration progressive du système solaire, du panorama à la surface des planètes.',
-        en: 'A progressive solar-system journey, from the overview down to planetary surfaces.',
+        fr: 'On peut suivre une mission, puis examiner la surface d’un astre. Lorsque les données d’altitude existent, deux points suffisent pour tracer un profil du relief.',
+        en: 'You can follow a mission, then inspect a surface. Where elevation data is available, pick two points to plot a terrain profile.',
       },
       decision: {
-        fr: 'Échelle réelle en exploration ; distances compressées en mode pédagogique pour garder les corps visibles.',
-        en: 'True scale in exploration; compressed distances in educational mode keep bodies visible.',
+        fr: 'Le mode Exploration respecte les proportions des distances. Le mode Éducatif rapproche les planètes et écarte les lunes de leur planète en conservant leur ordre.',
+        en: 'Exploration mode keeps distances proportional. Educational mode brings planets closer together and spreads moons away from their planet while preserving their order.',
       },
       evidence: {
-        fr: 'NASA/JPL Horizons, astronomy-engine et éléments orbitaux : sources et précision comparée à Horizons documentées. Pas de mesure FPS publiée.',
-        en: 'NASA/JPL Horizons, astronomy-engine and orbital elements: sources and accuracy compared with Horizons are documented. No FPS measurement published.',
+        fr: 'Un script compare les positions calculées par Galaxy aux données de référence du JPL (Horizons) à plusieurs dates. Il rapporte les écarts en kilomètres pour chaque astre et chaque source.',
+        en: 'A script compares positions computed by Galaxy with JPL Horizons at sampled dates. It reports differences in kilometres for each body and data source.',
       },
     },
     highlights: [
@@ -158,37 +158,37 @@ export const PROJECTS: Project[] = [
     status: live,
     visual: 'immersive',
     thesis: {
-      fr: 'Des jeux singuliers, une mécanique commune.',
-      en: 'Distinct games, one shared system.',
+      fr: 'Jouer et progresser ensemble',
+      en: 'Play and progress together',
     },
     tagline: {
-      fr: 'Un catalogue de jeux en évolution, avec moteurs partagés, multijoueur et progression commune.',
-      en: 'An evolving game catalogue with shared engines, multiplayer and common progression.',
+      fr: 'Jouez à plusieurs en ligne et gardez votre progression d’un jeu à l’autre.',
+      en: 'Switch games without losing your progress and play with others online.',
     },
     proof: {
       problem: {
-        fr: "Réunir des dizaines de gameplays sans dupliquer toute l'infrastructure.",
-        en: 'Bring dozens of gameplays together without duplicating the entire infrastructure.',
+        fr: 'Un joueur découvre un jeu sans compte. Comment lui permettre de retrouver ses favoris une fois connecté ?',
+        en: 'Someone tries a game as a guest. How can they keep their favourites when they sign in?',
       },
       role: {
-        fr: 'Architecture Vite MPA, moteur temps réel, PWA et intégration Nakama.',
-        en: 'Vite MPA architecture, real-time engine, PWA and Nakama integration.',
+        fr: 'J’ai développé le catalogue et les services communs aux jeux, puis intégré les salons multijoueurs et la synchronisation des profils avec Nakama.',
+        en: 'I built the catalogue and shared game services, then integrated multiplayer rooms and profile sync with Nakama.',
       },
       challenge: {
-        fr: 'Isoler chaque jeu tout en partageant profil, défis, scores et multijoueur.',
-        en: 'Isolate every game while sharing profiles, challenges, scores and multiplayer.',
+        fr: 'Un appareil hors ligne peut renvoyer un ancien favori que le joueur a supprimé ailleurs.',
+        en: 'An offline device can send an old favourite after the player has removed it elsewhere.',
       },
       result: {
-        fr: 'Un catalogue cohérent avec défis quotidiens, classement mondial et modes connectés.',
-        en: 'A cohesive catalogue with daily challenges, global rankings and connected modes.',
+        fr: 'Les favoris de l’invité rejoignent ceux du compte. Après une coupure, les changements en attente sont renvoyés à la reconnexion.',
+        en: 'Guest favourites merge into the account. Pending changes are retried when the device reconnects.',
       },
       decision: {
-        fr: 'Un jeu = une page isolée ; profils, scores et progression via une couche partagée.',
-        en: 'One game = one isolated page; profiles, scores and progression through a shared layer.',
+        fr: 'Chaque jeu a sa propre page. Le module commun enregistre chaque ajout ou retrait avec un identifiant et la version du favori connue sur l’appareil.',
+        en: 'Each game has its own page. A shared module records each change with an operation ID and the version of the favourite known to that device.',
       },
       evidence: {
-        fr: 'Création et lancement de salons testés ; parties complètes validées sur un échantillon. Pas de chiffres d’usage.',
-        en: 'Room creation and launch tested; full matches validated on a sample. No usage figures.',
+        fr: 'Les 16 tests du module serveur couvrent notamment les envois en double, les modifications simultanées et la séparation des comptes. Ils utilisent un stockage simulé.',
+        en: 'The 16 server module tests cover duplicate submissions, concurrent changes and account isolation, using simulated storage.',
       },
     },
     highlights: [
@@ -205,8 +205,8 @@ export const PROJECTS: Project[] = [
       { label: showcase, href: 'https://github.com/Addey34/ludora-showcase' },
     ],
     linkNote: {
-      fr: 'Code client et serveur privés ; vitrine technique publique, architecture présentée ici.',
-      en: 'Client and server code are private; public technical overview, architecture presented here.',
+      fr: 'La présentation technique est publique. Le code du client et du serveur reste privé.',
+      en: 'The technical overview is public. The client and server code are private.',
     },
     accent: '#7dd3fc',
     preview: {
@@ -237,37 +237,37 @@ export const PROJECTS: Project[] = [
     status: live,
     visual: 'immersive',
     thesis: {
-      fr: 'Des idées libres, une structure commune.',
-      en: 'Free ideas, one shared structure.',
+      fr: 'Organiser et relier ses idées',
+      en: 'Organise and connect ideas',
     },
     tagline: {
-      fr: 'Un espace de travail visuel qui transforme les mêmes notes en canvas, Kanban, agenda ou timeline.',
-      en: 'A visual workspace that turns the same notes into a canvas, Kanban, calendar or timeline.',
+      fr: 'Reliez vos notes sur un canevas libre, puis organisez-les par statut ou par date.',
+      en: 'Connect notes on a freeform canvas, then organise them by status or date.',
     },
     proof: {
       problem: {
-        fr: 'Organiser des idées sans effacer les relations spatiales qui leur donnent du sens.',
-        en: 'Organise ideas without erasing the spatial relationships that give them meaning.',
+        fr: 'Comment essayer un tableau sans compte, puis conserver les cartes créées pendant la démo ?',
+        en: 'How can someone try a board without an account and keep the cards they create?',
       },
       role: {
-        fr: 'Produit full-stack React/Node, modèle MongoDB, interactions et déploiement.',
-        en: 'Full-stack React/Node product, MongoDB model, interactions and deployment.',
+        fr: 'J’ai conçu les vues React, l’API Node.js et le modèle MongoDB qui relie les cartes, leurs positions et leurs connexions.',
+        en: 'I designed the React views, Node.js API and MongoDB model for cards, positions and connections.',
       },
       challenge: {
-        fr: 'Synchroniser canvas infini, liens et vues structurées autour des mêmes données.',
-        en: 'Synchronise an infinite canvas, links and structured views around the same data.',
+        fr: 'Si le serveur enregistre les cartes mais que sa réponse se perd, une nouvelle tentative risque de tout dupliquer.',
+        en: 'If the server saves the cards but its response gets lost, a retry could duplicate the entire board.',
       },
       result: {
-        fr: "Un produit conteneurisé avec Docker et déployé sur Oracle Cloud, du stockage à l'interface.",
-        en: 'A product containerised with Docker and deployed on Oracle Cloud, from storage to interface.',
+        fr: 'On peut reprendre un import interrompu, puis retrouver ses cartes sur le canevas, en Kanban, dans l’agenda ou sur la chronologie.',
+        en: 'You can resume an interrupted import, then view your cards on the canvas, Kanban board, calendar or timeline.',
       },
       decision: {
-        fr: 'Une seule source de notes pour canvas, Kanban, agenda et timeline.',
-        en: 'A single source of notes for canvas, Kanban, calendar and timeline.',
+        fr: 'La démo enregistre les cartes dans le navigateur. Si l’import reprend, le serveur reconnaît chaque carte grâce à son identifiant et évite de la recréer.',
+        en: 'The demo stores cards in the browser. During import, the server assigns each card the same ID on every retry.',
       },
       evidence: {
-        fr: 'Tests E2E Playwright + audit axe, démo locale sans backend, contrôle de production vert le 14/10/2026. Utilisateurs non mesurés.',
-        en: 'Playwright E2E tests + axe audit, local demo without backend, production check green on 14 Oct 2026. Users not measured.',
+        fr: 'Un test Playwright simule une réponse perdue et vérifie l’absence de doublons. Un autre suit l’inscription en français et en anglais, puis vérifie que la première carte créée après l’import reste visible au rechargement.',
+        en: 'One Playwright test simulates a lost response and checks for duplicates. Another covers sign-up in French and English and checks that the first card created after import survives a reload.',
       },
     },
     highlights: [
@@ -291,8 +291,8 @@ export const PROJECTS: Project[] = [
       { label: code, href: 'https://github.com/Addey34/magnotes-frontend' },
     ],
     linkNote: {
-      fr: 'Backend privé ; frontend public et architecture détaillés ici.',
-      en: 'Private backend; public frontend and architecture detailed here.',
+      fr: 'Le code de l’interface est public. Celui de l’API reste privé.',
+      en: 'The interface code is public. The API code is private.',
     },
     accent: '#f0a6d8',
     preview: {
@@ -348,11 +348,11 @@ export const CASE_STUDIES: CaseStudy[] = [
     status: { fr: 'Pilote contrôlé', en: 'Controlled pilot' },
     accent: '#ffb35f',
     summary: {
-      fr: 'Transformer une anomalie sur un site en correction vérifiable, pour les freelances et petites agences.',
-      en: 'Turn a website anomaly into a verifiable fix, for freelancers and small agencies.',
+      fr: 'Détectez les pages en panne et vérifiez leur retour en ligne après correction.',
+      en: 'Find broken pages and check that each one comes back online after a fix.',
     },
     highlight: {
-      fr: 'Cycle d’incident validé le 1 septembre 2026 · preuve historique, pas un statut de santé actuel.',
+      fr: 'Cycle d’incident validé le 1er septembre 2026. Ce test ne décrit pas l’état actuel du site.',
       en: 'Incident lifecycle validated on 1 September 2026 · historical evidence, not a current health status.',
     },
     problem: {
@@ -414,32 +414,32 @@ export const CASE_STUDIES: CaseStudy[] = [
     status: { fr: 'Produit en développement', en: 'Product in development' },
     accent: '#a78bfa',
     summary: {
-      fr: 'Relier une interface web à un moteur d’IA sur son ordinateur : installer, choisir le runtime et orchestrer les tâches.',
-      en: 'Connect a web interface to an AI engine on your computer: install, select a runtime and orchestrate jobs.',
+      fr: 'AIGen propose un modèle selon la mémoire graphique et l’espace disque disponibles. Décrivez ensuite votre image dans le navigateur. Votre PC fait le calcul.',
+      en: 'AIGen suggests a model based on available graphics memory and disk space. Describe your image in the browser and your PC generates it.',
     },
     highlight: {
-      fr: 'Lanceur Windows 386 publié · image réelle 512 × 512 obtenue sur CPU dans une VM Windows 11, avec un site de test local.',
-      en: 'Windows launcher 386 published · a real 512 × 512 image obtained on CPU in a Windows 11 VM, using a local test site.',
+      fr: 'Sous Windows, le studio local s’utilise sans compte. Avec un compte, vous pouvez aussi relier votre PC au site.',
+      en: 'On Windows, the local studio works without an account. You can also sign in to link your PC to the website.',
     },
     problem: {
-      fr: 'L’accès aux modèles ne suffit pas : il faut installer leurs dépendances, choisir un moteur compatible et relier calcul local et interface.',
-      en: 'Access to models is not enough: dependencies must be installed, a compatible engine selected and local compute connected to the interface.',
+      fr: 'Un modèle peut occuper plusieurs gigaoctets. Mieux vaut savoir avant le téléchargement si la machine peut le faire tourner.',
+      en: 'A model can take up several gigabytes. It helps to know whether the computer can run it before starting the download.',
     },
     role: {
-      fr: 'Conception de l’application et de l’orchestration : API FastAPI, tâches persistantes, association navigateur–agent et distribution des runtimes PyTorch/Diffusers. Les modèles utilisés sont tiers, pas entraînés dans ce projet.',
-      en: 'Application and orchestration design: FastAPI API, persistent jobs, browser–agent pairing and PyTorch/Diffusers runtime distribution. Models are third-party, not trained in this project.',
+      fr: 'J’ai développé l’interface TypeScript, l’API Python avec FastAPI et le programme qui exécute les tâches sur le PC. J’intègre des modèles tiers avec PyTorch et Diffusers.',
+      en: 'I built the TypeScript interface, the Python API with FastAPI and the program that runs jobs on the PC. I integrate third-party models with PyTorch and Diffusers.',
     },
     decision: {
-      fr: 'Séparer le petit lanceur, le runtime adapté au matériel et les modèles. Chaque machine télécharge son moteur sans imposer CUDA à tout le monde.',
-      en: 'Separate the small launcher, hardware-specific runtime and models. Each machine downloads its engine without imposing CUDA on everyone.',
+      fr: 'Le lanceur installe séparément le moteur de calcul et les modèles. Pour une première image sur processeur, AIGen propose un modèle qui génère l’image en quatre étapes.',
+      en: 'The launcher installs the engine and models separately. For a first image on a CPU, AIGen recommends a model that generates the image in four steps.',
     },
     evidence: {
-      fr: 'Le 22/11/2026, le lanceur publié 386 a produit une image réelle 512 × 512 avec DreamShaper LCM dans une VM Windows 11 restaurée à un état vierge, sans GPU. Du clic à l’image : environ 828 s, démarrage du moteur et téléchargements compris. Le site était construit localement et son navigateur tournait sur le PC de test ; le calcul CPU était effectué dans la VM. Le 23/11/2026, un second essai local a vérifié le téléchargement de l’original et sa réouverture en PNG 512 × 512. Le code vérifie les manifestes de runtimes signés Ed25519 et les empreintes des fichiers.',
-      en: 'On 22 Nov 2026, published launcher 386 produced a real 512 × 512 image with DreamShaper LCM in a Windows 11 VM restored to a clean snapshot, without a GPU. From click to image: about 828 s, including engine startup and downloads. The site was built locally and its browser ran on the test PC; CPU computation ran in the VM. On 23 Nov 2026, a second local run verified downloading the original and reopening it as a 512 × 512 PNG. Code verifies Ed25519-signed runtime manifests and file checksums.',
+      fr: 'Les 13 tests de sélection couvrent notamment le manque de place et le calcul sur processeur. Lors d’un essai local en novembre 2026, le lanceur 386 et DreamShaper LCM ont produit une image de 512 × 512 pixels dans une machine virtuelle Windows 11 sans GPU en 828 s, téléchargements compris. Un second essai a vérifié la réouverture du PNG.',
+      en: 'The 13 model selection tests cover low disk space and CPU generation, among other cases. In a local test in November 2026, launcher 386 and DreamShaper LCM produced a 512 × 512 image in a Windows 11 virtual machine without a GPU in 828 s, including downloads. A second test verified that the PNG reopened.',
     },
     limit: {
-      fr: 'Ces essais locaux ne qualifient pas le service public ni toutes les installations ou tous les GPU. Lors du second essai, l’indication de présence du modèle est restée périmée après l’image. Les nouvelles étapes de progression ne sont pas intégrées au lanceur 386 publié. Vidéo, audio et DirectML restent à qualifier selon le matériel. Installateur sans signature Authenticode ; calcul cloud optionnel désactivé par défaut. En mode hébergé, demandes et résultats transitent par le serveur.',
-      en: 'These local runs do not qualify the public service, every installation or every GPU. In the second run, the model availability notice remained stale after the image. The new progress stages are not included in published launcher 386. Video, audio and DirectML still need hardware-specific qualification. Installer without an Authenticode signature; optional cloud compute is disabled by default. In hosted mode, requests and results pass through the server.',
+      fr: 'Ces essais ne mesurent ni le service public ni les performances sur GPU. En mode connecté, demandes et résultats passent par le serveur. En mode local, ils restent sur le PC. Le téléchargement des moteurs et modèles nécessite Internet.',
+      en: 'These tests do not measure public service or GPU performance. In connected mode, requests and results pass through the server. In local mode they stay on the PC. Downloading engines and models requires internet access.',
     },
     stack: ['Python', 'FastAPI', 'PyTorch', 'Diffusers', 'TypeScript'],
     flow: [
@@ -451,15 +451,20 @@ export const CASE_STUDIES: CaseStudy[] = [
     links: [
       {
         label: {
-          fr: 'Consulter l’interface publique',
-          en: 'View the public interface',
+          fr: 'Ouvrir AIGen',
+          en: 'Open AIGen',
         },
         href: 'https://app.adrianguichard.dev/',
       },
     ],
     note: {
-      fr: 'AIGen est le nom produit ; l’ancre historique imagegeneratorlocal est conservée. Dépôt privé, sans lien public vers son code.',
-      en: 'AIGen is the product name; the historical imagegeneratorlocal anchor is retained. Private repository, with no public code link.',
+      fr: 'Code source privé.',
+      en: 'Private source code.',
     },
   },
 ];
+
+// Les études complémentaires sont indépendantes des trois chapitres principaux.
+export const PUBLIC_STUDIES = CASE_STUDIES.filter(
+  (study) => study.id === 'imagegeneratorlocal'
+);

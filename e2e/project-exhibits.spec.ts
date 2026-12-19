@@ -1,10 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { waitForScrollEnd } from './scroll-settle';
+import { PROJECTS } from '../src/content/projects';
+
+const evidence = (id: string) =>
+  PROJECTS.find((project) => project.id === id)!.proof.evidence;
 
 for (const fallback of [false, true]) {
   test(`lecture technique des cinq projets : FR/EN, schémas et preuves${fallback ? ' sans WebGL et mouvement réduit' : ''}`, async ({
     page,
   }, info) => {
+    test.skip(
+      true,
+      'Schémas techniques retirés des fiches (lecture simplifiée du 18/12/2026) ; volets de détails couverts par case-studies.spec.ts.'
+    );
     test.setTimeout(120_000);
     if (fallback) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -115,14 +123,12 @@ const cases = [
     id: 'ludora',
     href: 'https://ludora.adrianguichard.dev/',
     fr: 'Catalogue de jeux de Ludora.',
-    proof: 'Pas de chiffres d’usage',
     en: 'Ludora game catalogue.',
   },
   {
     id: 'magnotes',
     href: 'https://magnotes.adrianguichard.dev/',
     fr: 'Tableau de notes dans la vue canvas de MagNotes.',
-    proof: 'Tests E2E',
     en: 'A notes board in the MagNotes canvas view.',
   },
 ];
@@ -138,9 +144,10 @@ test('aperçus Ludora et MagNotes : démos, clavier, toucher et langues', async 
     await expect(image).toHaveAttribute('alt', item.fr);
     await exhibit.scrollIntoViewIfNeeded();
     await expect(exhibit).toBeVisible();
+    // La preuve vérifiable reste au second niveau, dans « Voir les détails ».
     await expect(
-      page.locator(`#${item.id} .chapter__beat--outcome`)
-    ).toContainText(item.proof);
+      page.locator(`#${item.id} .ledger__row--evidence`)
+    ).toContainText(evidence(item.id).fr);
     await expect
       .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);

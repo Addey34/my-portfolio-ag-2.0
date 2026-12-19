@@ -16,6 +16,7 @@ for (const locale of ['fr', 'en']) {
       const card = page.locator(`#service-${service}`);
       let positions: number[] = [];
       let stable = 0;
+      // Trois relevés suffisent ; sous rendu logiciel parallèle, chacun peut prendre 2 s.
       await expect.poll(async () => {
         const samples = await card.evaluate((element) =>
           ['h3 a', 'p', '.offer-card__proof a'].map((selector) => {
@@ -39,7 +40,7 @@ for (const locale of ['fr', 'en']) {
           : 0;
         positions = samples.map(({ y }) => y);
         return stable >= 2 && samples.every(({ visible }) => visible);
-      }, { timeout: 5_000, intervals: [100, 150, 200] }).toBe(true);
+      }, { timeout: 15_000, intervals: [100, 150, 200] }).toBe(true);
     }
   });
 }

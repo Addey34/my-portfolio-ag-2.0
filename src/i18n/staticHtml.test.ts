@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+﻿import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   parse,
@@ -9,7 +9,7 @@ import {
 import { localizedHtml, localizedSitemap } from '../../tools/localizedHtml';
 import { DICTIONARIES, LOCALES } from './dictionary';
 import { LANGUAGE_PATHS, ORIGIN, SEO, localeFromPath } from './seo';
-import { CASE_STUDIES, PROJECTS } from '../content/projects';
+import { PROJECTS, PUBLIC_STUDIES } from '../content/projects';
 
 type Node = DefaultTreeAdapterMap['node'];
 function elements(node: Node): DefaultTreeAdapterMap['element'][] {
@@ -69,23 +69,88 @@ describe('documents localisés', () => {
           if (value) expect(value).toMatch(/^(\/|#|https:|mailto:)/);
         }
       }
+      expect(html).not.toMatch(/siteguardian/i);
+      expect(PROJECTS.map((p) => p.id)).toEqual([
+        'galaxy',
+        'ludora',
+        'magnotes',
+      ]);
       for (const project of PROJECTS) {
-        expect(find('id', project.id)).toBeDefined();
         expect(textContent(find('id', project.id))).toContain(
           project.proof.evidence[locale]
         );
       }
-      for (const study of CASE_STUDIES) {
+      expect(PUBLIC_STUDIES.map((study) => study.name)).toEqual(['AIGen']);
+      for (const study of PUBLIC_STUDIES) {
         const content = textContent(find('id', study.id));
         expect(content).toContain(study.highlight[locale]);
         expect(content).toContain(study.evidence[locale]);
         expect(content).toContain(study.limit[locale]);
       }
       const person = JSON.parse(serialize(find('type', 'application/ld+json')));
+      expect(
+        nodes.filter((node) =>
+          attr(node, 'class')?.split(' ').includes('instrument-exhibit')
+        )
+      ).toHaveLength(0);
+      expect(html).not.toContain('technical__skill');
+      expect(html).not.toContain('chapter__share');
+      expect(html).not.toContain('data-github-profile');
+      expect(
+        nodes
+          .filter((node) =>
+            attr(node, 'class')?.split(' ').includes('hero__cta')
+          )
+          .map((node) => attr(node, 'href'))
+      ).toEqual(['#projects-intro', '#contact']);
+      expect(
+        nodes.filter((node) => attr(node, 'data-explore') !== undefined)
+      ).toHaveLength(PROJECTS.length + 2);
+      expect(
+        nodes.filter((node) => attr(node, 'data-lens') !== undefined)
+      ).toHaveLength(PROJECTS.length + 1);
       expect(person['@id']).toBe(ORIGIN + '/#person');
       expect(person.url).toBe(ORIGIN + '/');
       expect(html).not.toContain('<!-- PROJETS STATIQUES -->');
     });
+
+  it('décrit les deux prototypes uniquement dans la revue DEV, en FR et EN', () => {
+    for (const locale of LOCALES) {
+      const normal = localizedHtml(template, locale);
+      expect(normal).not.toContain('review007-description-');
+      const nodes = elements(parse(localizedHtml(template, locale, true)));
+      const attr = (node: (typeof nodes)[number], key: string) =>
+        node.attrs.find((item) => item.name === key)?.value;
+      for (const [id, key] of [
+        ['imagegeneratorlocal', 'aigen'],
+        ['contact', 'contact'],
+      ]) {
+        const region = nodes.find((node) => attr(node, 'id') === id)!;
+        const descId = 'review007-description-' + key;
+        const descriptions = nodes.filter(
+          (node) => attr(node, 'id') === descId
+        );
+        expect(descriptions).toHaveLength(1);
+        expect(attr(region, 'aria-describedby')?.split(' ')).toContain(descId);
+        expect(
+          nodes.some(
+            (node) => attr(node, 'id') === attr(region, 'aria-labelledby')
+          )
+        ).toBe(true);
+        expect(attr(descriptions[0], 'hidden')).toBe('');
+        expect(attr(descriptions[0], 'data-i18n')).toBe('review007.' + key);
+        expect(textContent(descriptions[0])).toBe(
+          DICTIONARIES[locale]['review007.' + key]
+        );
+      }
+      expect(
+        attr(
+          nodes.find((node) => attr(node, 'id') === 'world-3d')!,
+          'aria-hidden'
+        )
+      ).toBe('true');
+    }
+  });
 
   it('sitemap déterministe et chemins linguistiques explicites', () => {
     const xml = localizedSitemap();

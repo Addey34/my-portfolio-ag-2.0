@@ -1,4 +1,4 @@
-import {
+﻿import {
   DICTIONARIES,
   LOCALES,
   type Locale,

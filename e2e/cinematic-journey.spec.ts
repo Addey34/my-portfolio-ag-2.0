@@ -48,7 +48,7 @@ test('index unique : étapes lisibles, clavier, fermeture et navigation inverse'
     await waitForScrollEnd(page);
     await expect(link).toHaveAttribute('aria-current', 'location');
     if (id === 'projects-intro')
-      await expect(page.locator('.inspection-panel')).toBeHidden();
+      await expect(page.locator('#inspection-panel')).toBeHidden();
     if (mobile)
       await expect(page.locator('.rail__toggle')).toHaveAttribute(
         'aria-expanded',
@@ -60,10 +60,11 @@ test('index unique : étapes lisibles, clavier, fermeture et navigation inverse'
       )
     ).toBeLessThanOrEqual(1);
     if (id === 'stack') {
-      const launch = page.locator('[data-explore=stack]');
+      // Parcours modulaire : le « + » du serveur ouvre le cabinet.
+      const launch = page.locator('.ag-lens[data-piece="stack"]');
       await expect(launch).toBeEnabled({ timeout: 40000 });
       await launch.click();
-      await expect(page.locator('.inspection-panel')).toBeVisible();
+      await expect(page.locator('#inspection-panel')).toBeVisible();
     }
   }
   await page.locator('#lang-toggle').click();

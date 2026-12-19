@@ -1,4 +1,4 @@
-import { gsap } from 'gsap';
+﻿import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
 
@@ -15,7 +15,7 @@ const SEQUENCE_SELECTORS = [
  * Révélations structurées par séquence narrative.
  *
  * Chaque section déroule son kicker, son idée puis ses preuves dans un rythme
- * commun. Les chapitres gardent leur entrée en perspective. Toutes les
+ * commun. La coque du chapitre suit le défilement. Toutes les
  * animations restent limitées à transform/opacity et utilisent l’horloge GSAP.
  */
 export function initReveals(): void {
@@ -23,7 +23,6 @@ export function initReveals(): void {
   const handled = new Set<HTMLElement>();
 
   initIntroTitle(reduced);
-  initChapterPanels(reduced);
 
   for (const selector of SEQUENCE_SELECTORS) {
     const section = document.querySelector<HTMLElement>(selector);
@@ -32,7 +31,9 @@ export function initReveals(): void {
       section.querySelectorAll<HTMLElement>('[data-reveal]')
     ).filter((item) => !item.matches('[data-reveal-panel]'));
     items.forEach((item) => handled.add(item));
-    revealSequence(section, items, reduced);
+    // Les sections déjà animées au défilement restent synchrones au retour.
+    if (selector === '#contact') revealSequence(section, items, reduced);
+    else items.forEach(showImmediately);
   }
 
   const remaining = gsap.utils
@@ -62,35 +63,6 @@ function initIntroTitle(reduced: boolean): void {
         ease: 'power3.out',
         onComplete: () => {
           title.style.willChange = 'auto';
-        },
-      });
-    },
-  });
-}
-
-function initChapterPanels(reduced: boolean): void {
-  const panels = gsap.utils.toArray<HTMLElement>('[data-reveal-panel]');
-  if (panels.length === 0) return;
-  if (reduced) {
-    panels.forEach((panel) => gsap.set(panel, { opacity: 1 }));
-    return;
-  }
-
-  gsap.set(panels, { y: 48, rotationX: -5, transformPerspective: 1000 });
-  ScrollTrigger.batch(panels, {
-    start: 'top 82%',
-    once: true,
-    onEnter: (batch) => {
-      gsap.to(batch, {
-        opacity: 1,
-        y: 0,
-        rotationX: 0,
-        duration: 1.05,
-        ease: 'power3.out',
-        onComplete: () => {
-          batch.forEach((item) => {
-            (item as HTMLElement).style.willChange = 'auto';
-          });
         },
       });
     },

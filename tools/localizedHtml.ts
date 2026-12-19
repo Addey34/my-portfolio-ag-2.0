@@ -1,4 +1,4 @@
-import {
+﻿import {
   parse,
   parseFragment,
   serialize,
@@ -13,18 +13,11 @@ import {
   personData,
   seoMeta,
 } from '../src/i18n/seo';
-import { CASE_STUDIES, PROJECTS } from '../src/content/projects';
+import { catalogHtml, escape } from './catalogHtml';
+import { skillsHtml } from './skillsHtml';
 
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
-const escape = (value: string): string =>
-  value.replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        char
-      ] ?? char
-  );
 const attr = (node: Element, name: string): string | undefined =>
   node.attrs.find((item) => item.name === name)?.value;
 function set(node: Element, name: string, value: string): void {
@@ -44,7 +37,11 @@ function elements(node: Node): Element[] {
 }
 
 /** Transformation structurelle : aucune traduction par remplacement de prose. */
-export function localizedHtml(html: string, locale: Locale): string {
+export function localizedHtml(
+  html: string,
+  locale: Locale,
+  review007 = false
+): string {
   const document = parse(html);
   const nodes = elements(document);
   const dict = DICTIONARIES[locale];
@@ -54,18 +51,7 @@ export function localizedHtml(html: string, locale: Locale): string {
       throw new Error(`Traduction manquante : ${locale}/${key}`);
     return value;
   };
-  const p = (text: string): string => `<p>${escape(text)}</p>`;
-  const rows = (values: Record<string, { fr: string; en: string }>): string =>
-    `<dl>${Object.entries(values)
-      .map(
-        ([key, value]) =>
-          `<dt>${escape(tr(`project.${key}`))}</dt><dd>${escape(value[locale])}</dd>`
-      )
-      .join('')}</dl>`;
-  const links = (
-    values: { href: string; label: { fr: string; en: string } }[]
-  ): string =>
-    `<ul>${values.map((link) => `<li><a href="${escape(link.href)}">${escape(link.label[locale])}</a></li>`).join('')}</ul>`;
+  const catalog = catalogHtml(locale, tr);
   for (const node of nodes) {
     const key = attr(node, 'data-i18n');
     if (key) content(node, escape(tr(key)));
@@ -80,16 +66,22 @@ export function localizedHtml(html: string, locale: Locale): string {
       set(node, 'aria-label', tr('lang.toggle.aria'));
       content(node, tr('lang.toggle'));
     }
-    if (attr(node, 'id') === 'projects')
-      content(
-        node,
-        `<div class="no-js-content"><h2>${escape(tr('nav.projects'))}</h2>${PROJECTS.map((project) => `<article id="${escape(project.id)}"><h3>${escape(project.name)}</h3>${p(project.thesis[locale])}${p(project.tagline[locale])}${rows(project.proof)}<ul>${project.highlights.map((item) => `<li>${escape(item[locale])}</li>`).join('')}</ul>${p(project.stack.join(' · '))}<img src="${escape(project.preview.src)}" alt="${escape(project.preview.alt[locale])}" width="1280" height="${project.preview.height}" loading="lazy" decoding="async">${links(project.links)}${project.linkNote ? p(project.linkNote[locale]) : ''}</article>`).join('')}</div>`
-      );
-    if (attr(node, 'id') === 'studies-list')
-      content(
-        node,
-        `<div class="no-js-content">${CASE_STUDIES.map((study) => `<article id="${escape(study.id)}"><h3>${escape(study.name)}</h3>${p(study.status[locale])}${p(study.summary[locale])}${p(study.highlight[locale])}${rows({ problem: study.problem, role: study.role, decision: study.decision, evidence: study.evidence, limit: study.limit })}${p(study.stack.join(' · '))}<ol>${study.flow.map((step) => `<li>${escape(step[locale])}</li>`).join('')}</ol>${links(study.links)}${p(study.note[locale])}</article>`).join('')}</div>`
-      );
+    if (attr(node, 'id') === 'studies-list') content(node, catalog.studies);
+    const classes = attr(node, 'class')?.split(/\s+/);
+    if (attr(node, 'id') === 'projects') content(node, catalog.projects);
+    if (classes?.includes('stack-lens__controls'))
+      content(node, catalog.lenses);
+    if (classes?.includes('stack-families')) content(node, skillsHtml(tr));
+    const kind = classes?.includes('stack__copy')
+      ? 'stack'
+      : classes?.includes('contact__exhibit')
+        ? 'contact'
+        : undefined;
+    if (kind)
+      for (const child of [
+        ...parseFragment(catalog.inspection(kind)).childNodes,
+      ])
+        tree.appendChild(node, child);
     if (node.tagName === 'title') content(node, escape(SEO[locale].title));
     if (attr(node, 'rel') === 'canonical')
       set(node, 'href', ORIGIN + LANGUAGE_PATHS[locale]);
@@ -99,6 +91,44 @@ export function localizedHtml(html: string, locale: Locale): string {
         node,
         JSON.stringify(personData(locale)).replace(/</g, '\\u003c')
       );
+    }
+  }
+  // Réservé à la revue DEV : les descriptions sont liées à des régions
+  // nommées, sans cartel visible ni dépendance au canvas.
+  if (review007) {
+    const all = elements(document);
+    for (const [id, key] of [
+      ['imagegeneratorlocal', 'aigen'],
+      ['contact', 'contact'],
+    ] as const) {
+      const target = all.find((node) => attr(node, 'id') === id);
+      if (!target) throw new Error('Région 007 absente : ' + id);
+      const descriptionId = 'review007-description-' + key;
+      if (key === 'contact') {
+        const heading = elements(target).find((node) => node.tagName === 'h2');
+        if (!heading) throw new Error('Titre Contact absent');
+        set(heading, 'id', 'review007-contact-title');
+        set(target, 'aria-labelledby', 'review007-contact-title');
+      }
+      const previous = attr(target, 'aria-describedby');
+      set(
+        target,
+        'aria-describedby',
+        previous ? previous + ' ' + descriptionId : descriptionId
+      );
+      const translation = 'review007.' + key;
+      for (const child of [
+        ...parseFragment(
+          '<span hidden id="' +
+            descriptionId +
+            '" data-i18n="' +
+            translation +
+            '">' +
+            escape(tr(translation)) +
+            '</span>'
+        ).childNodes,
+      ])
+        tree.appendChild(target, child);
     }
   }
   const head = nodes.find((node) => node.tagName === 'head');

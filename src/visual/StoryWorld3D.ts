@@ -1,4 +1,4 @@
-import {
+﻿import {
   AdditiveBlending,
   AmbientLight,
   BoxGeometry,
@@ -54,15 +54,26 @@ import {
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { prefersReducedMotion } from '@/core/motion';
 import { clockHandAngles } from '@/visual/clockHands';
 import { createLightShaft } from '@/visual/LightShaft';
+import { applyLampFinish } from '@/visual/lampFinish';
+import {
+  INTRO_MS,
+  introRest,
+  introState,
+  presenceComposition,
+  stagedPlacement,
+  type IntroState,
+  type Placement,
+} from '@/visual/lampStaging';
 import { GalaxySignature } from '@/visual/GalaxySignature';
 import { TextureWarmupCache } from '@/visual/TextureWarmupCache';
 import { applyMaterialDetail, detailKindFor } from '@/visual/materialDetail';
 import { HeroStage } from '@/visual/HeroStage';
 import { magnotesOrganization } from '@/visual/magnotesLayout';
+import { KNOWLEDGE_VIEWS } from '@/visual/sculptureProjection';
 import { ExplorationRig } from './ExplorationRig';
 import { PreparationQueue } from './PreparationQueue';
 import { prepareVariants } from './prepareVariants';
@@ -78,6 +89,22 @@ import type { Material } from 'three';
 import type { ExplorationKind } from './explorationState';
 import type { VisualScene, VisualState } from '@/visual/types';
 
+import { readModel } from './modelTransport';
+import {
+  FoundationRig,
+  type FoundationFrame,
+} from './foundations/FoundationRig';
+import { readFoundationMode } from './foundations/foundationBoot';
+import { HeroDirector } from './hero/HeroDirector';
+import { JourneyDirector } from './modular/JourneyDirector';
+import { SOLUTIONS_MODULAR } from './modular/solutions/mode';
+import {
+  readHeroComposition,
+  readHeroMode,
+  readJourneyMode,
+} from './hero/heroBoot';
+import { pickProfile } from './hero/heroLayout';
+
 const NODE_COUNT = 24;
 type Renderable = Mesh | Points | Line | Sprite;
 interface PendingAsset {
@@ -87,10 +114,28 @@ interface PendingAsset {
   parsed?: GLTF;
   parsing?: Promise<GLTF | undefined>;
   installed: boolean;
+  started?: boolean;
   prepared?: boolean;
   install: (asset: GLTF) => void;
 }
 const TAU = Math.PI * 2;
+/** Albédo de la porcelaine face à la source proche, avant l'exposition de cadrage. */
+const LAMP_REFLECTOR_ALBEDO = 0.12;
+const LAMP_ENAMEL_COAT = 0.55;
+const LAMP_ENAMEL_REFLECTION = 1.5;
+const BULB_COLOR = new Color('#ffc08a');
+const BOUNCE_COLOR = new Color('#ffd3a1');
+const CONTACT_BULB_COLOR = new Color('#ffd1a4');
+const CONTACT_BOUNCE_COLOR = new Color('#ffe6cc');
+const LETTER_FINISHES: Readonly<Record<string, readonly [string, number]>> = {
+  'blue black paper': ['#263d55', 0.26],
+  'slate paper': ['#334d66', 0.26],
+  'creased paper': ['#334a62', 0.26],
+  'uncoated ivory paper': ['#d3c7b1', 0.22],
+  'letterpress brass': ['#78512d', 0.28],
+  'oxblood sealing wax': ['#8a5039', 0.36],
+  'aged brass stamp': ['#bc925e', 0.32],
+};
 const PROJECT_SCENES: VisualScene[] = ['galaxy', 'ludora', 'magnotes'];
 /** Centres des quatre modules du cube (x, y), dans l'ordre des familles. */
 const CUBE_CENTERS: ReadonlyArray<readonly [number, number]> = [
@@ -329,6 +374,7 @@ export class StoryWorld3D {
   private readonly reduced = prefersReducedMotion();
   private readonly legacyMorphEnabled =
     import.meta.env.DEV &&
+    location.pathname === '/comparateur' &&
     new URLSearchParams(window.location.search).has('scene-lab');
   private readonly pointer: Point = { x: 0.72, y: 0.42 };
   private readonly targetPointer: Point = { x: 0.72, y: 0.42 };
@@ -349,6 +395,8 @@ export class StoryWorld3D {
   private readonly stackCubeRings: { object: Object3D; base: Euler }[] = [];
   private stackCubeSparks: Points | null = null;
   private readonly selectionSeals: { pivot: Object3D; base: Vector3 }[] = [];
+  private readonly handoffPoint = new Vector3();
+  private readonly scratchHandoff = new Vector3();
   private readonly galaxyRingSpins: Object3D[] = [];
   private readonly galaxySignature = new GalaxySignature();
   private heroStage: HeroStage | null = null;
@@ -381,13 +429,22 @@ export class StoryWorld3D {
   private readonly clock = new Group();
   private readonly pendantTrim = new Group();
   private readonly lampSwing = new Group();
-  private readonly bulbLight = new PointLight('#ffc08a', 30, 11, 2);
+  /** Mise en scène de la suspension : pose de repos, présence et entrée. */
+  private lampRest: Placement = { x: 0, y: 0, z: 0 };
+  private lampLiftUnits = 0;
+  private lampPresenceScale = 1;
+  private introArmed = false;
+  private introStart = -1;
+  private introCancel = -1;
+  private introElapsed = 0;
+  private lampIntro: IntroState = { scale: 1, light: 1, swing: 0 };
+  private readonly bulbLight = new PointLight(BULB_COLOR, 24, 11, 2);
   private readonly lightShaft = createLightShaft();
   private readonly reflectorBounce = new SpotLight(
-    '#ffd3a1',
-    22,
+    BOUNCE_COLOR,
+    19,
     11,
-    0.69,
+    0.65,
     0.94,
     2
   );
@@ -438,6 +495,33 @@ export class StoryWorld3D {
   private clockReady = false;
   private lampReady = false;
   private destroyed = false;
+  /** Exploration des fondations : environnement alternatif, absent du candidat FINAL. */
+  private foundation: FoundationRig | null = null;
+  /** Hero contemporain (PORT-3D-HERO-001) : remplace le médaillon quand `?hero=` est présent. */
+  private heroDirector: HeroDirector | JourneyDirector | null = null;
+  /** Hero contemporain sans studio visible (mobile, tablette, écrans sous le seuil studio). */
+  private heroEditorial = false;
+  private readonly foundationFrame: FoundationFrame = {
+    time: 0,
+    scene: 'identity',
+    previous: 'identity',
+    crossing: null,
+    crossingProgress: 0,
+    mix: 1,
+    sceneProgress: 0.5,
+    accent: new Color(),
+    pointerX: 0.72,
+    pointerY: 0.42,
+    compact: false,
+    width: 1,
+    height: 1,
+    inspecting: false,
+    sculpture: false,
+    animated: true,
+    lite: false,
+    swell: 0,
+    identity: 1,
+  };
   // Le gestionnaire couvre le héros ; les GLB différés rejoignent l'ordonnanceur.
   private readonly loadingManager = new LoadingManager(() =>
     this.queueWarmup()
@@ -448,6 +532,7 @@ export class StoryWorld3D {
   );
   private readonly preparationTarget = new WebGLRenderTarget(1, 1);
   private readonly requests = new Map<string, PendingAsset>();
+  private downloads = 0;
   private readonly resourceAbort = new AbortController();
   private readonly knownRenderables = new Set<Renderable>();
   private readonly allRenderables: Renderable[] = [];
@@ -460,8 +545,10 @@ export class StoryWorld3D {
   private preparationY = window.scrollY;
   private resourcesReady = false;
   private readonly discardedAssets = new WeakSet<GLTF>();
-  private readonly onPreparationVisibility = () =>
+  private readonly onPreparationVisibility = () => {
     this.preparation.resetClock();
+    if (!document.hidden) this.advanceDownloads();
+  };
   private preparationInputUntil = 0;
   private readonly onPreparationInput = () => {
     this.preparationInputUntil = performance.now() + 180;
@@ -564,6 +651,7 @@ export class StoryWorld3D {
   private activeScene: VisualScene = 'identity';
   private previousScene: VisualScene = 'identity';
   private lastFrame = 0;
+  private lastDrawY = -1;
   private paused = false;
   private interactive = false;
   private animated = true;
@@ -581,7 +669,9 @@ export class StoryWorld3D {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly studioPixels?: Uint16Array
+    private readonly studioPixels?: Uint16Array,
+    initialScene: VisualScene = 'identity',
+    private readonly saveData = false
   ) {
     let renderer: WebGLRenderer | null = null;
     try {
@@ -594,7 +684,10 @@ export class StoryWorld3D {
     } catch {
       // Le contenu HTML reste complet si WebGL n'est pas disponible.
       canvas.hidden = true;
+      // Sans scène, la bande réservée à la 3D (exploration des fondations) n'a plus lieu d'être.
+      document.documentElement.removeAttribute('data-fondation');
     }
+    this.activeScene = initialScene;
     this.renderer = renderer;
     if (!renderer) {
       return;
@@ -628,7 +721,8 @@ export class StoryWorld3D {
     this.camera.layers.enable(1);
     this.camera.layers.enable(2);
     // Modelé neutre et contre-jour froid : la lampe garde la chaleur de la scène.
-    this.scene.add(new AmbientLight('#aab8ca', 0.42));
+    const ambient = new AmbientLight('#aab8ca', 0.42);
+    this.scene.add(ambient);
     this.galaxySignature.attachLighting(this.scene);
     const key = new PointLight('#f0e5d4', 32, 22);
     key.position.set(-4, 4.5, 6);
@@ -637,6 +731,62 @@ export class StoryWorld3D {
     const rim = new PointLight('#b7d1e8', 19, 18);
     rim.position.set(4, 1, -3);
     this.scene.add(rim);
+    const foundationMode = readFoundationMode();
+    if (window.__fondation) {
+      window.__fondation.stats = () => this.getRenderDiagnostics();
+      window.__fondation.floor = () => this.foundation?.groundLevel() ?? null;
+    }
+    if (foundationMode && foundationMode !== 'final') {
+      const heroMode = readHeroMode();
+      // Profil décidé avant le premier rendu : le nombre de lumières reste stable ensuite.
+      this.heroEditorial =
+        heroMode !== null &&
+        readHeroComposition() === 'r1' &&
+        pickProfile(window.innerWidth) === 'editorial';
+      this.foundation = new FoundationRig(
+        foundationMode,
+        {
+          renderer,
+          scene: this.scene,
+          camera: this.camera,
+          world: this.world,
+          lamp: this.lampSwing,
+          heroStage: this.heroStage?.group ?? null,
+          baseLights: { ambient, key, rim },
+          envMap: this.metalReflection?.texture ?? null,
+        },
+        !this.heroEditorial
+      );
+      if (heroMode) {
+        const directorHost = {
+          eye: this.camera.position,
+          scene: this.scene,
+          envMap: this.metalReflection?.texture ?? null,
+          accent: this.foundationFrame.accent,
+          compact: this.compact,
+          editorial: this.heroEditorial,
+        };
+        // Parcours modulaire : une seule matière pour Hero, Approche et Stack.
+        const director = readJourneyMode()
+          ? new JourneyDirector(directorHost)
+          : new HeroDirector(heroMode, directorHost);
+        this.heroDirector = director;
+        // Le cube du parcours est la sculpture explorée : ses boîtes de clic rejoignent le cabinet.
+        if (director instanceof JourneyDirector) {
+          this.explorationRig.installJourneyStack(director.hitMeshes());
+          this.explorationRig.installJourneyProducts(director.productMeshes());
+          window.dispatchEvent(new Event('object-exploration-ready'));
+        }
+        this.foundation.setHeroMeasure({
+          width: director.width,
+          height: director.height,
+          maxWidthDesktop: 5.5,
+          mobileTarget: 0.68,
+          gap: 0.75,
+        });
+        if (window.__fondation) window.__fondation.hero = director;
+      }
+    }
 
     this.scene.add(this.world);
     this.world.add(this.medallion);
@@ -664,16 +814,25 @@ export class StoryWorld3D {
          transformed.x += sin(position.y * 3.0 + uFlow * 2.2) * 0.14 * uMelt;`
       );
     };
-    this.buildFeatures();
-    this.loadClockBreakup();
-    this.loadStackCube();
-    this.loadSolutionsMonolith();
-    this.loadSelectionSeals();
-    this.loadGalaxyAstrolabe();
-    this.loadLudoraDice();
-    this.loadMagnotesGrimoire();
-    this.loadStudiesArtifacts();
-    this.loadContactLetter();
+    if (SOLUTIONS_MODULAR && this.heroDirector instanceof JourneyDirector) {
+      // Les onze pièces du parcours sont procédurales. Aucun GLB ne déclenche ici le gestionnaire de chargement.
+      // Le studio utilise une ombre de contact. Les pièces actives ne projettent pas de carte dynamique.
+      renderer.shadowMap.enabled = false;
+      this.queueWarmup();
+    } else {
+      this.buildFeatures();
+      if (!SOLUTIONS_MODULAR) this.loadClockBreakup();
+      if (!SOLUTIONS_MODULAR) this.loadStackCube();
+      // Solutions modulaire : la forme est faite des cubes du parcours, le monolithe n'est plus chargé.
+      if (!SOLUTIONS_MODULAR) this.loadSolutionsMonolith();
+      this.loadSelectionSeals();
+      if (!SOLUTIONS_MODULAR) this.loadGalaxyAstrolabe();
+      this.loadLudoraDice();
+      this.loadMagnotesGrimoire();
+      this.loadStudiesArtifacts();
+      this.loadContactLetter();
+      this.advanceDownloads();
+    }
     // Filet de sécurité : le rendu reprend quoi qu'il arrive après 8 s.
     this.safetyTimer = window.setTimeout(() => {
       if (!this.programsReady) this.queueWarmup();
@@ -696,21 +855,46 @@ export class StoryWorld3D {
     return this.pointer;
   }
 
+  /** Vrai quand la Stack explorable est la sculpture du parcours, indépendante de l'ancienne scène. */
+  stackInJourney(): boolean {
+    return this.explorationRig.journeyReady();
+  }
+
   canExplore(kind: ExplorationKind): boolean {
+    // Le préchauffage et les modèles des autres scènes ne concernent pas la sculpture du parcours.
+    const own = kind === 'stack' && this.explorationRig.journeyReady();
     return (
       !!this.renderer &&
       !this.renderer.getContext().isContextLost() &&
       this.programsReady &&
       !this.paused &&
-      !this.installingAsset &&
-      !this.preparingScenes.has(kind) &&
+      (own || (!this.installingAsset && !this.preparingScenes.has(kind))) &&
       this.explorationRig.ready(kind)
     );
   }
 
   pickExploration(x: number, y: number): number | null {
+    return this.pickExplorationDetail(x, y)?.part ?? null;
+  }
+
+  pickExplorationDetail(
+    x: number,
+    y: number
+  ): { part: number; component: number } | null {
     const rect = this.canvas.getBoundingClientRect();
-    return this.explorationRig.pick(
+    if (
+      this.heroDirector instanceof JourneyDirector &&
+      (this.state?.exploration?.kind === 'stack' ||
+        this.state?.exploration?.kind === 'galaxy')
+    ) {
+      const hit = this.heroDirector.pickDuo(
+        ((x - rect.left) * 2) / rect.width - 1,
+        1 - ((y - rect.top) * 2) / rect.height,
+        this.camera
+      );
+      if (hit !== undefined) return hit;
+    }
+    return this.explorationRig.pickDetail(
       x - rect.left,
       y - rect.top,
       rect.width,
@@ -726,6 +910,22 @@ export class StoryWorld3D {
       );
       this.previousScene = this.activeScene;
       this.activeScene = state.scene;
+      if (this.programsReady) this.prepareJourneyAhead();
+      const director = this.heroDirector;
+      if (
+        state.scene === 'studies' &&
+        director instanceof JourneyDirector &&
+        document.getElementById('siteguardian')
+      ) {
+        this.preparation.enqueue({
+          key: 'studies:optique',
+          scene: 'studies',
+          run: () => {
+            if (this.activeScene === 'studies') director.prepareGuardian();
+          },
+        });
+      }
+      this.advanceDownloads();
     }
     this.state = state;
     // L'état est mutable : mémoriser la phase, pas la référence partagée.
@@ -781,6 +981,7 @@ export class StoryWorld3D {
     this.canvas.style.visibility =
       paused || !this.programsReady ? 'hidden' : '';
     if (!paused) {
+      this.advanceDownloads();
       this.lastFrame = 0;
       this.render(0);
     }
@@ -866,8 +1067,13 @@ export class StoryWorld3D {
             : clockVisible
               ? 0
               : 1000 / 45;
-    if (time !== 0 && time - this.lastFrame < interval) return;
-    this.lastFrame = time;
+    // Deux sculptures peuvent partager la même section, notamment les deux études.
+    // Réagir au défilement natif sur le ticker, même entre deux battements de l'horloge.
+    const moved =
+      (this.reduced || !this.animated) && this.lastDrawY !== window.scrollY;
+    if (time !== 0 && !moved && time - this.lastFrame < interval) return;
+    this.lastDrawY = window.scrollY;
+    this.lastFrame = time || performance.now();
     this.explorationRig.restore();
     this.restoreMorph();
     const clockAgProgress = smooth(state?.clockAgProgress ?? 0);
@@ -1058,6 +1264,7 @@ export class StoryWorld3D {
     const heroPresence = medallionOpening
       ? identityPresence * (1 - smooth((clockAgProgress - 0.03) / 0.22))
       : 0;
+    this.stageLamp(time, identityPresence);
     this.heroStage?.update(heroPresence, motionTime, this.pointer.x);
     this.world.rotation.y =
       (this.pointer.x - 0.5) * 0.11 +
@@ -1116,8 +1323,18 @@ export class StoryWorld3D {
         ? 0
         : Math.sin(Math.PI * smooth(crossingProgress));
     this.crossingSwell = swell;
+    // L'horloge prend de la présence en portrait, puis retrouve l'échelle
+    // du raccord à mesure que le cube reçoit ses modules.
+    const portraitClockScale =
+      this.compact && innerHeight > innerWidth
+        ? 1 +
+          0.18 *
+            identityPresence *
+            smooth((clockAgProgress - 0.55) / 0.45) *
+            (1 - smooth(identityStackProgress))
+        : 1;
     this.world.scale.multiplyScalar(
-      (directOpening ? 1 : framing) * (1 - 0.1 * swell)
+      (directOpening ? 1 : framing) * (1 - 0.1 * swell) * portraitClockScale
     );
     this.syncSwellCss(swell);
     // Après le prologue, l'objet garde une seule position à l'écran : il ne monte
@@ -1166,8 +1383,9 @@ export class StoryWorld3D {
         this.reduced || !this.animated
           ? targetOffset
           : this.contactOffset + (targetOffset - this.contactOffset) * 0.12;
-      this.world.position.x = this.contactOffset * 2.1;
-      this.world.position.y -= this.contactOffset;
+      const short = this.canvas.clientHeight <= 520;
+      this.world.position.x = this.contactOffset * (short ? 0.4 : 1.34);
+      this.world.position.y -= this.contactOffset * (short ? 0.55 : 0.68);
     }
     if (this.heroTablet) {
       const heroY = medallionOpening
@@ -1326,7 +1544,8 @@ export class StoryWorld3D {
         ? 1 - smooth((identityStackProgress - 0.5) / 0.23)
         : 1 - shellBurst,
       galaxyPresence,
-      heroPresence
+      heroPresence,
+      contactPresence
     );
     if (directOpening || medallionOpening) {
       this.liquid.visible = false;
@@ -1446,14 +1665,133 @@ export class StoryWorld3D {
     if (!this.programsReady) return;
     if (inspecting)
       this.medallion.quaternion.copy(this.world.quaternion).invert();
-    this.explorationRig.apply(
-      state?.exploration,
-      scene,
-      this.canvas.clientWidth,
-      this.canvas.clientHeight,
-      time,
-      this.reduced || !this.animated
-    );
+    const modularInspection =
+      this.explorationRig.journeyReady() && scene !== 'contact';
+    if (modularInspection)
+      this.explorationRig.apply(
+        state?.exploration,
+        scene,
+        this.canvas.clientWidth,
+        this.canvas.clientHeight,
+        time,
+        this.reduced || !this.animated
+      );
+    if (this.foundation) {
+      const frame = this.foundationFrame;
+      frame.time = time;
+      frame.scene = scene;
+      frame.previous = this.previousScene;
+      frame.crossing = crossing;
+      frame.crossingProgress = crossingProgress;
+      frame.mix = mix;
+      frame.sceneProgress = sceneProgress;
+      frame.accent.copy(accent);
+      frame.pointerX = this.pointer.x;
+      frame.pointerY = this.pointer.y;
+      frame.compact = this.compact;
+      frame.width = this.canvas.clientWidth;
+      frame.height = this.canvas.clientHeight;
+      frame.inspecting = inspecting;
+      frame.sculpture = Boolean(state?.sculpture?.scene === scene);
+      frame.animated = !this.reduced && this.animated;
+      frame.lite = this.liteMode;
+      frame.swell = swell;
+      frame.identity = identityPresence;
+      const journey =
+        SOLUTIONS_MODULAR && this.heroDirector instanceof JourneyDirector
+          ? this.heroDirector
+          : null;
+      if (!journey) this.foundation.apply(frame);
+      const journeyExploration = this.explorationRig.journeyState();
+      this.heroDirector?.apply(
+        {
+          time,
+          presence: identityPresence,
+          pointerX: this.pointer.x,
+          pointerY: this.pointer.y,
+          animated: frame.animated,
+          // Parcours modulaire : le cube de la Stack porte lui-même son exploration.
+          inspecting: inspecting && !journeyExploration,
+          exploration: journeyExploration,
+          compact: this.compact,
+          editorial: this.heroEditorial,
+          width: frame.width,
+          height: frame.height,
+          leaving: crossing === 'identity-stack',
+          galaxyRadii:
+            state?.sculpture?.scene === 'galaxy'
+              ? state.sculpture.radii
+              : undefined,
+          magnotesView:
+            state?.sculpture?.scene === 'magnotes'
+              ? KNOWLEDGE_VIEWS.indexOf(state.sculpture.view)
+              : undefined,
+          aigenRun:
+            state?.sculpture?.scene === 'studies' &&
+            state.sculpture.kind === 'aigen'
+              ? state.sculpture.tasks.map((task) => ({
+                  state: task.state,
+                  progress: task.progress,
+                }))
+              : undefined,
+          magnotesNotes:
+            state?.sculpture?.scene === 'magnotes'
+              ? state.sculpture.notes
+              : undefined,
+          siteguardianDiag:
+            state?.sculpture?.scene === 'studies' &&
+            state.sculpture.kind === 'siteguardian'
+              ? {
+                  state: state.sculpture.diagnostic.state,
+                  history: state.sculpture.diagnostic.history.map(
+                    (row) => row.probe
+                  ),
+                  active: state.sculpture.diagnostic.active !== null,
+                }
+              : undefined,
+        },
+        this.world,
+        [
+          this.clock,
+          this.medallionContent,
+          this.features.get('identity')?.group,
+          // Sans studio, rien du Hero d'origine ne doit rester suspendu au-dessus du monogramme.
+          this.lampSwing,
+          this.heroStage?.group,
+          this.lightShaft.mesh,
+          // Parcours modulaire : ni cube, ni éclats d'horloge ne survivent à la Stack d'origine.
+          this.stackCube ?? undefined,
+          this.features.get('stack')?.group,
+          // Sélection modulaire : la composition de cubes remplace les sceaux du GLB.
+          SOLUTIONS_MODULAR ? this.features.get('selection')?.group : undefined,
+          // Galaxy modulaire (PORT-3D-GALAXY-001) : la composition de cubes remplace l'astrolabe du GLB.
+          SOLUTIONS_MODULAR ? this.features.get('galaxy')?.group : undefined,
+          // Ludora modulaire (PORT-3D-LUDORA-001) : la salle des règles remplace le dé et le plateau du GLB.
+          SOLUTIONS_MODULAR ? this.features.get('ludora')?.group : undefined,
+          // MagNotes modulaire (PORT-3D-MAGNOTES-001) : le moteur de projections remplace le grimoire et ses fiches.
+          SOLUTIONS_MODULAR ? this.features.get('magnotes')?.group : undefined,
+          // Études modulaires (PORT-3D-AIGEN-001, PORT-3D-SITEGUARDIAN-001) : l'atelier de calcul puis le portique de
+          // vérification remplacent la lentille et l'œil du GLB des études.
+          SOLUTIONS_MODULAR ? this.features.get('studies')?.group : undefined,
+          // Contact modulaire (PORT-3D-CONTACT-003) : la lettre faite des cubes du parcours remplace la lettre scellée.
+          SOLUTIONS_MODULAR ? this.features.get('contact')?.group : undefined,
+        ]
+      );
+      if (journey)
+        this.foundation.apply(
+          frame,
+          journey.anchor.visible ? journey.studioPose : undefined
+        );
+    }
+    if (!modularInspection)
+      this.explorationRig.apply(
+        state?.exploration,
+        scene,
+        this.canvas.clientWidth,
+        this.canvas.clientHeight,
+        time,
+        this.reduced || !this.animated
+      );
     for (const entry of this.preparationMasks) {
       entry.visible = entry.node.visible;
       entry.node.visible = false;
@@ -1568,8 +1906,8 @@ export class StoryWorld3D {
     this.heroTablet = heroTablet;
     this.desktopFormCenterX = visibleWidth * 0.22;
     const lampCompact = compact || heroTablet;
-    this.bulbLight.intensity = lampCompact ? 24 : 30;
-    this.reflectorBounce.intensity = lampCompact ? 17 : 22;
+    this.bulbLight.intensity = lampCompact ? 19 : 24;
+    this.reflectorBounce.intensity = lampCompact ? 15 : 19;
     this.bulbLight.shadow.mapSize.set(
       lampCompact ? 256 : 512,
       lampCompact ? 256 : 512
@@ -1588,20 +1926,37 @@ export class StoryWorld3D {
       lampDepth
     );
     this.lampSwing.scale.setScalar(heroScale);
+    this.lampRest = this.lampSwing.position.clone();
+    const composition = presenceComposition(lampCompact);
+    this.lampPresenceScale = composition.scale;
+    this.lampLiftUnits =
+      composition.liftFraction *
+      2 *
+      (this.camera.position.z - lampDepth) *
+      Math.tan((42 * Math.PI) / 360);
     // Sur mobile la sculpture est proche : le faisceau s'éteint avant le texte.
-    this.lightShaft.mesh.scale.set(1, lampCompact ? 0.7 : 1, 1);
+    this.lightShaft.mesh.scale.set(0.61, lampCompact ? 0.6 : 0.85, 0.61);
     this.world.position.set(
       compact ? 0 : this.desktopFormCenterX,
       compact ? 3.3 : 0,
       0
     );
     this.world.scale.setScalar(compact ? 0.62 : Math.min(1.1, width / 1200));
+    if (this.heroDirector) {
+      this.heroEditorial =
+        readHeroComposition() === 'r1' && pickProfile(width) === 'editorial';
+      this.foundation?.setStudio(!this.heroEditorial);
+      this.heroDirector.invalidate();
+    }
+    this.foundation?.resize(height, compact);
     this.render(0);
   }
 
   destroy(): void {
     this.destroyed = true;
     this.handoffBindings.clear();
+    this.heroDirector?.dispose();
+    this.foundation?.dispose();
     this.explorationRig.dispose();
     this.initializedTextures.clear();
     window.clearTimeout(this.safetyTimer);
@@ -1960,8 +2315,9 @@ export class StoryWorld3D {
       left.slice(1).forEach((point) => strip.lineTo(point.x, point.y));
       right.reverse().forEach((point) => strip.lineTo(point.x, point.y));
       strip.closePath();
+      // La traverse s'inscrit dans le A avec un léger décalage d'usinage.
       const baseDepth =
-        strokeIndex === 2 ? 0.28 : strokeIndex === 3 ? 0.1 : -0.12;
+        strokeIndex === 2 ? -0.04 : strokeIndex === 3 ? 0.06 : -0.12;
       const shadow = new MeshStandardMaterial({
         color: '#0b1118',
         metalness: 0.62,
@@ -1972,9 +2328,9 @@ export class StoryWorld3D {
       const face = new MeshStandardMaterial({
         color: '#e9dfc8',
         emissive: '#9a7950',
-        emissiveIntensity: 0.75,
+        emissiveIntensity: 0.6,
         metalness: 0.9,
-        roughness: 0.36,
+        roughness: 0.42,
         envMap: this.metalReflection?.texture,
         envMapIntensity: 0.65,
         roughnessMap: this.identityRoughness,
@@ -1997,10 +2353,10 @@ export class StoryWorld3D {
       });
       const stroke = new Mesh(
         new ExtrudeGeometry(strip, {
-          depth: 0.42,
+          depth: 0.26,
           bevelEnabled: true,
-          bevelThickness: 0.065,
-          bevelSize: 0.06,
+          bevelThickness: 0.045,
+          bevelSize: 0.048,
           bevelSegments: 5,
           steps: 1,
           curveSegments: 1,
@@ -2008,7 +2364,7 @@ export class StoryWorld3D {
         [face, side]
       );
       const shadowStroke = new Mesh(stroke.geometry, shadow);
-      shadowStroke.position.set(-0.055, -0.075, baseDepth - 0.085);
+      shadowStroke.position.set(-0.035, -0.05, baseDepth - 0.065);
       stroke.position.z = baseDepth;
       stroke.castShadow = true;
       stroke.receiveShadow = true;
@@ -2024,7 +2380,7 @@ export class StoryWorld3D {
     this.addFeature('identity', identity, identityMaterials);
     this.buildClock();
 
-    this.buildSystemFeature();
+    if (!SOLUTIONS_MODULAR) this.buildSystemFeature();
     this.buildRibbonFeature(
       'solutions',
       [7, 5, 12],
@@ -2041,55 +2397,59 @@ export class StoryWorld3D {
     );
     this.buildRibbonFeature('studies', [12, 12], true, '#8fa2ed', '#dae3ff');
 
-    const galaxy = new Group();
-    const galaxyMaterials: Feature['materials'] = [];
-    for (let ring = 0; ring < 4; ring += 1) {
-      const points = Array.from({ length: 24 }, (_, index) =>
-        this.galaxyPoint(ring, (index / 24) * TAU)
-      );
-      const orbit = new CatmullRomCurve3(points, true, 'centripetal');
-      const glow = new MeshBasicMaterial({
-        color: ring % 2 === 0 ? '#7fafff' : '#7671e4',
+    if (!SOLUTIONS_MODULAR) {
+      const galaxy = new Group();
+      const galaxyMaterials: Feature['materials'] = [];
+      for (let ring = 0; ring < 4; ring += 1) {
+        const points = Array.from({ length: 24 }, (_, index) =>
+          this.galaxyPoint(ring, (index / 24) * TAU)
+        );
+        const orbit = new CatmullRomCurve3(points, true, 'centripetal');
+        const glow = new MeshBasicMaterial({
+          color: ring % 2 === 0 ? '#7fafff' : '#7671e4',
+          transparent: true,
+          opacity: 0.12,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        });
+        const metal = new MeshStandardMaterial({
+          color: ring === 2 ? '#bbdfff' : '#709bdf',
+          emissive: ring === 2 ? '#5e99ed' : '#304d99',
+          emissiveIntensity: 0.8,
+          metalness: 0.58,
+          roughness: 0.24,
+          transparent: true,
+          opacity: 0.88,
+        });
+        galaxy.add(new Mesh(new TubeGeometry(orbit, 96, 0.16, 8, true), glow));
+        galaxy.add(
+          new Mesh(new TubeGeometry(orbit, 96, 0.07, 10, true), metal)
+        );
+        galaxyMaterials.push(glow, metal);
+      }
+      const sunMaterial = new MeshStandardMaterial({
+        color: '#ffe6b4',
+        emissive: '#ffad56',
+        emissiveIntensity: 1.5,
+        metalness: 0.35,
+        roughness: 0.22,
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.98,
+      });
+      galaxy.add(new Mesh(new IcosahedronGeometry(0.3, 2), sunMaterial));
+      galaxyMaterials.push(sunMaterial);
+      const coronaMaterial = new MeshBasicMaterial({
+        color: '#ffca82',
+        transparent: true,
+        opacity: 0.045,
         blending: AdditiveBlending,
         depthWrite: false,
+        side: DoubleSide,
       });
-      const metal = new MeshStandardMaterial({
-        color: ring === 2 ? '#bbdfff' : '#709bdf',
-        emissive: ring === 2 ? '#5e99ed' : '#304d99',
-        emissiveIntensity: 0.8,
-        metalness: 0.58,
-        roughness: 0.24,
-        transparent: true,
-        opacity: 0.88,
-      });
-      galaxy.add(new Mesh(new TubeGeometry(orbit, 96, 0.16, 8, true), glow));
-      galaxy.add(new Mesh(new TubeGeometry(orbit, 96, 0.07, 10, true), metal));
-      galaxyMaterials.push(glow, metal);
+      galaxy.add(new Mesh(new SphereGeometry(0.5, 20, 12), coronaMaterial));
+      galaxyMaterials.push(coronaMaterial);
+      this.addFeature('galaxy', galaxy, galaxyMaterials);
     }
-    const sunMaterial = new MeshStandardMaterial({
-      color: '#ffe6b4',
-      emissive: '#ffad56',
-      emissiveIntensity: 1.5,
-      metalness: 0.35,
-      roughness: 0.22,
-      transparent: true,
-      opacity: 0.98,
-    });
-    galaxy.add(new Mesh(new IcosahedronGeometry(0.3, 2), sunMaterial));
-    galaxyMaterials.push(sunMaterial);
-    const coronaMaterial = new MeshBasicMaterial({
-      color: '#ffca82',
-      transparent: true,
-      opacity: 0.045,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-    galaxy.add(new Mesh(new SphereGeometry(0.5, 20, 12), coronaMaterial));
-    galaxyMaterials.push(coronaMaterial);
-    this.addFeature('galaxy', galaxy, galaxyMaterials);
 
     const ludora = new Group();
     const ludoraMaterials: Feature['materials'] = [];
@@ -2390,21 +2750,19 @@ export class StoryWorld3D {
           }
           if (material.name.includes('obsidian')) {
             material.color.set('#1a212a');
-            material.roughness = 0.3;
+            material.roughness = 0.42;
           }
           if (material.name.includes('graphite')) {
             material.color.set('#0b1118');
             material.roughness = 0.5;
           }
           if (material.name.includes('rune')) {
-            material.emissiveIntensity = 1.25;
+            material.emissiveIntensity = 0.48;
             material.envMapIntensity = 0.2;
           }
           if (material.name.includes('seam')) {
-            material.color.set('#4f8fd8');
-            material.emissive.set('#5aa8ff');
-            material.emissiveIntensity = 1.4;
-            material.envMapIntensity = 0;
+            material.emissiveIntensity = 0.06;
+            material.envMapIntensity = 0.48;
           }
           material.transparent = true;
           material.needsUpdate = true;
@@ -2433,12 +2791,7 @@ export class StoryWorld3D {
     });
   }
 
-  /** Charge un objet Blender fini et remplace la forme procédurale de la scène. */
-  /**
-   * Chargement des objets hors héros : les fichiers se téléchargent tous tout de
-   * suite (en parallèle), mais leur analyse se fait un par un, après l'apparition du
-   * héros, avec une pause entre chaque pour laisser les images respirer.
-   */
+  /** Enregistre la sculpture avant de choisir la priorité de son transfert. */
   private enqueueGlb(url: string, onLoad: (asset: GLTF) => void): void {
     const scenes: VisualScene[] = [
       'stack',
@@ -2460,14 +2813,36 @@ export class StoryWorld3D {
       install: onLoad,
     };
     this.requests.set(url, request);
-    void fetch(url, { signal: this.resourceAbort.signal })
-      .then((response) => (response.ok ? response.arrayBuffer() : undefined))
-      .then((bytes) => {
-        if (!bytes || this.destroyed) return;
-        request.bytes = bytes;
-        this.scheduleAsset(request);
-      })
-      .catch(() => undefined);
+  }
+
+  /** Une demande de scène passe devant les transferts de fond déjà lancés. */
+  private advanceDownloads(): void {
+    if (this.destroyed || this.paused) return;
+    const pending = [...this.requests.values()].filter(
+      (r) => !r.started && !r.installed
+    );
+    const start = (r: PendingAsset) => {
+      r.started = true;
+      this.downloads++;
+      void readModel(r.url, this.resourceAbort.signal)
+        .then((bytes) => {
+          if (this.destroyed) return;
+          r.bytes = bytes;
+          this.scheduleAsset(r);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          this.downloads--;
+          this.advanceDownloads();
+        });
+    };
+    for (const request of pending)
+      if (request.scene === this.activeScene) start(request);
+    if (!this.programsReady || this.saveData || document.hidden) return;
+    for (const request of pending) {
+      if (this.downloads >= 2) break;
+      if (!request.started) start(request);
+    }
   }
 
   private scheduleAsset(request: PendingAsset): void {
@@ -2480,14 +2855,14 @@ export class StoryWorld3D {
       run: async () => {
         if (request.installed || this.destroyed) return;
         if (!request.parsed) {
-          request.parsing ??= new Promise<GLTF | undefined>((resolve) => {
-            new GLTFLoader().parse(
-              request.bytes!,
-              window.location.origin + '/models/',
-              resolve,
-              () => resolve(undefined)
-            );
-          });
+          request.parsing ??= import('three/addons/loaders/GLTFLoader.js')
+            .then(({ GLTFLoader }) =>
+              new GLTFLoader().parseAsync(
+                request.bytes!,
+                window.location.origin + '/models/'
+              )
+            )
+            .catch(() => undefined);
           request.parsed = await request.parsing;
         }
         if (this.destroyed) {
@@ -2533,27 +2908,45 @@ export class StoryWorld3D {
   }
 
   private loadHeroGlb(url: string, install: (asset: GLTF) => void): void {
-    new GLTFLoader(this.loadingManager).load(url, (asset) => {
-      if (this.destroyed) {
-        this.discardAsset(asset);
-        return;
-      }
-      if (!this.programsReady) {
-        install(asset);
-        return;
-      }
-      const request: PendingAsset = {
-        url,
-        scene: 'identity',
-        parsed: asset,
-        installed: false,
-        install,
-        // Le buffer n'est pas relu : l'objet analysé survit à une restauration GPU.
-        bytes: new ArrayBuffer(0),
-      };
-      this.requests.set(url, request);
-      this.scheduleAsset(request);
-    });
+    if (
+      !url.endsWith('/lamp.glb') &&
+      this.activeScene !== 'identity' &&
+      this.activeScene !== 'stack'
+    ) {
+      this.enqueueGlb(url, install);
+      return;
+    }
+    this.loadingManager.itemStart(url);
+    void readModel(url, this.resourceAbort.signal)
+      .then(async (bytes) => {
+        const { GLTFLoader } =
+          await import('three/addons/loaders/GLTFLoader.js');
+        return new GLTFLoader().parseAsync(bytes, '/models/');
+      })
+      .then((asset) => {
+        if (this.destroyed) {
+          this.discardAsset(asset);
+          return;
+        }
+        if (!this.programsReady) {
+          install(asset);
+          return;
+        }
+        const request: PendingAsset = {
+          url,
+          scene: 'identity',
+          parsed: asset,
+          started: true,
+          installed: false,
+          install,
+          // Le buffer n'est pas relu : l'objet analysé survit à une restauration GPU.
+          bytes: new ArrayBuffer(0),
+        };
+        this.requests.set(url, request);
+        this.scheduleAsset(request);
+      })
+      .catch(() => undefined)
+      .finally(() => this.loadingManager.itemEnd(url));
   }
 
   private discardAsset(asset: GLTF): void {
@@ -2592,6 +2985,9 @@ export class StoryWorld3D {
       if (this.knownRenderables.has(object)) return;
       this.knownRenderables.add(object);
       this.allRenderables.push(object);
+      // Le comparateur monte ses objets à la demande. Une installation GLB
+      // ultérieure ne doit pas les masquer pendant sa propre préparation.
+      if (object.userData.duoPrototype) return;
       objects.push(object);
     });
     for (const object of this.knownRenderables) {
@@ -2607,6 +3003,73 @@ export class StoryWorld3D {
     for (const request of this.requests.values()) if (!request.prepared) return;
     this.resourcesReady = true;
     window.dispatchEvent(new Event('world-resources-ready'));
+  }
+
+  // Les pièces restent hors champ. Le parcours peut les utiliser immédiatement,
+  // même si le pilote termine encore la compilation en arrière-plan.
+  private prepareJourneyAhead(): void {
+    const director = this.heroDirector;
+    const renderer = this.renderer;
+    if (
+      !renderer ||
+      !(director instanceof JourneyDirector) ||
+      !SOLUTIONS_MODULAR
+    )
+      return;
+    const schedule = (part: 'clock' | 'stack' | 'galaxy') => {
+      const scene = part === 'clock' ? 'identity' : part;
+      this.preparation.enqueue({
+        key: 'journey:' + part,
+        scene,
+        idleOnly: true,
+        run: async () => {
+          const root = director.preparePiece(part);
+          if (!root) return;
+          const epoch = this.resourceEpoch;
+          const batch: Renderable[] = [];
+          root.traverseVisible((node) => {
+            if (
+              node instanceof Mesh ||
+              node instanceof Points ||
+              node instanceof Line
+            )
+              batch.push(node);
+          });
+          // La vue de compilation emprunte seulement les objets de la première pose.
+          const view = new Group();
+          view.children = batch;
+          await renderer.compileAsync(view, this.camera, this.scene);
+          if (epoch !== this.resourceEpoch || this.destroyed) return;
+          if (part !== 'stack') return;
+          let index = 0;
+          root.traverse((node) => {
+            if (
+              !(node instanceof Mesh) ||
+              !(node.material instanceof MeshBasicMaterial)
+            )
+              return;
+            const map = node.material.map;
+            if (!map) return;
+            this.preparation.enqueue({
+              key: 'journey:atlas:' + index++,
+              scene,
+              idleOnly: true,
+              run: () => renderer.initTexture(map),
+            });
+          });
+        },
+      });
+    };
+    if (this.activeScene === 'identity') {
+      schedule('clock');
+      if (!this.saveData) schedule('stack');
+    }
+    if (
+      this.activeScene === 'stack' ||
+      this.activeScene === 'solutions' ||
+      this.activeScene === 'selection'
+    )
+      schedule('galaxy');
   }
 
   private queueWarmup(): void {
@@ -2625,9 +3088,18 @@ export class StoryWorld3D {
               .filter(([chapter]) => chapter !== 'identity')
               .map(([, feature]) => feature.group)
           );
+          // Avant le recalage des bandes, les instances du lien profond peuvent
+          // encore être invisibles. Ne pas les bloquer derrière la file Stack.
+          const required =
+            this.heroDirector instanceof JourneyDirector &&
+            this.activeScene !== 'identity' &&
+            this.activeScene !== 'stack'
+              ? new Set<Object3D>(this.heroDirector.productMeshes())
+              : undefined;
           const { foreground, background } = initialPreparation(
             objects,
-            prototypes
+            prototypes,
+            required
           );
           // Le premier affichage attend sa propre préparation, pas l'horloge
           // future. Le masque reste posé sur celle-ci jusqu'à sa préparation.
@@ -2638,14 +3110,17 @@ export class StoryWorld3D {
         this.prepareRenderables('hero', undefined, objects, () => {
           this.warmupQueued = false;
           this.markReady();
+          this.advanceDownloads();
           for (const request of this.requests.values()) {
             if (request.installed) {
               request.prepared = true;
             }
           }
           this.canvas.style.visibility = this.paused ? 'hidden' : '';
+          this.introArmed = true;
           this.render(0);
           window.dispatchEvent(new Event('world-settled'));
+          this.prepareJourneyAhead();
         });
       },
     });
@@ -2858,24 +3333,6 @@ export class StoryWorld3D {
     });
   }
 
-  /** Charte titane / laiton : l'abat-jour devient graphite, le métal reste chaud. */
-  private tuneLampMaterial(material: MeshStandardMaterial): void {
-    const name = material.name.toLowerCase();
-    if (name.includes('cobalt enamel')) {
-      material.color.set('#1a212b');
-      material.metalness = 0.78;
-      material.roughness = 0.36;
-    } else if (name.includes('graphite powder')) {
-      material.color.set('#68757f');
-      material.metalness = 0.8;
-      material.roughness = 0.34;
-    } else if (name.includes('brass socket')) {
-      material.color.set('#9a7a3f');
-      material.metalness = 0.85;
-      material.roughness = 0.3;
-    }
-  }
-
   /** Gravure du monogramme au dos de l'horloge : le dos visible pendant la rotation n'est plus vide. */
   private addClockBackEngraving(root: Object3D): void {
     const back = root.getObjectByName('Back__dark_steel');
@@ -2890,9 +3347,9 @@ export class StoryWorld3D {
     canvas.height = 512;
     const context = canvas.getContext('2d');
     if (!context) return;
-    context.strokeStyle = '#e0a24a';
-    context.fillStyle = '#e0a24a';
-    context.lineWidth = 7;
+    context.strokeStyle = '#b58e56';
+    context.fillStyle = '#b58e56';
+    context.lineWidth = 4;
     context.beginPath();
     context.arc(256, 256, 238, 0, TAU);
     context.stroke();
@@ -2922,9 +3379,9 @@ export class StoryWorld3D {
       new PlaneGeometry(diameter, diameter),
       new MeshStandardMaterial({
         map: texture,
-        emissive: '#e0a24a',
+        emissive: '#bd9c6e',
         emissiveMap: texture,
-        emissiveIntensity: 0.7,
+        emissiveIntensity: 0.28,
         color: '#000000',
         metalness: 0,
         roughness: 0.6,
@@ -2955,7 +3412,13 @@ export class StoryWorld3D {
       )
     )
       brushed('#68757f', 0.55);
-    else if (/polished rhodium|satin rhodium|frosted ice/.test(name)) {
+    else if (name.includes('satin rhodium hour')) {
+      brushed('#c6bcaa', 0.38);
+      material.emissive.set('#413524');
+    } else if (name.includes('frosted ice minute')) {
+      brushed('#cad5df', 0.41);
+      material.emissive.set('#323e4a');
+    } else if (/polished rhodium|satin rhodium|frosted ice/.test(name)) {
       brushed('#b4bec6', 0.34);
       material.emissive.set('#2a2218');
     } else if (
@@ -2973,11 +3436,11 @@ export class StoryWorld3D {
     } else if (/luminous cyan/.test(name)) {
       material.color.set('#e0a24a');
       material.emissive.set('#e0a24a');
-      material.emissiveIntensity = 0.9;
+      material.emissiveIntensity = 0.55;
     } else if (/luminous numerals/.test(name)) {
       material.color.set('#f2e6cf');
       material.emissive.set('#e8c98e');
-      material.emissiveIntensity = 0.7;
+      material.emissiveIntensity = 0.49;
     }
   }
 
@@ -3005,7 +3468,7 @@ export class StoryWorld3D {
     if (name.includes('brass')) material.envMapIntensity = 0.9;
     if (name.includes('rune')) {
       // L'émission forte du GLB brûle les couleurs : on la ramène à l'accent.
-      material.emissiveIntensity = 1.25;
+      material.emissiveIntensity = name.startsWith('SEAL') ? 0.48 : 0.58;
       material.envMapIntensity = 0.2;
     }
     if (name.includes('sun')) {
@@ -3015,7 +3478,7 @@ export class StoryWorld3D {
       material.envMapIntensity = 0;
     }
     if (name.includes('seal glow') || name.includes('pupil')) {
-      material.emissiveIntensity = 1.6;
+      material.emissiveIntensity = name.startsWith('ART') ? 0.85 : 1.6;
       material.envMapIntensity = 0;
     }
     if (name.includes('lens glass')) {
@@ -3029,10 +3492,17 @@ export class StoryWorld3D {
       material.bumpScale = 0.012;
     }
     if (name.includes('energy')) {
-      material.emissiveIntensity = 1.3;
+      material.emissiveIntensity = 0.42;
       material.envMapIntensity = 0.2;
     }
     this.applyCraftedDetail(material);
+    if (name.startsWith('LETTER / ')) {
+      const finish = LETTER_FINISHES[name.slice('LETTER / '.length)];
+      if (finish) {
+        material.color.set(finish[0]);
+        material.envMapIntensity = finish[1];
+      }
+    }
   }
 
   /**
@@ -3047,8 +3517,9 @@ export class StoryWorld3D {
     material.roughnessMap = null;
     material.bumpMap = null;
     // Tranche des pages MagNotes : dorure sur les côtés du bloc de papier.
+    const letterPaper = kind === 'paper' && material.name.startsWith('LETTER');
     const gilt = /^BOOK.*paper/i.test(material.name)
-      ? { color: [0.86, 0.66, 0.27] as [number, number, number], mix: 0.6 }
+      ? { color: [0.86, 0.66, 0.27] as [number, number, number], mix: 0.24 }
       : undefined;
     // Matières non métalliques : le reflet froid d'environnement les rendrait argentées.
     if (kind === 'paper') {
@@ -3064,7 +3535,7 @@ export class StoryWorld3D {
     applyMaterialDetail(
       material,
       kind,
-      this.compact ? 0.8 : 1,
+      letterPaper ? (this.compact ? 0.34 : 0.46) : this.compact ? 0.8 : 1,
       gilt,
       !this.compact
     );
@@ -3086,6 +3557,65 @@ export class StoryWorld3D {
         );
       }
     );
+  }
+
+  /**
+   * Sélection modulaire (PORT-3D-SELECTION-001) : les sceaux du GLB ne sont plus montrés, mais ils restent
+   * les trois points de départ du raccord vers l'astrolabe. On les pose sur le projet que Sélection
+   * précède (Galaxy) : les anneaux naissent de la composition, qui s'y replie.
+   */
+  private alignSelectionSeals(): void {
+    const director = this.heroDirector;
+    if (!(director instanceof JourneyDirector)) return;
+    if (this.selectionSeals.length !== 3) return;
+    if (!director.handoff(this.handoffPoint)) return;
+    for (const { pivot } of this.selectionSeals) {
+      if (!pivot.parent) continue;
+      pivot.parent.updateWorldMatrix(true, false);
+      pivot.position.copy(
+        pivot.parent.worldToLocal(this.scratchHandoff.copy(this.handoffPoint))
+      );
+    }
+  }
+
+  /**
+   * Galaxy modulaire : les anneaux du GLB ne sont plus montrés, mais ils restent les points de départ du
+   * raccord vers Ludora (anneaux → dé). On les pose au centre de la composition de Galaxy : le dé naît où la
+   * matière se replie.
+   */
+  private alignGalaxyRings(): void {
+    const director = this.heroDirector;
+    if (!(director instanceof JourneyDirector)) return;
+    if (this.galaxyRingSpins.length !== 3) return;
+    if (!director.handoff(this.handoffPoint, 'galaxy')) return;
+    for (const ring of this.galaxyRingSpins) {
+      if (!ring.parent) continue;
+      ring.parent.updateWorldMatrix(true, false);
+      ring.position.copy(
+        ring.parent.worldToLocal(this.scratchHandoff.copy(this.handoffPoint))
+      );
+    }
+  }
+
+  /**
+   * Ludora modulaire : le dé et les tuiles du GLB ne sont plus montrés, mais ils restent les points de départ du
+   * raccord vers MagNotes (dé → livre, tuiles → fiches). On les pose au centre de la salle des règles : le livre et
+   * les fiches naissent où la matière se replie.
+   */
+  private alignLudoraProxies(): void {
+    const director = this.heroDirector;
+    if (!(director instanceof JourneyDirector)) return;
+    if (!director.handoff(this.handoffPoint, 'ludora')) return;
+    const names = ['DICE__die_pivot'];
+    for (let k = 1; k <= 6; k += 1) names.push(`DICE__tile_${k}_pivot`);
+    for (const name of names) {
+      const pivot = this.craftedNodes.get(name);
+      if (!pivot?.parent) continue;
+      pivot.parent.updateWorldMatrix(true, false);
+      pivot.position.copy(
+        pivot.parent.worldToLocal(this.scratchHandoff.copy(this.handoffPoint))
+      );
+    }
   }
 
   private updateSelectionSeals(time: number, appear: number): void {
@@ -3126,8 +3656,8 @@ export class StoryWorld3D {
   private updateGalaxyAstrolabe(time: number, appear: number): void {
     const group = this.features.get('galaxy')?.group;
     if (!group || this.galaxyRingSpins.length === 0) return;
-    group.scale.setScalar((this.compact ? 1.45 : 1.2) * (0.6 + 0.4 * appear));
-    group.position.y = this.compact ? 0.3 : 0;
+    group.scale.setScalar((this.compact ? 1.33 : 1.15) * (0.6 + 0.4 * appear));
+    group.position.y = this.compact ? -0.16 : -0.06;
     group.rotation.set(-0.28, 0.5 + Math.sin(time * 0.25) * 0.2, 0);
     // Les anneaux tournent autour de leur axe, plus vite à l'apparition.
     this.galaxyRingSpins.forEach((spin, index) => {
@@ -3356,7 +3886,7 @@ export class StoryWorld3D {
       const letter = this.craftedNodes.get('LETTER__letter_pivot');
       const seal = this.features
         .get('contact')
-        ?.group.getObjectByName('LETTER__seal');
+        ?.group.getObjectByName('LETTER__seal_pivot');
       if (!lens || !eye || !letter || !seal) return;
       pairs.push(
         { from: lens, to: letter, incoming: true },
@@ -3731,14 +4261,24 @@ export class StoryWorld3D {
         ? projection
         : undefined;
     eye.visible = !live || live.kind === 'siteguardian';
-    lens.visible = !live || live.kind === 'aigen';
+    // Parcours modulaire : AIGen a sa propre sculpture, la lentille du GLB ne reste pas à côté de l'œil de SiteGuardian.
+    lens.visible = !SOLUTIONS_MODULAR && (!live || live.kind === 'aigen');
     eye.position.copy(this.craftedBase.get(eye.name)!);
     lens.position.copy(this.craftedBase.get(lens.name)!);
     if (live?.kind === 'aigen') lens.position.set(0, 0.15, 0);
-    if (live?.kind === 'siteguardian') eye.position.set(0, 0, 0);
+    if (live?.kind === 'siteguardian' || SOLUTIONS_MODULAR)
+      eye.position.set(0, 0, 0);
+    const displayScale = this.compact
+      ? innerHeight > innerWidth
+        ? 0.86
+        : 0.66
+      : 0.85;
+    // Parcours modulaire : la matière des études remplace l'œil, qui ne reparaît jamais.
+    const reveal = SOLUTIONS_MODULAR ? 0 : 1;
     group.scale.setScalar(
-      (live ? (this.compact ? 1.08 : 1.3) : this.compact ? 0.66 : 0.85) *
-        (0.75 + 0.25 * appear)
+      (live || SOLUTIONS_MODULAR ? (this.compact ? 1.08 : 1.3) : displayScale) *
+        (0.75 + 0.25 * appear) *
+        Math.max(1e-4, reveal)
     );
     group.rotation.set(-0.05, 0.2, 0);
     // L'œil balaie lentement la scène ; l'anneau de veille tourne autour.
@@ -3822,10 +4362,16 @@ export class StoryWorld3D {
     const group = this.features.get('contact')?.group;
     const letter = this.craftedNodes.get('LETTER__letter_pivot');
     if (!group || !letter) return;
-    group.scale.setScalar(1.1 * (0.75 + 0.25 * appear));
-    // Sur mobile la lettre monte : elle laisse le surtitre dégagé.
-    group.position.y = this.compact ? 0.45 : 0;
-    group.rotation.set(-0.08, 0.3, 0);
+    const short = this.compact && this.canvas.clientHeight <= 520;
+    const displayScale = short ? 2.92 : this.compact ? 1.55 : 1.62;
+    group.scale.setScalar(
+      displayScale * (1 - 0.12 * this.contactOffset) * (0.75 + 0.25 * appear)
+    );
+    // La lettre trouve sa place à droite du texte en paysage et sous la
+    // suspension sur les autres écrans. La lampe garde son point d'attache.
+    group.position.x = short ? 2.45 * appear : 0;
+    group.position.y = (short ? -1.05 : this.compact ? 0.37 : 0.72) * appear;
+    group.rotation.set(-0.09, 0.34, 0.025);
     // La lettre se retourne en arrivant puis flotte, sceau tourné vers le visiteur.
     letter.rotation.set(
       Math.sin(time * 0.6) * 0.05,
@@ -3892,17 +4438,17 @@ export class StoryWorld3D {
           material.envMapIntensity = 0.9;
           if (material.name.includes('titanium')) {
             // Métal brossé : stries et micro-entailles de la carte d'identité.
-            material.color.set('#68757f');
+            material.color.set('#77848e');
             material.metalness = 1;
             material.envMapIntensity = 0.85;
             material.roughnessMap = this.identityRoughness;
             material.bumpMap = this.identityRoughness;
             material.bumpScale = 0.03;
-            material.roughness = 0.62;
+            material.roughness = 0.54;
           }
           if (material.name.includes('rune')) {
             // L'émission forte du GLB brûle les couleurs : on la ramène à l'accent.
-            material.emissiveIntensity = 1.25;
+            material.emissiveIntensity = 0.5;
             material.envMapIntensity = 0.2;
           }
           if (material.name.includes('brass')) material.envMapIntensity = 0.6;
@@ -3920,7 +4466,7 @@ export class StoryWorld3D {
             // L'émission du GLB sature en blanc sous le tone mapping.
             material.color.set('#2f7fc4');
             material.emissive.set('#3b9dff');
-            material.emissiveIntensity = 1.3;
+            material.emissiveIntensity = 0.66;
             material.envMapIntensity = 0;
           }
           material.needsUpdate = true;
@@ -4366,10 +4912,10 @@ export class StoryWorld3D {
     this.lampSwing.name = 'LAMP_SWING_RUNTIME';
     this.lampSwing.visible = false;
     this.scene.add(this.lampSwing);
-    // Le filament visible et cette source ponctuelle partagent le même centre.
-    // Les autres éclairages du récit ne touchent ni la lampe ni l'horloge.
-    const source = new Vector3(0, -1.76, 0);
-    this.bulbLight.position.copy(source);
+    // Le point d'éclairage du musée conserve la pose et les ombres historiques.
+    // Le halo et la diffusion visible partent de la nouvelle bobine.
+    const filamentCenter = new Vector3(0, -1.378, 0);
+    this.bulbLight.position.set(0, -1.69, 0);
     this.bulbLight.layers.set(1);
     this.bulbLight.layers.enable(0);
     // L'ampoule garde le calque de la lampe ; le modelé latéral partage celui
@@ -4382,17 +4928,17 @@ export class StoryWorld3D {
     this.bulbLight.shadow.radius = 2;
     this.lampSwing.add(this.bulbLight);
     // Le même réflecteur éclaire le cadran et les formes qui lui succèdent.
-    this.reflectorBounce.position.set(0, -1.28, 0);
-    this.reflectorBounce.target.position.set(0.42, -4.02, -1.15);
+    this.reflectorBounce.position.set(0, -1.33, 0);
+    this.reflectorBounce.target.position.set(0, -4.02, 0);
     this.reflectorBounce.layers.set(2);
     this.reflectorBounce.layers.enable(0);
     this.lampSwing.add(this.reflectorBounce, this.reflectorBounce.target);
-    this.filamentGlow.position.copy(source);
-    this.filamentGlow.scale.set(1.05, 1.05, 1);
+    this.filamentGlow.position.copy(filamentCenter);
+    this.filamentGlow.scale.set(0.32, 0.32, 1);
     this.filamentGlow.layers.set(1);
     this.lampSwing.add(this.filamentGlow);
     // Faisceau visible sous le réflecteur : la lampe éclaire l'atelier.
-    this.lightShaft.mesh.position.set(0, -1.5, 0);
+    this.lightShaft.mesh.position.copy(filamentCenter);
     this.lightShaft.mesh.layers.set(1);
     this.lampSwing.add(this.lightShaft.mesh);
     this.loadHeroGlb('/models/lamp.glb', (asset) => {
@@ -4401,47 +4947,40 @@ export class StoryWorld3D {
       asset.scene.traverse((object) => {
         object.layers.set(1);
         if (!(object instanceof Mesh)) return;
-        object.castShadow =
-          object.name.startsWith('Shade /') ||
-          object.name.startsWith('Socket /') ||
-          object.name.startsWith('Canopy /');
         object.receiveShadow = true;
-        if (object.name === 'Bulb / clear glass envelope') {
-          object.castShadow = false;
+        // Le chargeur glTF conserve ici le nom Blender complet.
+        const name: unknown = object.userData.name;
+        if (
+          name === 'Bulb / clear glass envelope' ||
+          name === 'Bulb / glass stem'
+        ) {
           object.receiveShadow = false;
           const glass = object.material;
           if (glass instanceof MeshPhysicalMaterial) {
-            // Pas de transmission : elle redessine toute la scène opaque à chaque image.
-            // Un verre transparent à vernis (clearcoat) donne le même aspect pour une ampoule.
+            // Le GLB donne le profil et l'IOR. En temps réel, la paroi est
+            // transparente au centre et accroche le reflet aux angles rasants.
             glass.transmission = 0;
-            glass.ior = 1.45;
             glass.thickness = 0;
-            glass.roughness = 0.045;
-            glass.clearcoat = 0.2;
-            glass.clearcoatRoughness = 0.03;
             glass.transparent = true;
-            glass.opacity = 0.1;
             glass.depthWrite = false;
+            glass.opacity = name === 'Bulb / glass stem' ? 0.24 : 0.044;
+            if (name === 'Bulb / clear glass envelope') {
+              glass.onBeforeCompile = (shader) => {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  '#include <opaque_fragment>',
+                  `#include <opaque_fragment>
+                  float glassRim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+                  gl_FragColor.a += 0.38 * pow(glassRim, 2.5);`
+                );
+              };
+            }
           }
         }
-        // Autres verres de l'ampoule (tige) : même traitement, sans passe de transmission.
-        if (
-          object.name !== 'Bulb / clear glass envelope' &&
-          object.material instanceof MeshPhysicalMaterial &&
-          object.material.transmission > 0
-        ) {
-          const glass = object.material;
-          glass.transmission = 0;
-          glass.thickness = 0;
-          glass.transparent = true;
-          glass.opacity = 0.15;
-          glass.depthWrite = false;
-        }
-        if (object.name === 'Filament / glowing coil') {
+        if (name === 'Filament / glowing coil') {
           const filament = object.material;
           if (filament instanceof MeshStandardMaterial) {
             this.filamentMaterial = filament;
-            filament.emissive.set('#ff9d51');
+            filament.emissive.set('#ffc48a');
           }
         }
         const meshMaterials = Array.isArray(object.material)
@@ -4452,10 +4991,31 @@ export class StoryWorld3D {
         });
       });
       materials.forEach((material) => {
-        this.tuneLampMaterial(material);
-        if (material.name.toLowerCase().includes('porcelain reflector')) {
+        material.envMap = this.metalReflection?.texture ?? null;
+        material.envMapIntensity = /enamel|glass|brass/.test(material.name)
+          ? 0.84
+          : 0.28;
+        const lampPart = material.name.toLowerCase();
+        if (lampPart.includes('porcelain reflector')) {
+          // La porcelaine garde son albédo ivoire ; le lobe du filament et
+          // l'épaule locale remplacent l'atténuation uniforme précédente.
+          material.color.multiplyScalar(LAMP_REFLECTOR_ALBEDO);
           this.lampReflector = material;
           this.lampReflectorColor = material.color.clone();
+          applyLampFinish(material, 'reflector');
+        } else if (lampPart.includes('brass')) {
+          applyLampFinish(material, 'brass');
+        } else if (!/glass|tungsten/.test(lampPart)) {
+          applyLampFinish(material, 'metal');
+        }
+        if (
+          lampPart.includes('midnight enamel') &&
+          material instanceof MeshPhysicalMaterial
+        ) {
+          // Un vernis plus tendu et un reflet un peu plus présent dessinent la coque.
+          material.clearcoat = LAMP_ENAMEL_COAT;
+          material.clearcoatRoughness = 0.12;
+          material.envMapIntensity = LAMP_ENAMEL_REFLECTION;
         }
         this.lampMaterials.push(material);
       });
@@ -4603,6 +5163,55 @@ export class StoryWorld3D {
     });
   }
 
+  /**
+   * Mise en scène de la suspension : présence au héros, puis entrée lumineuse
+   * jouée une fois. Seule la position du groupe change : matières, lumières et
+   * ombres restent celles de la finition optique.
+   */
+  private stageLamp(time: number, identityPresence: number): void {
+    const lampCompact = this.compact || this.heroTablet;
+    // La présence appartient au héros : elle revient à la position de repos dans
+    // la première demi-page de défilement, sans à-coup ni dépendance au temps.
+    const hero =
+      identityPresence *
+      (1 - smooth(window.scrollY / Math.max(1, innerHeight * 0.55)));
+    const scale = 1 + (this.lampPresenceScale - 1) * hero;
+    const lift = this.lampLiftUnits * hero;
+    let state: IntroState = { scale: 1, light: 1, swing: 0 };
+    if (!this.reduced && this.animated) {
+      if (this.introArmed && this.introStart < 0 && time > 0)
+        this.introStart = time + 250;
+      if (time > 0 && this.introStart >= 0)
+        this.introElapsed = time - this.introStart;
+      // Un défilement achève l'entrée : retour fluide, aucune attente imposée.
+      if (this.introCancel < 0 && window.scrollY > 80 && time > 0)
+        this.introCancel = time;
+      const raw = this.introArmed
+        ? introState(this.introElapsed, lampCompact)
+        : introRest(lampCompact);
+      const keep =
+        this.introCancel < 0 ? 1 : 1 - smooth((time - this.introCancel) / 450);
+      const done = this.introArmed && this.introElapsed >= INTRO_MS;
+      state = done
+        ? { scale: 1, light: 1, swing: 0 }
+        : {
+            scale: 1 + (raw.scale - 1) * keep,
+            light: 1 + (raw.light - 1) * keep,
+            swing: raw.swing * keep,
+          };
+    }
+    this.lampIntro = state;
+    const total = scale * state.scale;
+    const placed = stagedPlacement(
+      this.lampRest,
+      this.camera.position.z,
+      total,
+      lift
+    );
+    this.lampSwing.position.set(placed.x, placed.y, placed.z);
+    this.lampSwing.rotation.z = state.swing;
+  }
+
   private updateClock(
     scene: VisualScene,
     crossing: Crossing,
@@ -4611,7 +5220,8 @@ export class StoryWorld3D {
     medallionOpening: boolean,
     shellPresence: number,
     galaxyPresence: number,
-    heroPresence: number
+    heroPresence: number,
+    contactPresence: number
   ): void {
     const active =
       medallionOpening ||
@@ -4678,35 +5288,63 @@ export class StoryWorld3D {
       material.color.copy(start).lerp(end, directProgress === null ? morph : 0);
     });
     this.lampSwing.visible = this.lampReady;
+    // Au Contact, le verre garde sa chaleur et le reflet laisse lire le papier bleu.
+    this.bulbLight.color
+      .copy(BULB_COLOR)
+      .lerp(CONTACT_BULB_COLOR, contactPresence);
+    this.reflectorBounce.color
+      .copy(BOUNCE_COLOR)
+      .lerp(CONTACT_BOUNCE_COLOR, contactPresence);
     this.bulbLight.intensity =
-      (this.compact || this.heroTablet ? 24 : 30) *
+      (this.compact || this.heroTablet ? 19 : 24) *
       this.lampLab.power *
+      (1 - 0.49 * contactPresence) *
       (1 - 0.28 * galaxyPresence) *
       (1 - 0.18 * heroPresence) *
-      (1 + 0.35 * this.crossingSwell);
+      (1 + 0.35 * this.crossingSwell) *
+      this.lampIntro.light;
     this.lightShaft.setIntensity(
-      this.lampLab.power *
+      0.29 *
+        this.lampIntro.light *
+        this.lampLab.power *
+        (1 - 0.78 * contactPresence) *
         (1 - 0.3 * galaxyPresence) *
         (1 - 0.2 * heroPresence) *
         (1 + 0.3 * this.crossingSwell)
     );
     this.reflectorBounce.intensity =
-      (this.compact || this.heroTablet ? 17 : 22) *
+      (this.compact || this.heroTablet ? 15 : 19) *
       this.lampLab.power *
+      (1 - 0.31 * contactPresence) *
       (1 - 0.32 * galaxyPresence) *
       (1 - 0.2 * heroPresence) *
-      (1 + 0.3 * this.crossingSwell);
+      (1 + 0.3 * this.crossingSwell) *
+      this.lampIntro.light;
     this.filamentGlowMaterial.opacity =
-      (this.compact || this.heroTablet ? 0.35 : 0.45) *
+      (this.compact || this.heroTablet ? 0.13 : 0.21) *
+      Math.min(1.2, this.lampIntro.light) *
       (1 - 0.55 * galaxyPresence) *
-      (1 - 0.35 * heroPresence);
+      (1 - 0.35 * heroPresence) *
+      (1 - 0.18 * contactPresence);
     if (this.filamentMaterial)
       this.filamentMaterial.emissiveIntensity =
-        2.7 * (1 - 0.5 * galaxyPresence) * (1 - 0.25 * heroPresence);
-    if (this.lampReflector && this.lampReflectorColor)
+        3.1 *
+        this.lampIntro.light *
+        (1 - 0.38 * galaxyPresence) *
+        (1 - 0.22 * heroPresence);
+    if (this.lampReflector && this.lampReflectorColor) {
+      // Réduite à 0,64, la suspension rapproche la paroi de la source : même
+      // éclairement apparent qu'au bureau pour environ 0,2 d'albédo effectif.
+      const compactExposure = 0.075;
       this.lampReflector.color
         .copy(this.lampReflectorColor)
-        .multiplyScalar((1 - 0.55 * galaxyPresence) * (1 - 0.3 * heroPresence));
+        .multiplyScalar(
+          (this.compact || this.heroTablet ? compactExposure : 1) *
+            (1 - 0.18 * contactPresence) *
+            (1 - 0.4 * galaxyPresence) *
+            (1 - 0.25 * heroPresence)
+        );
+    }
     this.clockMaterials.forEach((material, index) => {
       const finish = this.clockFinishes.get(material);
       if (finish) {
@@ -4881,7 +5519,12 @@ export class StoryWorld3D {
                       ? project === 'magnotes'
                         ? 1 - smooth((crossingProgress - 0.5) / 0.2)
                         : project === 'studies'
-                          ? smooth((crossingProgress - 0.4) / 0.2)
+                          ? // MagNotes modulaire : les études n'apparaissent qu'une fois la file de fiches repliée.
+                            smooth(
+                              (crossingProgress -
+                                (SOLUTIONS_MODULAR ? 0.62 : 0.4)) /
+                                0.22
+                            )
                           : 0
                       : crossing === 'studies-contact'
                         ? project === 'studies'
@@ -4992,7 +5635,9 @@ export class StoryWorld3D {
     );
     const motion = this.reduced ? 0 : time * 0.001;
     this.updateSelectionSeals(motion, this.featureAppear('selection'));
+    this.alignSelectionSeals();
     this.updateGalaxyAstrolabe(motion, this.featureAppear('galaxy'));
+    this.alignGalaxyRings();
     this.galaxySignature.update(
       this.featureAppear('galaxy'),
       motion,
@@ -5000,6 +5645,7 @@ export class StoryWorld3D {
       this.liteMode
     );
     this.updateLudoraDice(motion, this.featureAppear('ludora'));
+    this.alignLudoraProxies();
     this.updateMagnotesGrimoire(motion, this.featureAppear('magnotes'));
     this.updateStudiesArtifacts(motion, this.featureAppear('studies'));
     this.updateContactLetter(motion, this.featureAppear('contact'));

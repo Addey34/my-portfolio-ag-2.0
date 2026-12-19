@@ -1,7 +1,8 @@
-import type { SmoothScroll } from '@/core/SmoothScroll';
+﻿import type { SmoothScroll } from '@/core/SmoothScroll';
 import { CONTACT_EMAIL } from '@/content/contact';
-import { CASE_STUDIES, PROJECTS } from '@/content/projects';
+import { PROJECTS, PUBLIC_STUDIES } from '@/content/projects';
 import { onLocaleChange, replaceStoryHash, t, toggleLocale } from '@/i18n';
+import type { Colophon } from '@/ui/Colophon';
 
 /**
  * Command palette: keyboard navigation in a Raycast-like style.
@@ -14,6 +15,8 @@ interface Command {
   id: string;
   group: 'nav' | 'projects' | 'actions';
   label: () => string;
+  /** Alias façon terminal, affiché à droite et reconnu par le filtre. */
+  alias?: string;
   run: () => void;
 }
 
@@ -25,6 +28,7 @@ export class CommandPalette {
   private filtered: Command[] = [];
   private active = 0;
   private open = false;
+  private trigger?: HTMLElement;
   private lastFocused: HTMLElement | null = null;
   private readonly onDocumentKeydown = (event: KeyboardEvent): void => {
     if (!this.open) return;
@@ -48,7 +52,10 @@ export class CommandPalette {
     focusable[next].focus();
   };
 
-  constructor(private readonly scroll: SmoothScroll) {
+  constructor(
+    private readonly scroll: SmoothScroll,
+    private readonly colophon?: Pick<Colophon, 'open' | 'available'>
+  ) {
     this.commands = this.buildCommands();
     this.root = this.buildDom();
     this.input = this.root.querySelector('.palette__input') as HTMLInputElement;
@@ -64,50 +71,72 @@ export class CommandPalette {
       {
         id: 'top',
         group: 'nav',
-        label: () => t('nav.hero'),
+        label: () => t('rail.top'),
+        alias: 'cd ~',
         run: () => this.go(0),
       },
       {
         id: 'intro',
         group: 'nav',
         label: () => t('nav.intro'),
+        alias: 'whoami',
         run: () => this.go('#intro'),
+      },
+      {
+        id: 'stack',
+        group: 'nav',
+        label: () => t('rail.stack'),
+        alias: 'stack',
+        run: () => this.go('#stack'),
       },
       {
         id: 'freelance',
         group: 'nav',
         label: () => t('nav.freelance'),
+        alias: 'services',
         run: () => this.go('#freelance'),
       },
       {
         id: 'projects',
         group: 'nav',
         label: () => t('nav.projects'),
+        alias: 'ls projects',
         run: () => this.go('#projects'),
       },
       {
         id: 'contact',
         group: 'nav',
         label: () => t('nav.contact'),
+        alias: 'mail',
         run: () => this.go('#contact'),
       },
     ];
 
     const projects: Command[] = PROJECTS.map((p) => ({
-      id: `project-${p.id}`,
+      id: 'project-' + p.id,
       group: 'projects',
       label: () => p.name,
-      run: () => this.go(`#${p.id}`),
+      run: () => this.go('#' + p.id),
     }));
-
-    const studies: Command[] = CASE_STUDIES.map((study) => ({
+    const studies: Command[] = PUBLIC_STUDIES.map((study) => ({
       id: `study-${study.id}`,
       group: 'projects',
       label: () => study.name,
-      run: () => this.go(`#${study.id}`),
+      run: () => this.go('#studies'),
     }));
 
     const actions: Command[] = [
+      ...(this.colophon?.available
+        ? [
+            {
+              id: 'colophon',
+              group: 'actions' as const,
+              label: () => t('palette.colophon'),
+              alias: 'cat README',
+              run: () => this.colophon?.open(),
+            },
+          ]
+        : []),
       {
         id: 'lang',
         group: 'actions',
@@ -118,6 +147,7 @@ export class CommandPalette {
         id: 'github',
         group: 'actions',
         label: () => t('action.github'),
+        alias: 'git remote',
         run: () =>
           window.open('https://github.com/Addey34', '_blank', 'noopener'),
       },
@@ -149,7 +179,7 @@ export class CommandPalette {
     root.hidden = true;
     root.innerHTML = `
       <div class="palette__backdrop" data-close></div>
-      <div class="palette__panel" role="dialog" aria-modal="true">
+      <div id="command-dialog" class="palette__panel" role="dialog" aria-modal="true">
         <input
           class="palette__input"
           type="text"
@@ -206,6 +236,10 @@ export class CommandPalette {
    * the active language changes.
    */
   attachTrigger(el: HTMLElement): void {
+    this.trigger = el;
+    const hint = el.querySelector('kbd');
+    if (hint && /Mac|iPhone|iPad/.test(navigator.platform))
+      hint.textContent = '⌘ K';
     el.addEventListener('click', () => this.toggle());
   }
 
@@ -216,6 +250,7 @@ export class CommandPalette {
 
   private show(): void {
     this.open = true;
+    this.trigger?.setAttribute('aria-expanded', 'true');
     this.lastFocused = document.activeElement as HTMLElement | null;
     this.root.hidden = false;
     this.input.value = '';
@@ -227,6 +262,7 @@ export class CommandPalette {
   private close(): void {
     if (!this.open) return;
     this.open = false;
+    this.trigger?.setAttribute('aria-expanded', 'false');
     this.root.hidden = true;
     // Un saut natif désynchroniserait l'origine de Lenis avant la commande.
     this.lastFocused?.focus({ preventScroll: true });
@@ -242,7 +278,11 @@ export class CommandPalette {
   private filter(): void {
     const q = this.input.value.trim().toLowerCase();
     this.filtered = q
-      ? this.commands.filter((c) => c.label().toLowerCase().includes(q))
+      ? this.commands.filter(
+          (c) =>
+            c.label().toLowerCase().includes(q) ||
+            Boolean(c.alias?.toLowerCase().includes(q))
+        )
       : this.commands;
     this.renderList();
   }
@@ -276,6 +316,13 @@ export class CommandPalette {
       li.id = 'palette-option-' + i;
       li.tabIndex = -1;
       li.textContent = cmd.label();
+      if (cmd.alias) {
+        const alias = document.createElement('code');
+        alias.className = 'palette__alias';
+        alias.textContent = cmd.alias;
+        alias.setAttribute('aria-hidden', 'true');
+        li.append(alias);
+      }
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', String(i === this.active));
       if (i === this.active) li.classList.add('is-active');

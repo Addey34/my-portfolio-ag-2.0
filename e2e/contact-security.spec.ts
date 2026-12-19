@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { blockEntryModule, openPortfolioUI, uiTest } from './entry-module';
+import {
+  captureContact,
+  blockEntryModule,
+  openPortfolioUI,
+  uiTest,
+} from './entry-module';
 
 const marker = 'SYNTHETIC_PORT_SEC_001';
 const address = 'synthetic@example.invalid';
@@ -52,16 +57,7 @@ uiTest(
     test.setTimeout(120_000);
     page.setDefaultTimeout(25_000);
     const leaks = await guard(page);
-    await page.addInitScript(() => {
-      const original = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.href.startsWith('mailto:')) {
-          document.documentElement.dataset.testMailto = this.href;
-          return;
-        }
-        original.call(this);
-      };
-    });
+    const messages = await captureContact(page, [429, 200]);
     await openPortfolioUI(page, '/#contact');
     const summary = page.locator('.contact__form-toggle');
     await expect(async () => {
@@ -77,23 +73,25 @@ uiTest(
     await form.locator('#contact-email').fill(address);
     await form.locator('#contact-message').fill(marker);
     await form.locator('button[type=submit]').click();
-    let mail = await page.locator('html').getAttribute('data-test-mailto');
-    expect(mail).toContain('mailto:contact@adrianguichard.dev?');
-    expect(decodeURIComponent(mail ?? '')).toContain(marker);
-    expect(decodeURIComponent(mail ?? '')).toContain(address);
-    await page.locator('#lang-toggle').click();
-    await expect(form.locator('button[type=submit]')).toHaveText(
-      'Prepare the message'
+    await expect(form.locator('[role=status]')).toContainText(
+      'Trop de tentatives'
     );
-    await page.evaluate(() => {
-      delete document.documentElement.dataset.testMailto;
-    });
+    await expect(form.locator('#contact-message')).toHaveValue(marker);
+    await page.locator('#lang-toggle').click();
+    await expect(form.locator('button[type=submit]')).toHaveAccessibleName(
+      'Send message'
+    );
     await form.locator('#contact-name').focus();
     await test.step('Validation clavier', () => page.keyboard.press('Enter'), {
       timeout: 25_000,
     });
-    mail = await page.locator('html').getAttribute('data-test-mailto');
-    expect(decodeURIComponent(mail ?? '')).toContain(marker);
+    await expect(form.locator('[role=status]')).toContainText('Message sent');
+    await expect(form.locator('#contact-message')).toHaveValue('');
+    const payload = { name: marker, email: address, message: marker };
+    expect(messages).toEqual([
+      { ...payload, subject: 'Projet' },
+      { ...payload, subject: 'Project' },
+    ]);
     expect(leaks).toEqual([]);
   }
 );

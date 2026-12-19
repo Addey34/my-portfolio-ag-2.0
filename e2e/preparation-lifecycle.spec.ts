@@ -1,6 +1,9 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { waitForScrollEnd } from './scroll-settle';
 
+const LEGACY_GLB =
+  'Modèles .glb du parcours historique (horloge, pendentif, lettre) : le parcours modulaire publié construit ses sculptures en code et n’en télécharge aucun.';
+
 async function visiblePaper(page: Page) {
   const bounds = await page.locator('.inspection-stage').boundingBox();
   if (!bounds) throw Error('Vitrine absente');
@@ -36,16 +39,17 @@ test('HTML anticipé, ressource tardive, navigation profonde et récupération G
   page,
   isMobile,
 }, info) => {
+  test.skip(true, LEGACY_GLB);
   test.setTimeout(150000);
   let held: Route | undefined;
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/models/contact_letter.glb', (route) => {
+  await page.route('**/models/contact_letter.glb{,.gz}', (route) => {
     held = route;
   });
   await page.goto('/#contact', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-boot-skip]')).toBeEnabled();
-  await page.locator('[data-boot-skip]').click();
+  await expect(page.locator('#boot-loader')).toHaveCount(0);
+  await expect(page.locator('[data-contact-primary]')).toBeInViewport();
   await expect(page.locator('#boot-loader')).toBeHidden();
   await page.locator('.hud__btn--link').click();
   await waitForScrollEnd(page);

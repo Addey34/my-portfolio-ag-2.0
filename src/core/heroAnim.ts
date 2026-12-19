@@ -1,4 +1,4 @@
-import { gsap } from 'gsap';
+﻿import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
 import { replaceStoryHash } from '@/i18n';
@@ -24,15 +24,23 @@ export function initHero(scroll: SmoothScroll): void {
   // Les CTAs ancres, le lien Contact du HUD + le wordmark utilisent scrollTo de Lenis pour un défilement lissé.
   document
     .querySelectorAll<HTMLAnchorElement>(
-      '.hero__cta[href^="#"]:not([href="#freelance"]), .hero__cue, .hero__projects a[href^="#"], .hud__btn--link[href^="#"], .stack-proof a[href^="#"], .stack-family__proof a[href^="#"], .offer-card a[href^="#"]:not([href^="#service-"]), .offer-aside a[href^="#"], .intro__link, .approach-route, .project-threshold__list a[href^="#"]'
+      '.hero__cta[href^="#"], .hero__cue, .hud__btn--link[href^="#"], .stack-proof a[href^="#"], .stack-family__proof a[href^="#"], .offer-card a[href^="#"]:not([href^="#service-"]), .offer-aside a[href^="#"], .intro__link, .approach-route, .project-threshold__list a[href^="#"]'
     )
     .forEach((a) => {
       a.addEventListener('click', (e) => {
+        // En défilement natif, WebKit conserve ensemble le fragment, la preuve et l'historique.
+        if (!scroll.lenis && a.closest('.offer-card__proof')) return;
         e.preventDefault();
+        if (!scroll.lenis && a.matches('.hud__btn--link')) {
+          // Une seule navigation native : WebKit pouvait restaurer le fragment
+          // de la palette après le couple scrollIntoView puis replaceState.
+          window.location.replace(a.hash);
+          return;
+        }
         scroll.scrollTo(a.getAttribute('href')!);
         if (
           a.closest(
-            '.hero__projects, .stack-proof, .stack-family__proof, .offer-card, .offer-aside, .intro__link, .approach-route, .project-threshold__list'
+            '.hud__btn--link, .hero__cta, .stack-proof, .stack-family__proof, .offer-card, .offer-aside, .intro__link, .approach-route, .project-threshold__list'
           )
         ) {
           replaceStoryHash(a.hash);
@@ -45,6 +53,7 @@ export function initHero(scroll: SmoothScroll): void {
     wordmark.addEventListener('click', (e) => {
       e.preventDefault();
       scroll.scrollTo(0);
+      replaceStoryHash('#top');
     });
   }
 
@@ -77,7 +86,7 @@ export function initHero(scroll: SmoothScroll): void {
   if (prefersReducedMotion()) {
     document
       .querySelectorAll<HTMLElement>(
-        '.hero__tag, .hero__lead, .hero__ctas, .hero__projects, .hero__status'
+        '.hero__tag, .hero__lead, .hero__domains, .hero__ctas, .hero__status'
       )
       .forEach((el) => {
         el.style.opacity = '1';
@@ -120,9 +129,9 @@ export function initHero(scroll: SmoothScroll): void {
   // --- Références aux autres éléments ---
   const tags = gsap.utils.toArray<HTMLElement>('.hero__tag');
   const lead = document.querySelector<HTMLElement>('.hero__lead');
+  const domains = document.querySelector<HTMLElement>('.hero__domains');
   const mobile = window.matchMedia('(max-width: 860px)').matches;
   const ctas = document.querySelector<HTMLElement>('.hero__ctas');
-  const projects = document.querySelector<HTMLElement>('.hero__projects');
   const status = document.querySelector<HTMLElement>('.hero__status');
 
   // --- Timeline principale ---
@@ -163,6 +172,16 @@ export function initHero(scroll: SmoothScroll): void {
     );
   }
 
+  // 4 bis. Domaines techniques — juste après le lead, avant les actions
+  if (domains && !mobile) {
+    tl.fromTo(
+      domains,
+      { opacity: 0, y: 14 },
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' },
+      '-=0.38'
+    );
+  }
+
   // 5. CTAs (légèrement en retard sur le lead pour hiérarchie visuelle)
   if (ctas) {
     tl.fromTo(
@@ -173,17 +192,7 @@ export function initHero(scroll: SmoothScroll): void {
     );
   }
 
-  // 6. Accès direct aux projets, puis statut de disponibilité.
-  if (projects) {
-    tl.fromTo(
-      projects,
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.44, ease: 'power2.out' },
-      '-=0.3'
-    );
-  }
-
-  // 7. Statut (disponibilité) — dernier à apparaître, sans voler la vedette
+  // 6. Statut (disponibilité) — dernier à apparaître, sans voler la vedette
   if (status) {
     tl.fromTo(
       status,

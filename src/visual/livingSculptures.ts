@@ -1,7 +1,6 @@
 import type { VisualDirector } from './VisualDirector';
 import type { SculptureProjection } from './sculptureProjection';
 import { activeSculpture } from './sculptureProjection';
-import { getLocale, onLocaleChange } from '@/i18n';
 
 /** La racine relie les disclosures au directeur ; la visibilité vient d'IntersectionObserver. */
 export function bindLivingSculptures(director: VisualDirector): () => void {
@@ -14,10 +13,6 @@ export function bindLivingSculptures(director: VisualDirector): () => void {
   ] as const;
   const projections = new Map<string, SculptureProjection>();
   const visible = new Set<Element>();
-  const caption = document.createElement('p');
-  caption.className = 'living-caption';
-  caption.setAttribute('aria-hidden', 'true');
-  document.body.append(caption);
   let active: SculptureProjection | undefined;
   let preferred = '';
   const refresh = () => {
@@ -40,35 +35,6 @@ export function bindLivingSculptures(director: VisualDirector): () => void {
       document.body.dataset.living =
         active.scene === 'studies' ? active.kind : active.scene;
     else delete document.body.dataset.living;
-    caption.textContent = active
-      ? getLocale() === 'fr'
-        ? 'Sculpture liée à votre instrument · interprétation'
-        : 'Sculpture linked to your instrument · interpretation'
-      : '';
-    if (active?.scene === 'studies') {
-      const fr = getLocale() === 'fr';
-      if (active.kind === 'aigen') {
-        const current = active;
-        const task = current.tasks.find((item) => item.id === current.active);
-        caption.textContent = `04 · AIGen · ${task ? `${task.id} / ${task.progress} %` : fr ? 'Chaîne au repos' : 'Chain idle'} · ${fr ? 'interprétation' : 'interpretation'}`;
-      } else {
-        const data = active.diagnostic;
-        const labels = fr
-          ? {
-              operational: 'Veille',
-              suspected: 'Anomalie',
-              incident: 'Incident',
-              recovering: 'Rétablissement',
-            }
-          : {
-              operational: 'Watch',
-              suspected: 'Anomaly',
-              incident: 'Incident',
-              recovering: 'Recovery',
-            };
-        caption.textContent = `05 · SiteGuardian · ${labels[data.state]} ${data.active ?? ''} · ${fr ? 'interprétation' : 'interpretation'}`;
-      }
-    }
   };
   const prefer = (event: Event) => {
     if (
@@ -114,11 +80,9 @@ export function bindLivingSculptures(director: VisualDirector): () => void {
   }
   document.addEventListener('sculpture-projection', receive);
   const stopScene = director.onSceneChange(refresh);
-  const stopLocale = onLocaleChange(refresh);
   return () => {
     observer.disconnect();
     stopScene();
-    stopLocale();
     document.removeEventListener('sculpture-projection', receive);
     for (const [, id] of entries) {
       document.getElementById(id)?.removeEventListener('toggle', prefer);
@@ -126,6 +90,5 @@ export function bindLivingSculptures(director: VisualDirector): () => void {
     }
     director.setSculpture(undefined);
     delete document.body.dataset.living;
-    caption.remove();
   };
 }

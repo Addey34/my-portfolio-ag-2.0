@@ -1,4 +1,4 @@
-import { t } from '@/i18n';
+﻿import { t } from '@/i18n';
 import type { VisualDirector } from '@/visual/VisualDirector';
 import {
   TRANSITION_MODES,
@@ -17,6 +17,7 @@ import {
  */
 interface Deps {
   hero: VisualDirector;
+  onBackgroundChange: (enabled: boolean) => void;
   chapters: Pick<VisualDirector, 'setAnimated'>;
   transitions: SectionTransitions;
 }
@@ -42,7 +43,10 @@ export class ControlPanel {
       {
         key: 'bg',
         i18n: 'controls.bg',
-        apply: (on) => this.deps.hero.setPaused(!on),
+        apply: (on) => {
+          this.deps.hero.setPaused(!on);
+          this.deps.onBackgroundChange(on);
+        },
       },
       {
         key: 'mouse',
@@ -77,6 +81,7 @@ export class ControlPanel {
   private show(trigger: HTMLElement): void {
     this.open = true;
     this.lastFocused = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
     this.root.hidden = false;
     this.root
       .querySelector<HTMLElement>('.controls__switch')
@@ -85,6 +90,7 @@ export class ControlPanel {
 
   private close(): void {
     this.open = false;
+    this.lastFocused?.setAttribute('aria-expanded', 'false');
     this.root.hidden = true;
     this.lastFocused?.focus({ preventScroll: true });
   }
@@ -92,6 +98,7 @@ export class ControlPanel {
   private build(): HTMLDivElement {
     const root = document.createElement('div');
     root.className = 'controls';
+    root.id = 'visual-controls';
     root.hidden = true;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -171,7 +178,9 @@ export class ControlPanel {
   private bindOutsideClose(): void {
     document.addEventListener('keydown', (e) => {
       if (!this.open) return;
-      if (e.key === 'Escape') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        this.close();
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         this.close();
       } else if (e.key === 'Tab') {
@@ -190,13 +199,17 @@ export class ControlPanel {
         focusable[next]?.focus();
       }
     });
-    document.addEventListener('click', (e) => {
-      if (!this.open) return;
-      const target = e.target as HTMLElement;
-      if (this.root.contains(target) || target.closest('#controls-open'))
-        return;
-      this.close();
-    });
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!this.open) return;
+        const target = e.target as HTMLElement;
+        if (this.root.contains(target) || target.closest('#controls-open'))
+          return;
+        this.close();
+      },
+      { capture: true }
+    );
   }
 
   private load(): Record<string, boolean> {
