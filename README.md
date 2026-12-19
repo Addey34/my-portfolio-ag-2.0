@@ -96,21 +96,29 @@ l’environnement du processus **avant** de lancer Vite. Les noms figurent dans
 
 ### Raccorder le domaine public
 
-Les derniers déploiements documentés utilisent Cloudflare Pages. Le dépôt
-définit la fonction Firebase [contact](functions/index.js) en `europe-west1`
-et une réécriture propre à Firebase Hosting dans [firebase.json](firebase.json).
-La publication de `dist/` seule ne raccorde pas le formulaire au service.
+En production, `POST /api/contact` est servi par la fonction Cloudflare Pages
+[cloudflare/functions/api/contact.js](cloudflare/functions/api/contact.js). Elle
+applique les mêmes règles que le service local ([functions/mail.js](functions/mail.js)) :
+champs, origines, taille, limite de cinq demandes par minute et par adresse IP.
+Elle envoie le courriel par l’API transactionnelle de Brevo, où le domaine
+`adrianguichard.dev` est authentifié (SPF et DKIM `brevo1`/`brevo2`).
 
-1. Pour la fonction Firebase, renseigner l’hôte, le port et l’identifiant dans
-   `functions/.env`. Définir `SMTP_PASSWORD` comme secret Firebase de la fonction.
-2. Déployer la fonction et vérifier le routage de `/api/contact` sur le domaine qui
-   sert la page. Si le site reste sur Cloudflare Pages, prévoir un relais côté
-   serveur vers la fonction. Si Firebase Hosting sert le site, utiliser la
-   réécriture du dépôt. Le navigateur doit pouvoir envoyer le POST sans redirection.
-   Les origines de production acceptées sont `https://www.adrianguichard.dev`
-   et `https://adrianguichard.dev`.
-3. Lors d’un essai réel autorisé, vérifier la confirmation à l’écran, la réception
+1. Dans Brevo, créer une clé API (SMTP & API → Clés API). Si la restriction
+   « Adresses IP autorisées » est active, la désactiver pour l’API : les appels
+   partent des serveurs Cloudflare, dont l’adresse varie.
+2. Dans Cloudflare (Workers & Pages → portfolio → Paramètres → Variables et secrets),
+   ajouter le secret `BREVO_API_KEY` en production, et en prévisualisation pour
+   les essais. Ne jamais le placer dans le dépôt ni dans `.env.example`.
+3. Publier avec `pnpm deploy:pages` (ou `pnpm deploy:pages:preview`). Le script
+   lance Wrangler depuis `cloudflare/`, pour qu’il ne compile pas le dossier
+   `functions/` de Firebase. Les prévisualisations `*.portfolio-4co.pages.dev`
+   acceptent le formulaire depuis leur propre origine.
+4. Lors d’un essai réel autorisé, vérifier la confirmation à l’écran, la réception
    dans la boîte de contact et le destinataire proposé par « Répondre ».
+
+La fonction Firebase [contact](functions/index.js) et la réécriture de
+[firebase.json](firebase.json) restent une alternative si le site passe sur
+Firebase Hosting (mot de passe SMTP en secret `SMTP_PASSWORD`).
 
 ### Interpréter le résultat
 
@@ -119,7 +127,7 @@ La publication de `dist/` seule ne raccorde pas le formulaire au service.
 | `200` avec `{"sent":true}` | Le serveur SMTP a accepté le destinataire. Les champs sont vidés. La réception dans la boîte reste à vérifier séparément. |
 | `400` | Vérifier les champs, notamment les valeurs vides et le format du courriel. |
 | `429` | Attendre une minute. La limite habituelle est de cinq tentatives par adresse IP et par instance sur cette période. |
-| `503`, erreur réseau ou réponse inattendue | Le formulaire conserve la saisie. Vérifier la route et les paramètres SMTP. L’adresse reste accessible sous le formulaire. |
+| `503`, erreur réseau ou réponse inattendue | Le formulaire conserve la saisie. Vérifier la route et la clé Brevo (ou les paramètres SMTP en local). L’adresse reste accessible sous le formulaire. |
 
 ## Le parti pris technique : un scroll coordonné
 
