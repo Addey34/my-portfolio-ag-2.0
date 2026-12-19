@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Direction artistique finale — compositions propres à chaque section.
    Chargée après editorial.css : héros signature, Approche en « repères
    d'horloge », Stacks en chaîne de modules, Solutions en bons de commande,
@@ -489,21 +489,6 @@
   }
 }
 
-/* ==========================================================================
-   HUD et rail : un seul langage de contrôles
-   ========================================================================== */
-@media (min-width: 981px) {
-  .hud__btn {
-    border-color: var(--brass-line);
-  }
-}
-
-.hud__btn:hover,
-.hud__btn:focus-visible {
-  border-color: var(--brass);
-  background: color-mix(in srgb, var(--brass) 10%, var(--bg-soft));
-}
-
 @media (max-height: 760px) {
   .hero__cue {
     display: none;
@@ -553,20 +538,6 @@
     0 0 calc(var(--world-swell, 0) * 7px)
       color-mix(in srgb, var(--brass) 85%, transparent)
   );
-}
-
-/* Mobile : le nom du chapitre courant se lit sur un fond plein, le contenu ne
-   passe plus derrière l'étiquette. */
-@media (max-width: 860px) {
-  .rail::before {
-    top: -1.7rem;
-    background: linear-gradient(
-      to top,
-      rgba(3, 5, 10, 0.97) 0%,
-      rgba(3, 5, 10, 0.94) 66%,
-      transparent 100%
-    );
-  }
 }
 
 /* ==========================================================================
@@ -760,5 +731,54 @@
 
   #contact .contact__links[data-github-profile] a {
     font-size: 0.92rem;
+  }
+}
+
+/* Domaines techniques : une ligne discrète entre l'accroche et les actions.
+   Le losange reprend le repère actif du sommaire. */
+.hero__domains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 1.15rem;
+  max-width: 36rem;
+  margin: 1.35rem auto 0;
+  padding: 0;
+  list-style: none;
+  color: #c6cdd6;
+  font: 500 0.8rem/1.4 var(--font);
+  letter-spacing: 0.02em;
+}
+.hero__domains li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+.hero__domains li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: #d6af69;
+  transform: rotate(45deg);
+}
+.js .hero__domains {
+  opacity: 0;
+}
+@media (min-width: 981px) {
+  .hero__domains {
+    justify-content: flex-start;
+    margin-inline: 0;
+  }
+}
+/* Sur téléphone et écran court, l'accueil garde sa place au-dessus du rail. */
+@media (max-width: 860px), (max-height: 520px) {
+  .hero__domains {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .hero__domains li::before {
+    background: CanvasText;
   }
 }

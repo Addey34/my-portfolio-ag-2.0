@@ -46,6 +46,10 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
     page,
     isMobile,
   }, info) => {
+    test.skip(
+      mode !== 'fallback',
+      'Ancien panneau d’inspection (bouton [data-explore], lettre .glb et son papier) : le parcours modulaire ouvre l’exploration par .ag-lens, couverte par product-exploration.spec.ts.'
+    );
     test.setTimeout(240000);
     page.setDefaultTimeout(25000);
     const errors: string[] = [];
@@ -197,7 +201,7 @@ for (const mode of ['normal', 'reduced', 'fallback'] as const) {
       await expect(page.locator('.stack-lens__status')).toContainText('Galaxy');
       await navigate('contact');
       await expect(page.locator('[data-explore=contact]')).toBeDisabled();
-      await expect(page.locator('[data-contact-primary]')).toHaveAttribute(
+      await expect(page.locator('[data-contact-email]')).toHaveAttribute(
         'href',
         /^mailto:/
       );

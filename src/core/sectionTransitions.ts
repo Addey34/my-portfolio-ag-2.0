@@ -1,4 +1,4 @@
-import { gsap } from 'gsap';
+﻿import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
 
@@ -35,24 +35,7 @@ export const TRANSITION_MODES: TransitionMode[] = [
 
 const STORAGE_KEY = 'ag-transition';
 
-/**
- * Mode par défaut : une intention par frontière, dans l'ordre de l'histoire.
- * horloge → compétences : profondeur (le cadran s'ouvre) ; compétences →
- * solutions : bascule (une face se retourne) ; solutions → produits : montée
- * (le seuil se franchit) ; produits → Galaxy : profondeur (on entre dans un
- * monde) ; Galaxy → Ludora : glissé (l'orbite devient grille) ; Ludora →
- * MagNotes : dérive (les notes se détachent) ; sortie finale : montée.
- */
-const STORY_STYLES: TransitionStyle[] = [
-  'depth',
-  'tilt',
-  'rise',
-  'depth',
-  'slide',
-  'drift',
-  'rise',
-];
-
+// Un mouvement vertical court garde les deux colonnes en place pendant le raccord.
 /** Styles tirés au sort en mode aléatoire (le fondu simple reste un choix explicite). */
 const RANDOM_POOL: TransitionStyle[] = [
   'rise',
@@ -250,21 +233,20 @@ export class SectionTransitions {
       this.mode === 'random'
         ? drawStyles(acts.length + 1)
         : this.mode === 'story'
-          ? Array.from(
-              { length: acts.length + 1 },
-              (_, i) => STORY_STYLES[Math.min(i, STORY_STYLES.length - 1)]
-            )
+          ? Array.from({ length: acts.length + 1 }, () => 'rise' as const)
           : Array.from(
               { length: acts.length + 1 },
               () => this.mode as TransitionStyle
             );
-    const amp = window.innerWidth < 860 ? 0.6 : 1;
+    const amp =
+      this.mode === 'story' ? 0.32 : window.innerWidth < 860 ? 0.6 : 1;
 
     this.context = gsap.context(() => {
       acts.forEach((act, index) => {
         const enterStyle = STYLES[this.drawn[index]];
         const exitStyle = STYLES[this.drawn[index + 1]];
         const longReading =
+          this.mode === 'story' ||
           act.trigger.id === 'freelance' ||
           act.trigger.classList.contains('chapter');
         // Le glissé garde un sens constant (carrousel) ; les autres alternent.
@@ -285,8 +267,8 @@ export class SectionTransitions {
           immediateRender: false,
           scrollTrigger: {
             trigger: act.trigger,
-            start: 'top 92%',
-            end: 'top 46%',
+            start: 'top 96%',
+            end: 'top 64%',
             scrub: true,
           },
         });

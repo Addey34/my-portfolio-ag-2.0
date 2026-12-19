@@ -40,8 +40,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 expo
 
 `tools/edit_lamp.py` affine la source historique en conservant les mailles nommées et le pivot. Il règle le profil tourné à 1,136 unité de diamètre, resserre le bord en laiton et redimensionne le câble, la fixation, la douille et le verre. Le centre de la bobine est à `(0, 0, -1.76)` dans Blender, soit `(0, -1.76, 0)` dans Three.js. Le script de construction partage la même finition. Pour reproduire la candidate à partir de la source originale, appliquer le script à une copie de cette source, puis exporter :
 
+Le GLB et le `.blend` de R2 restent la référence de fabrication. La finition optique de R3 vit uniquement dans `src/visual/lampFinish.ts`, appliquée aux matières de la suspension au chargement : épaule de luminance locale (aucun tone mapping global), lobe d’émission du filament sur la porcelaine, lumière directe tempérée sur le laiton. Régler les valeurs dans ce module et dans `StoryWorld3D` (`LAMP_REFLECTOR_ALBEDO`, exposition compacte, vernis d’émail), pas dans Blender.
+
+Note d'intégration (PORT-INTEGRATION-001) : le `lamp.glb` livré est l'export de la lampe « AG Éclipse » (finition R3 et mise en scène B+C) ; le `.blend` et `tools/edit_lamp.py` ci-dessus sont ceux de main (#79). La paire source/export n'est donc pas reproductible bit à bit : à réconcilier avant toute régénération du GLB (registre des réserves, P2/P3).
+
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 script -BlendFile assets/blender/lamp.blend -Script tools/edit_lamp.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 script -Script tools/build_lamp.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\blender.ps1 export -BlendFile assets/blender/lamp.blend -Output public/models/lamp.glb
 ```
 
 Le pendentif AG ne modifie pas la source de l'horloge. Ouvrir `assets/blender/pendant.blend` : dans `WEB_EXPORT`, les bagues rhodium, graphite et titane forment le contour ; `PENDANT / rear inset plate`, les gorges, le chanfrein, la gravure AG et le trait de signature finissent le revers. `PENDANT / welded top lug`, `PENDANT / hinge cross pin` et `PENDANT / pierced bail` forment une seule accroche visible. L'ancien collier en boucle a été retiré. Les matières de titane et de rhodium contiennent leurs cartes de rugosité et de normales brossées, empaquetées dans le `.blend`. `tools/build_pendant.py` reconstruit la base depuis zéro ; `tools/edit_pendant.py` affine la source sauvegardée de façon idempotente. Ne pas relancer le premier après des retouches manuelles à conserver. Le site charge `public/models/pendant.glb` sur le boîtier persistant de l'horloge. Le grand monogramme de face est une géométrie éditable dans `StoryWorld3D`, abaissée sur le disque et réduite pour garder une marge régulière dans le cercle.

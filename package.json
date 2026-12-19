@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.17.0",
   "description": "Portfolio d'Adrian Guichard - scrollytelling 3D, Vite + TypeScript strict.",
   "author": "Addey34",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

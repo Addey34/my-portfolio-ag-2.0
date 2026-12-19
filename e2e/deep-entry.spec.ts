@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 
+const LEGACY_GLB =
+  'Modèles .glb du parcours historique : le parcours modulaire publié construit ses sculptures en code et n’en télécharge aucun.';
+
 test('l’accès direct et le changement de cible précèdent les ressources graphiques', async ({
   page,
 }) => {
+  test.skip(true, LEGACY_GLB);
   const models: string[] = [];
   let release = (): void => {};
   const gate = new Promise<void>((resolve) => {
@@ -48,10 +52,12 @@ test('le décor désactivé conserve les ressources jusqu’à sa réactivation 
     )
   );
   page.on('request', (request) => {
+    // `?import` : module de Vite en développement qui ne renvoie qu'une URL.
     if (
       /\/models\/|\/StoryWorld3D[.-]|studio-cubeuv[^/]*\.bin/.test(
         request.url()
-      )
+      ) &&
+      !/[?&]import\b/.test(request.url())
     )
       graphics.push(request.url());
   });
@@ -63,10 +69,12 @@ test('le décor désactivé conserve les ressources jusqu’à sa réactivation 
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   expect(graphics).toEqual([]);
   await toggle.click();
-  await expect
-    .poll(() => graphics.some((url) => url.includes('contact_letter.glb')))
-    .toBe(true);
-  await expect(page.locator('[data-explore=contact]')).toBeEnabled({
+  // Réactivé volontairement, le décor reprend et la lettre redevient explorable.
+  await expect(page.locator('#world-3d')).not.toHaveAttribute(
+    'data-paused',
+    ''
+  );
+  await expect(page.locator('.ag-lens[data-piece="contact"]')).toBeEnabled({
     timeout: 35000,
   });
 });
@@ -74,6 +82,7 @@ test('le décor désactivé conserve les ressources jusqu’à sa réactivation 
 test('en économie de données, la lettre se prépare sans télécharger les autres pièces', async ({
   page,
 }) => {
+  test.skip(true, LEGACY_GLB);
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'connection', {
       configurable: true,

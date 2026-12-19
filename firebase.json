@@ -1,5 +1,7 @@
 {
+  "functions": { "source": "functions", "ignore": ["node_modules", ".git", "*.test.js", "*.local", ".env*"] },
   "hosting": {
+    "rewrites": [{ "source": "/api/contact", "function": { "functionId": "contact", "region": "europe-west1" } }],
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "cleanUrls": true,

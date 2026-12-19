@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 import { waitForScrollEnd } from './scroll-settle';
 
 test.use({ reducedMotion: 'reduce', video: 'on' });
@@ -29,7 +29,7 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
       { timeout: 60000 }
     );
     await waitForScrollEnd(page);
-    const launch = page.locator(`[data-explore="${kind}"]`);
+    const launch = page.locator(`.ag-lens[data-piece="${kind}"]`);
     await expect(launch).toBeEnabled({ timeout: 60000 });
     await page.screenshot({
       path: info.outputPath('narrative.png'),
@@ -61,10 +61,16 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
       scale: 'css',
     });
     const amount = page.locator('[data-explore-amount]');
+    const toolbar = page.locator('.ag-view[open]');
+    await expect(page.locator('#' + kind)).toBeVisible();
+    await expect(page.locator('main')).toBeVisible();
+    const tool = toolbar.locator('.ag-tool');
+    await tool.selectOption({ index: 1 });
     await amount.press('End');
     await expect(amount).toHaveValue('100');
     const select = page.locator('[data-explore-part="1"]');
-    await select.press('Enter');
+    await tool.selectOption({ index: 0 });
+    await toolbar.locator('.ag-choice').selectOption({ index: 1 });
     await expect(select).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await pose()).selected).toBe(1);
     const changed = await page.screenshot({
@@ -136,59 +142,81 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
     await page.locator('[data-explore-reset]').press('Enter');
     await expect(amount).toHaveValue('0');
     await expect.poll(async () => (await pose()).selected).toBe(0);
-    const { parts } = await pose();
-    const target = kind === 'galaxy' ? undefined : parts[1]?.screen;
-    const samples = target
-      ? [
-          [target[0], target[1]],
-          ...[-12, 0, 12].flatMap((dx) =>
-            [-12, 0, 12].map((dy) => [target[0] + dx, target[1] + dy])
-          ),
-        ]
-      : [];
-    for (let y = 0.3; y <= 0.92; y += 0.07)
-      for (let x = 0.24; x <= 0.8; x += 0.06)
-        samples.push([
-          bounds.x + bounds.width * x,
-          bounds.y + bounds.height * y,
-        ]);
-    let hit: [number, number] | undefined;
-    for (const [x, y] of samples) {
-      if (
-        x <= bounds.x ||
-        x >= bounds.x + bounds.width ||
-        y <= bounds.y ||
-        y >= bounds.y + bounds.height
-      )
-        continue;
-      if (isMobile) {
-        await page.touchscreen.tap(x, y);
-      } else {
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-      }
-      const selected = await page
-        .locator('[data-explore-part="0"]')
-        .getAttribute('aria-pressed');
-      if (selected === 'false') {
-        hit = [x, y];
-        if (!isMobile) await page.mouse.move(x + 55, y, { steps: 5 });
-      }
-      if (!isMobile) await page.mouse.up();
-      if (hit) {
-        break;
-      }
-    }
-    expect(
-      hit,
-      'Une maille secondaire reçoit la sélection réelle'
-    ).toBeDefined();
-    if (hit && !isMobile) {
+    // Le tambour et le bonsaï gardent la vue choisie pendant le zoom.
+    if (
+      kind !== 'galaxy' &&
+      !(await page.locator('html[data-before004]').count())
+    ) {
+      await toolbar.locator('.ag-choice').selectOption({ index: 2 });
+      await expect.poll(async () => (await pose()).selected).toBe(2);
+      const x = bounds.x + bounds.width / 2,
+        y = bounds.y + bounds.height / 2;
+      if (isMobile) await page.touchscreen.tap(x, y);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 55, y, { steps: 5 });
+      await page.mouse.up();
       await expect(amount).not.toHaveValue('0');
-      await page.screenshot({
-        path: info.outputPath('pointer-drag.png'),
-        scale: 'css',
-      });
+      await expect.poll(async () => (await pose()).selected).toBe(2);
+      await expect(toolbar.locator('.ag-choice')).toHaveJSProperty(
+        'selectedIndex',
+        2
+      );
+    } else {
+      const { parts } = await pose();
+      const target = kind === 'galaxy' ? undefined : parts[1]?.screen;
+      const samples = target
+        ? [
+            [target[0], target[1]],
+            ...[-12, 0, 12].flatMap((dx) =>
+              [-12, 0, 12].map((dy) => [target[0] + dx, target[1] + dy])
+            ),
+          ]
+        : [];
+      for (let y = 0.3; y <= 0.92; y += 0.07)
+        for (let x = 0.24; x <= 0.8; x += 0.06)
+          samples.push([
+            bounds.x + bounds.width * x,
+            bounds.y + bounds.height * y,
+          ]);
+      let hit: [number, number] | undefined;
+      for (const [x, y] of samples) {
+        if (
+          x <= bounds.x ||
+          x >= bounds.x + bounds.width ||
+          y <= bounds.y ||
+          y >= bounds.y + bounds.height
+        )
+          continue;
+        if (isMobile) {
+          await page.touchscreen.tap(x, y);
+        } else {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+        }
+        const selected = await page
+          .locator('[data-explore-part="0"]')
+          .getAttribute('aria-pressed');
+        if (selected === 'false') {
+          hit = [x, y];
+          if (!isMobile) await page.mouse.move(x + 55, y, { steps: 5 });
+        }
+        if (!isMobile) await page.mouse.up();
+        if (hit) {
+          break;
+        }
+      }
+      expect(
+        hit,
+        'Une maille secondaire reçoit la sélection réelle'
+      ).toBeDefined();
+      if (hit && !isMobile) {
+        await expect(amount).not.toHaveValue('0');
+        await page.screenshot({
+          path: info.outputPath('pointer-drag.png'),
+          scale: 'css',
+        });
+      }
     }
     await page.keyboard.press('Escape');
     await expect(stage).toBeHidden();
@@ -197,6 +225,39 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
       path: info.outputPath('restored.png'),
       scale: 'css',
     });
+    expect(errors).toEqual([]);
+  });
+}
+
+// Serveur de compétences et lettre : le « + » ouvre la bonne vue, Échap la ferme et rend le focus.
+for (const [kind, view] of [
+  ['stack', '#inspection-panel'],
+  ['contact', '#ag-view[open] .inspection-panel'],
+] as const) {
+  test(`exploration de ${kind} : ouverture, fermeture et focus`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/#' + kind);
+    await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 60000 });
+    await waitForScrollEnd(page);
+    const launch = page.locator(`.ag-lens[data-piece="${kind}"]`);
+    await expect(launch).toBeEnabled({ timeout: 60000 });
+    if (isMobile) await launch.tap();
+    else {
+      await launch.evaluate((el) => el.focus({ preventScroll: true }));
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.locator(view)).toBeVisible();
+    await expect(launch).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator(view)).toHaveCount(kind === 'contact' ? 0 : 1);
+    await expect(page.locator(view)).toBeHidden();
+    await expect(launch).toHaveAttribute('aria-expanded', 'false');
+    if (!isMobile) await expect(launch).toBeFocused();
     expect(errors).toEqual([]);
   });
 }

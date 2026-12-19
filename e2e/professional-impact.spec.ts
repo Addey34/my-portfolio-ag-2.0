@@ -1,25 +1,29 @@
-import { expect, test, type Page } from '@playwright/test';
+import { captureContact } from './entry-module';
+import { expect, test } from '@playwright/test';
 import { openPortfolioUI, uiTest } from './entry-module';
+import { SKILL_FAMILIES } from '../src/content/skills';
 
-const PROJECT_IDS = ['galaxy', 'ludora', 'magnotes', 'siteguardian'];
+const PROJECT_IDS = ['galaxy', 'ludora', 'magnotes', 'studies'];
 
 uiTest(
   'identité : héros et approche annoncent le profil sans promesse inventée',
   async ({ page }) => {
     await openPortfolioUI(page);
     await expect(page.locator('.hero__tag').first()).toHaveText(
-      'Développeur full-stack JS/TS'
+      'Développeur full-stack'
     );
     await expect(page.locator('.hero__tag').nth(1)).toContainText(
-      'Autodidacte'
+      'assistée par IA'
     );
     await expect(page.locator('.hero__lead')).not.toContainText('autodidacte');
-    await expect(page.locator('.hero__lead')).toContainText(
-      'sites professionnels'
-    );
+    await expect(page.locator('.hero__lead')).toContainText('produits web');
     const facts = page.locator('.intro__facts li');
     await expect(facts).toHaveCount(3);
-    await expect(facts.first()).toContainText('Formé en construisant');
+    await expect(page.locator('#intro .intro__kicker')).toContainText(
+      'autodidacte'
+    );
+    await expect(facts.first()).toContainText('parcours de l’utilisateur');
+    await expect(facts.nth(1)).toContainText('agents IA');
     await expect(page.locator('.intro__link')).toHaveAttribute(
       'href',
       '#projects'
@@ -27,13 +31,14 @@ uiTest(
 
     await page.locator('#lang-toggle').click();
     await expect(page.locator('.hero__tag').nth(1)).toContainText(
-      'Self-taught'
+      'AI-assisted'
     );
     await expect(page.locator('.hero__lead')).not.toContainText('Self-taught');
-    await expect(facts.nth(2)).toContainText('Shipped, not just shown');
-    await expect(page.locator('.intro__link')).toHaveText(
-      'See the three products'
+    await expect(page.locator('#intro .intro__kicker')).toContainText(
+      'Self-taught'
     );
+    await expect(facts.nth(2)).toContainText('automated tests');
+    await expect(page.locator('.intro__link')).toHaveText('View my projects');
   }
 );
 
@@ -45,7 +50,10 @@ uiTest(
     await expect(families).toHaveCount(4);
     for (const family of await families.all()) {
       await expect(family.locator('.stack-family__decision')).not.toBeEmpty();
-      await expect(family.locator('.stack-node')).toHaveCount(6);
+      const id = await family.getAttribute('data-layer');
+      await expect(family.locator('.stack-node')).toHaveCount(
+        SKILL_FAMILIES.find((entry) => entry.id === id)!.skills.length
+      );
       const links = family.locator('.stack-family__proof a');
       expect(await links.count()).toBeGreaterThanOrEqual(2);
       for (const href of await links.evaluateAll((nodes) =>
@@ -58,23 +66,14 @@ uiTest(
     await page.locator('#lang-toggle').click();
     await expect(
       families.first().locator('.stack-family__proof')
-    ).toContainText('Put into practice in');
+    ).toContainText('Projects');
   }
 );
 
 uiTest(
   'missions : résultat, preuves et contact préparé depuis chaque proposition',
   async ({ page }, testInfo) => {
-    await page.addInitScript(() => {
-      const original = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.href.startsWith('mailto:')) {
-          document.documentElement.dataset.testMailto = this.href;
-          return;
-        }
-        original.call(this);
-      };
-    });
+    const messages = await captureContact(page);
     await openPortfolioUI(page, '/#freelance');
     const cards = page.locator('#freelance .offer-card');
     await expect(cards).toHaveCount(4);
@@ -109,10 +108,12 @@ uiTest(
     await page.locator('#contact-email').fill('test@example.invalid');
     await page.locator('#contact-message').fill('Besoin test');
     await page.locator('button[type=submit]').click();
-    const mail = await page.locator('html').getAttribute('data-test-mailto');
-    expect(new URL(mail!).searchParams.get('subject')).toBe(
-      'Mission / Applications full-stack — Test'
-    );
+    await expect
+      .poll(() => messages[0])
+      .toMatchObject({
+        name: 'Test',
+        subject: 'Mission / Outils métier et IA locale',
+      });
 
     // Le choix reste modifiable et se désactive.
     await page.locator('.contact__intent[data-intent="role"]').click();
@@ -125,22 +126,22 @@ uiTest(
 );
 
 uiTest(
-  'conversion : l’email reste le chemin principal et la confidentialité est énoncée',
+  'conversion : l’adresse reste accessible et la confidentialité est énoncée',
   async ({ page }) => {
     await openPortfolioUI(page, '/#contact');
-    await expect(page.locator('[data-contact-primary]')).toHaveAttribute(
+    await expect(page.locator('[data-contact-email]')).toHaveAttribute(
       'href',
       'mailto:contact@adrianguichard.dev'
     );
     await page.locator('.contact__form-toggle').click();
     await expect(page.locator('.contact__form-note').last()).toContainText(
-      'n’envoie rien à un serveur'
+      'J’utiliserai votre adresse pour vous répondre.'
     );
     await page.locator('#lang-toggle').click();
     await expect(page.locator('.contact__form-note').last()).toContainText(
-      'sends nothing to a server'
+      'I’ll use your email address to reply.'
     );
-    // Aucun champ nommé : rien n'est soumissible vers un serveur.
+    // La soumission native ne sérialise aucun champ.
     await expect(page.locator('#contact-form [name]')).toHaveCount(0);
   }
 );
@@ -169,24 +170,10 @@ uiTest(
   }
 );
 
-/** Intercepte le mailto sans ouvrir de client email. */
-async function captureMailto(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const original = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () {
-      if (this.href.startsWith('mailto:')) {
-        document.documentElement.dataset.testMailto = this.href;
-        return;
-      }
-      original.call(this);
-    };
-  });
-}
-
 uiTest(
   'missions et poste : le formulaire s’ouvre par une vraie interaction clavier ou toucher',
   async ({ page, hasTouch }) => {
-    await captureMailto(page);
+    await captureContact(page);
     await openPortfolioUI(page, '/#freelance');
     const intents: [string, string][] = [
       ['#freelance .offer-card:nth-child(3) .offer-card__cta', 'mission'],
@@ -262,7 +249,7 @@ uiTest(
 test('sans WebGL : identité, familles, missions et contact restent utilisables', async ({
   page,
 }, testInfo) => {
-  await captureMailto(page);
+  const messages = await captureContact(page);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
@@ -303,10 +290,12 @@ test('sans WebGL : identité, familles, missions et contact restent utilisables'
   await page.locator('#contact-email').fill('test@example.invalid');
   await page.locator('#contact-message').fill('Sans WebGL');
   await page.locator('button[type=submit]').click();
-  const mail = await page.locator('html').getAttribute('data-test-mailto');
-  expect(new URL(mail!).searchParams.get('subject')).toBe(
-    'Mission / Applications full-stack — Test'
-  );
+  await expect
+    .poll(() => messages[0])
+    .toMatchObject({
+      name: 'Test',
+      subject: 'Mission / Outils métier et IA locale',
+    });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   ).toBeLessThanOrEqual(1);

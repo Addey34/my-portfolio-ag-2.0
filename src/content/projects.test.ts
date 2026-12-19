@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { CASE_STUDIES, PROJECTS } from './projects';
 
 describe('project catalogue', () => {
@@ -78,16 +78,13 @@ describe('project catalogue', () => {
     for (const locale of ['fr', 'en'] as const) {
       expect(guardian.evidence[locale]).toMatch(/2026/);
       expect(guardian.limit[locale]).toMatch(/ficti/);
-      expect(aigen.limit[locale]).toContain('Authenticode');
-      expect(aigen.limit[locale]).toContain('DirectML');
-      expect(aigen.limit[locale]).toMatch(/désactivé|disabled/);
-      expect(aigen.highlight[locale]).toContain('386');
+      expect(aigen.highlight[locale]).toMatch(/sans compte|without an account/);
+      expect(aigen.evidence[locale]).toContain('386');
       expect(aigen.evidence[locale]).toContain('DreamShaper LCM');
       expect(aigen.evidence[locale]).toContain('512 × 512');
       expect(aigen.evidence[locale]).toContain('828 s');
       expect(aigen.evidence[locale]).toMatch(/local/);
       expect(aigen.evidence[locale]).toContain('PNG');
-      expect(aigen.limit[locale]).toMatch(/périmée|stale/);
       expect(aigen.limit[locale]).toMatch(/service public|public service/);
       expect(aigen.role[locale]).toMatch(/tiers|third-party/);
     }

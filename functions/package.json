@@ -1,0 +1,16 @@
+{
+  "name": "portfolio-contact",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test contact.test.js"
+  },
+  "dependencies": {
+    "firebase-functions": "7.4.1",
+    "nodemailer": "10.6.7"
+  },
+  "type": "module"
+}

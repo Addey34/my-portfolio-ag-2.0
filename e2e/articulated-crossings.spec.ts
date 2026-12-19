@@ -58,10 +58,16 @@ test('les raccords articulés se traversent, s’interrompent et se remontent sa
       await scrollToSection(page, id, fraction);
       await page.waitForTimeout(350);
     }
-    // Reprise de la descente jusqu'au chapitre.
-    await scrollToSection(page, id, 0);
-    await waitForScrollEnd(page);
-    await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 0.05 });
+    // Reprise de la descente jusqu'au chapitre. Un saut natif lancé pendant une
+    // glissade de l'aimant (ScrollChoreographer) est repris par Lenis : rejouer.
+    await expect(async () => {
+      await scrollToSection(page, id, 0);
+      await waitForScrollEnd(page);
+      await expect(page.locator(`#${id}`)).toBeInViewport({
+        ratio: 0.05,
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 30_000 });
   }
   expect(errors).toEqual([]);
 });

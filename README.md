@@ -44,8 +44,82 @@ de bascule 3D charge les vrais modèles et contrôle le canvas et le ticker.
 Les traversées complètes FR et EN ont chacune un cas et un budget indépendants ;
 elles chargent les vrais modèles depuis Galaxy puis visitent les dix sections,
 du héros au contact. Le budget individuel de 180 secondes reste inchangé.
-Les tests du formulaire conservent le chargement 3D et leurs gardes réseau
-inchangées : chaque requête est inspectée, toute transmission synthétique bloquée.
+
+## Formulaire de contact
+
+**État de la version locale** — Le formulaire et le service ont été testés avec des
+courriels simulés. Le routage public, la configuration SMTP et la réception réelle
+restent à valider avant de considérer l’envoi comme opérationnel.
+
+| Action | Comportement |
+| --- | --- |
+| Cliquer sur l’adresse ou le lien @ | Ouvre la messagerie du visiteur via `mailto:`. Le visiteur y confirme l’envoi. Ce lien reste disponible sans JavaScript. |
+| Cliquer sur « Écrire un message » | Déplie les champs dans le bouton doré. Fermer puis rouvrir le formulaire conserve la saisie sur la page. |
+| Cliquer sur « Envoyer le message » | Valide le nom, l’adresse et le message, puis transmet le formulaire au serveur sans ouvrir de messagerie. |
+
+Le navigateur appelle `POST /api/contact` sur le domaine de la page. Le serveur
+vérifie les champs et envoie un courriel en texte brut. [L’adresse commune](functions/address.json)
+`contact@adrianguichard.dev` sert d’expéditeur et de destinataire. L’adresse
+du visiteur figure dans `Reply-To` pour lui répondre depuis la boîte de contact.
+L’objet reprend le type de demande et, le cas échéant, la prestation choisie.
+
+### Préparer et tester en local
+
+Depuis la racine du dépôt, utiliser Node.js 22 pour le service. Les dépendances
+du site et celles de la fonction ont des fichiers de verrouillage distincts.
+
+```bash
+pnpm install
+npm ci --prefix functions
+npm test --prefix functions
+pnpm dev
+```
+
+Ouvrir l’URL affichée par Vite avec le fragment `#contact` sur `localhost` ou
+`127.0.0.1`. Les serveurs de développement et de prévisualisation Vite exposent
+la route locale. Sans configuration SMTP, une demande valide renvoie `503` et
+la saisie reste disponible. Les tests du service simulent le transport SMTP.
+Les tests Playwright interceptent les demandes via [captureContact](e2e/entry-module.ts).
+La commande `pnpm verify` et les tests du service se lancent séparément.
+
+Pour un essai avec un serveur mail, définir les variables suivantes dans
+l’environnement du processus **avant** de lancer Vite. Les noms figurent dans
+[.env.example](.env.example). Garder les identifiants côté serveur, sans préfixe
+`VITE_` et hors du dépôt.
+
+| Variable | Valeur attendue |
+| --- | --- |
+| `SMTP_HOST` | Nom d’hôte du serveur d’envoi |
+| `SMTP_PORT` | `465` par défaut avec TLS immédiat, ou `587` avec STARTTLS obligatoire |
+| `SMTP_USER` | Identifiant du compte autorisé à envoyer depuis l’adresse de contact |
+| `SMTP_PASSWORD` | Mot de passe du compte SMTP |
+
+### Raccorder le domaine public
+
+Les derniers déploiements documentés utilisent Cloudflare Pages. Le dépôt
+définit la fonction Firebase [contact](functions/index.js) en `europe-west1`
+et une réécriture propre à Firebase Hosting dans [firebase.json](firebase.json).
+La publication de `dist/` seule ne raccorde pas le formulaire au service.
+
+1. Pour la fonction Firebase, renseigner l’hôte, le port et l’identifiant dans
+   `functions/.env`. Définir `SMTP_PASSWORD` comme secret Firebase de la fonction.
+2. Déployer la fonction et vérifier le routage de `/api/contact` sur le domaine qui
+   sert la page. Si le site reste sur Cloudflare Pages, prévoir un relais côté
+   serveur vers la fonction. Si Firebase Hosting sert le site, utiliser la
+   réécriture du dépôt. Le navigateur doit pouvoir envoyer le POST sans redirection.
+   Les origines de production acceptées sont `https://www.adrianguichard.dev`
+   et `https://adrianguichard.dev`.
+3. Lors d’un essai réel autorisé, vérifier la confirmation à l’écran, la réception
+   dans la boîte de contact et le destinataire proposé par « Répondre ».
+
+### Interpréter le résultat
+
+| Résultat | Effet |
+| --- | --- |
+| `200` avec `{"sent":true}` | Le serveur SMTP a accepté le destinataire. Les champs sont vidés. La réception dans la boîte reste à vérifier séparément. |
+| `400` | Vérifier les champs, notamment les valeurs vides et le format du courriel. |
+| `429` | Attendre une minute. La limite habituelle est de cinq tentatives par adresse IP et par instance sur cette période. |
+| `503`, erreur réseau ou réponse inattendue | Le formulaire conserve la saisie. Vérifier la route et les paramètres SMTP. L’adresse reste accessible sous le formulaire. |
 
 ## Le parti pris technique : un scroll coordonné
 
@@ -60,7 +134,9 @@ Voir [`src/core/SmoothScroll.ts`](src/core/SmoothScroll.ts) — c'est la pièce 
 
 | Lib                  | Rôle                                                    |
 | -------------------- | ------------------------------------------------------- |
-| Vite                 | Bundler + dev server                                    |
+| Vite                 | Build, développement et route locale du formulaire     |
+| Firebase Functions   | Fonction HTTP de contact configurée dans le dépôt      |
+| Nodemailer           | Envoi SMTP côté serveur                               |
 | TypeScript           | Typage strict (`noUnusedLocals` / `noUnusedParameters`) |
 | Three.js             | Un seul monde WebGL et des objets 3D par chapitre       |
 | `VisualDirector`     | État visuel commun piloté par les sections et le scroll |
@@ -163,6 +239,7 @@ et tout le contenu localisé `{ fr, en }` de `projects.ts` suivent automatiqueme
 - **Direction visuelle unifiée** — le pendentif AG devient une horloge, puis ses pièces ouvrent la suite du récit.
 - **Command palette Ctrl/⌘+K** — navigation vers sections/projets, changement de
   langue, liens externes ; filtrage et navigation clavier, focus restauré (a11y).
+- **[Formulaire de contact](#formulaire-de-contact)** — saisie et confirmation en français et en anglais, avec un lien de messagerie indépendant.
 
 ## Pistes suivantes
 
@@ -178,11 +255,14 @@ Le portfolio utilise l’API REST publique de GitHub pour afficher des informati
 - Données : profil public + dépôts publics appartenant au compte
 - Authentification : aucune, uniquement des données publiques
 - Cache navigateur : 30 minutes pour limiter les requêtes
-- Contact : `contact@adrianguichard.dev`
 
 L’intégration est conçue avec un fallback silencieux : une indisponibilité ou un
 rate-limit GitHub n’empêche jamais le portfolio de fonctionner.
 
 ## Licence
 
-Code sous **PolyForm Noncommercial License 1.0.0** (comme Galaxy / Ludora / MagNotes).
+**Tous droits réservés.** Le code est public pour être lu et évalué, mais aucune
+licence n’est accordée : copie, modification, republication ou réutilisation
+(y compris pour un portfolio personnel) interdites sans autorisation écrite.
+Détails dans [LICENSE](LICENSE). Les versions antérieures étaient publiées sous
+PolyForm Noncommercial 1.0.0.

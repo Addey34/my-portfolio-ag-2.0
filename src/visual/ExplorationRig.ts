@@ -3,6 +3,8 @@ import {
   CanvasTexture,
   DoubleSide,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -39,7 +41,16 @@ export class ExplorationRig {
   private kind: ExplorationKind | null = null;
   private weight = 0;
   private selected = 0;
+  private component = -1;
   private amount = 0;
+  /** Cube de la Stack du parcours modulaire : il porte lui-même l'exploration (voir JourneyDirector). */
+  private journeyStack = false;
+  private journeyProducts: InstancedMesh[] = [];
+  private readonly sectionPoses = [
+    new Object3D(),
+    new Object3D(),
+    new Object3D(),
+  ];
   private turn = 0;
   private opening = letterOpening(0);
   private lastTime = 0;
@@ -85,6 +96,8 @@ export class ExplorationRig {
   constructor(private readonly world: Group) {
     this.watch(world);
     this.ray.layers.set(2);
+    // Les objets du parcours restent sur la couche de rendu normale.
+    this.ray.layers.enable(0);
   }
 
   private watch(node: Object3D): void {
@@ -154,6 +167,48 @@ export class ExplorationRig {
     });
   }
 
+  /**
+   * Parcours modulaire : le cube de la Stack est la sculpture explorée. Le
+   * directeur applique lui-même déploiement, rotation et signaux ; le rig ne
+   * garde que la présence du cabinet, la sélection et les cibles de clic.
+   */
+  installJourneyStack(hits: Mesh[]): void {
+    this.journeyStack = true;
+    this.hitTargets.stack = hits;
+  }
+
+  installJourneyProducts(meshes: InstancedMesh[]): void {
+    this.journeyProducts = meshes;
+  }
+
+  /** État de la matière modulaire, ou null hors cabinet. */
+  journeyState(): {
+    kind: Product | 'stack';
+    weight: number;
+    selected: number;
+    component: number;
+    amount: number;
+    turn: number;
+  } | null {
+    if (
+      !this.kind ||
+      this.kind === 'contact' ||
+      !this.weight ||
+      (this.kind === 'stack'
+        ? !this.journeyStack
+        : !this.journeyProducts.length)
+    )
+      return null;
+    return {
+      kind: this.kind,
+      weight: this.weight,
+      selected: this.selected,
+      component: this.component,
+      amount: this.amount,
+      turn: this.turn,
+    };
+  }
+
   installLetter(root: Object3D): void {
     const letter = root.getObjectByName('LETTER__letter_pivot');
     const hinge = root.getObjectByName('LETTER__flap_hinge');
@@ -201,6 +256,8 @@ export class ExplorationRig {
     index: number,
     kind: ExplorationKind
   ): void {
+    // Le cube du parcours modulaire a ses propres cibles : celles de l'ancien cube restent hors jeu.
+    if (kind === 'stack' && this.journeyStack) return;
     const proxy = new Mesh(geometry, this.proxyMaterial);
     proxy.name = 'EXPLORATION / hit proxy';
     proxy.userData.part = index;
@@ -247,10 +304,15 @@ export class ExplorationRig {
     return texture;
   }
 
+  /** Le cabinet de la Stack vit dans la matière du parcours : il ne dépend pas de l'ancienne scène. */
+  journeyReady(): boolean {
+    return this.journeyStack;
+  }
+
   ready(kind: ExplorationKind): boolean {
-    if (kind === 'stack') return this.parts.length === 4;
+    if (kind === 'stack') return this.journeyStack || this.parts.length === 4;
     if (kind === 'contact') return !!this.hinge;
-    return this.products.has(kind);
+    return this.journeyProducts.length > 0 || this.products.has(kind);
   }
 
   restore(): void {
@@ -284,6 +346,7 @@ export class ExplorationRig {
     if (active && active === scene && this.ready(active)) {
       this.kind = active;
       this.selected = state!.selected;
+      this.component = state!.component;
       this.turn = state!.turn;
       if (this.amount !== state!.amount) {
         this.amount = state!.amount;
@@ -307,6 +370,8 @@ export class ExplorationRig {
       this.kind = null;
       return;
     }
+    // Le cube du parcours se pose lui-même : aucune pose du monde à restaurer.
+    if (this.journeyState()) return;
     for (const record of this.rest) {
       record.position.copy(record.node.position);
       record.quaternion.copy(record.node.quaternion);
@@ -450,15 +515,66 @@ export class ExplorationRig {
     height: number,
     camera: PerspectiveCamera
   ): number | null {
+    return (
+      this.pickDetail(clientX, clientY, width, height, camera)?.part ?? null
+    );
+  }
+
+  pickDetail(
+    clientX: number,
+    clientY: number,
+    width: number,
+    height: number,
+    camera: PerspectiveCamera
+  ): { part: number; component: number } | null {
     if (!this.kind || this.weight < 0.1) return null;
-    this.world.updateMatrixWorld(true);
     this.pointer.set((clientX / width) * 2 - 1, 1 - (clientY / height) * 2);
     this.ray.setFromCamera(this.pointer, camera);
+    if (
+      this.kind !== 'stack' &&
+      this.kind !== 'contact' &&
+      this.journeyProducts.length
+    ) {
+      // La boîte des instances change à chaque pose. La recalculer seulement à l'appui.
+      for (const mesh of this.journeyProducts) {
+        mesh.updateWorldMatrix(true, false);
+        mesh.computeBoundingSphere();
+      }
+      const hit = this.ray.intersectObjects(this.journeyProducts, false)[0];
+      if (hit?.instanceId === undefined) return null;
+      const part = (hit.object.userData.sections as Uint8Array)[hit.instanceId];
+      return { part, component: -1 };
+    }
+    this.world.updateMatrixWorld(true);
     // Liste locale préindexée ; aucun parcours de scène, uniquement à l'appui.
     const hit = this.ray.intersectObjects(this.hitTargets[this.kind], false)[0];
-    return hit
-      ? (this.productHits.get(hit.object) ?? Number(hit.object.userData.part))
-      : null;
+    if (!hit) return null;
+    const part =
+      this.productHits.get(hit.object) ?? Number(hit.object.userData.part);
+    const component = Number(hit.object.userData.component);
+    return { part, component: Number.isFinite(component) ? component : -1 };
+  }
+
+  /** Publier une pièce réelle par zone sans ajouter de proxy à la scène. */
+  private productPoses(): Object3D[] {
+    const matrix = new Matrix4();
+    const sizes = [0, 0, 0];
+    for (const mesh of this.journeyProducts) {
+      const sections = mesh.userData.sections as Uint8Array;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        const area = sections[i];
+        const size = matrix.determinant();
+        if (size <= sizes[area]) continue;
+        sizes[area] = size;
+        const pose = this.sectionPoses[area];
+        pose.name = `${this.kind}-${area}`;
+        matrix
+          .premultiply(mesh.matrixWorld)
+          .decompose(pose.position, pose.quaternion, pose.scale);
+      }
+    }
+    return this.sectionPoses;
   }
 
   publish(
@@ -482,13 +598,18 @@ export class ExplorationRig {
     this.publishedSettled = settled;
     this.publishedScene = scene;
     const nodes =
-      scene === 'stack'
-        ? this.parts
-        : scene === 'contact' && this.letter
-          ? [this.letter]
-          : this.kind && this.kind !== 'stack' && this.kind !== 'contact'
-            ? (this.products.get(this.kind)?.parts ?? [])
-            : [];
+      this.journeyProducts.length &&
+      this.kind &&
+      this.kind !== 'stack' &&
+      this.kind !== 'contact'
+        ? this.productPoses()
+        : scene === 'stack'
+          ? this.parts
+          : scene === 'contact' && this.letter
+            ? [this.letter]
+            : this.kind && this.kind !== 'stack' && this.kind !== 'contact'
+              ? (this.products.get(this.kind)?.parts ?? [])
+              : [];
     canvas.dataset.explorationPose = JSON.stringify({
       kind: this.kind,
       scene,

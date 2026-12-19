@@ -1,5 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Intercepter le POST avant toute transmission, même sur une prévisualisation configurée. */
+export async function captureContact(page: Page, statuses = [200]) {
+  const messages: unknown[] = [];
+  await page.route('**/api/contact', async (route) => {
+    const req = route.request();
+    expect(req.method()).toBe('POST');
+    expect(req.headers()['content-type']).toBe('application/json');
+    expect(req.url()).toBe(new URL('/api/contact', page.url()).href);
+    const status = statuses[messages.length] ?? 200;
+    messages.push(req.postDataJSON());
+    await route.fulfill({ status, json: { sent: status === 200 } });
+  });
+  return messages;
+}
+
 /** Les parcours HTML restent testés pendant le chargement des modèles ; la suite 3D garde ses vrais assets. */
 export const uiTest = test.extend({
   context: async ({ context }, use) => {

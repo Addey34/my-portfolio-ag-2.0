@@ -1,7 +1,8 @@
-﻿import { fileURLToPath } from 'url';
+import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
+import { contactHandler } from './functions/contact.js';
 import { localizedHtml, localizedSitemap } from './tools/localizedHtml';
 import { localeFromPath } from './src/i18n/seo';
 import { modelAssets } from './tools/modelAssets';
@@ -12,14 +13,28 @@ export default defineConfig({
   plugins: [
     modelAssets(),
     {
+      name: 'contact',
+      configureServer(server) {
+        server.middlewares.use('/api/contact', contactHandler({ local: true }));
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use('/api/contact', contactHandler({ local: true }));
+      },
+    },
+    {
       name: 'html-bilingue',
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {
           const path = new URL(req.url ?? '/', 'http://localhost').pathname;
           if (
-            !['/', '/index.html', '/en', '/en/', '/en/index.html'].includes(
-              path
-            )
+            ![
+              '/',
+              '/comparateur',
+              '/index.html',
+              '/en',
+              '/en/',
+              '/en/index.html',
+            ].includes(path)
           ) {
             if (path === '/sitemap.xml') {
               res.setHeader('Content-Type', 'application/xml');
@@ -34,7 +49,11 @@ export default defineConfig({
               resolve(__dirname, 'index.html'),
               'utf8'
             );
-            const html = await server.transformIndexHtml(path, template);
+            const html = await server.transformIndexHtml(
+              path,
+              template,
+              req.url
+            );
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.end(html);
           } catch (error) {
@@ -47,7 +66,14 @@ export default defineConfig({
         handler(html, context) {
           // Le build conserve le gabarit compilé ; generateBundle crée les variantes.
           return context.server
-            ? localizedHtml(html, localeFromPath(context.path))
+            ? localizedHtml(
+                html,
+                localeFromPath(context.path),
+                new URL(
+                  context.originalUrl ?? context.path,
+                  'http://localhost'
+                ).searchParams.get('atelier007') === '1'
+              )
             : html;
         },
       },

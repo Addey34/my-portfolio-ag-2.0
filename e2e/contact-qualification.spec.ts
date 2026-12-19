@@ -1,5 +1,9 @@
 import { expect, test, type BrowserContextOptions } from '@playwright/test';
-import { blockEntryModule, openPortfolioUI } from './entry-module';
+import {
+  captureContact,
+  blockEntryModule,
+  openPortfolioUI,
+} from './entry-module';
 
 const name = 'NomSynthétique & é';
 const email = 'qualification@example.invalid';
@@ -9,6 +13,10 @@ test('la lettre articulée s’ouvre et rend le focus au Contact', async ({
   page,
   isMobile,
 }) => {
+  test.skip(
+    true,
+    'Ancien panneau d’inspection (bouton [data-explore], lettre .glb et son papier) : le parcours modulaire ouvre l’exploration par .ag-lens, couverte par product-exploration.spec.ts.'
+  );
   test.setTimeout(90000);
   await page.goto('/#contact');
   const entry = page.locator('[data-explore=contact]');
@@ -85,33 +93,24 @@ test('validation native, trim, encodage exact et clavier FR/EN', async ({
       throw new Error('Données synthétiques sur le réseau');
     await route.continue();
   });
-  await page.addInitScript(() => {
-    const original = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () {
-      if (this.href.startsWith('mailto:')) {
-        document.documentElement.dataset.testMail = this.href;
-        return;
-      }
-      original.call(this);
-    };
-  });
+  const messages = await captureContact(page, [503]);
   await openPortfolioUI(page, '/#contact');
   const toggle = page.locator('.contact__form-toggle');
   await expect(async () => {
     await toggle.evaluate((node) => node.scrollIntoView({ block: 'center' }));
     await expect(toggle).toBeInViewport({ timeout: 1000 });
   }).toPass({ timeout: 25_000 });
+  await expect(toggle).toHaveAccessibleName('Écrire un message');
   await toggle.click();
+  await expect(toggle).toHaveAccessibleName('Replier le formulaire');
+  await expect(page.locator('.contact__intro')).toBeInViewport({ ratio: 0.99 });
   const form = page.locator('#contact-form');
   const nom = form.locator('#contact-name');
   const courriel = form.locator('#contact-email');
   const texte = form.locator('#contact-message');
   const submit = form.locator('button[type=submit]');
   await submit.click();
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-test-mail',
-    /.+/
-  );
+  expect(messages).toHaveLength(0);
   await nom.fill(name);
   await courriel.fill('email-invalide');
   await texte.fill(message);
@@ -119,44 +118,47 @@ test('validation native, trim, encodage exact et clavier FR/EN', async ({
   expect(
     await courriel.evaluate((el: HTMLInputElement) => el.validity.valid)
   ).toBe(false);
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-test-mail',
-    /.+/
-  );
+  expect(messages).toHaveLength(0);
   await courriel.fill(email);
   await nom.fill('   ');
   await submit.click();
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-test-mail',
-    /.+/
-  );
+  expect(messages).toHaveLength(0);
   await nom.fill(name);
   await texte.fill('   ');
   await submit.click();
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-test-mail',
-    /.+/
-  );
+  expect(messages).toHaveLength(0);
   await texte.fill(message);
   await nom.focus();
   await test.step('Validation clavier', () => page.keyboard.press('Enter'), {
     timeout: 25_000,
   });
-  const href = await page.locator('html').getAttribute('data-test-mail');
-  const url = new URL(href!);
-  expect(url.protocol).toBe('mailto:');
-  expect(url.pathname).toBe('contact@adrianguichard.dev');
-  expect(url.searchParams.get('subject')).toBe(`Projet — ${name}`);
-  expect(url.searchParams.get('body')).toBe(
-    `Nom : ${name}\nEmail : ${email}\n\n${message}`
+  await expect(form.locator('[role=status]')).toContainText(
+    'Envoi non confirmé'
   );
-  await toggle.click();
+  expect(messages).toEqual([{ name, email, message, subject: 'Projet' }]);
+  await texte.focus();
+  await page.keyboard.press('Escape');
   await expect(form).not.toBeVisible();
+  await expect(toggle).toBeFocused();
   await page.locator('#lang-toggle').click();
   await toggle.scrollIntoViewIfNeeded({ timeout: 25_000 });
   await toggle.click();
-  await expect(submit).toHaveText('Prepare the message');
+  await expect(submit).toHaveAccessibleName('Send message');
+  await expect(page.locator('.contact__draft-title')).toHaveText(
+    'Write a message'
+  );
+  await expect(toggle).toHaveAccessibleName('Collapse form');
+  await expect(page.locator('[data-contact-email]')).toBeVisible();
+  await expect(texte).toHaveValue(message);
+  await expect(nom).toHaveValue(name);
+  await expect(courriel).toHaveValue(email);
   await expect(form).toBeVisible();
+  await page.locator('.contact__draft-title').click();
+  await expect(form).toBeVisible();
+  await toggle.click();
+  await expect(form).toBeHidden();
+  await expect(toggle).toHaveAccessibleName('Write a message');
+  await expect(page.locator('.contact__intro')).toBeInViewport({ ratio: 0.99 });
 });
 
 for (const mode of ['no-js', 'module-blocked', 'boot-failure'] as const) {

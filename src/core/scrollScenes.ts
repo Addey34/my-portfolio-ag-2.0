@@ -1,4 +1,4 @@
-import { gsap } from 'gsap';
+﻿import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
 
@@ -15,7 +15,6 @@ const CONFIG = {
  */
 export function initScrollScenes(): void {
   initScrollProgress();
-  initWordmarkReveal();
   initStoryProgress();
   initIntroExit();
 
@@ -24,6 +23,12 @@ export function initScrollScenes(): void {
   const heroInner = document.querySelector<HTMLElement>('.hero__inner');
   if (heroInner) {
     gsap.matchMedia().add('(min-width: 861px), (min-height: 741px)', () => {
+      const prepare = () => {
+        heroInner.style.willChange = 'transform, opacity';
+      };
+      const release = () => {
+        heroInner.style.removeProperty('will-change');
+      };
       gsap.to(heroInner, {
         yPercent: -CONFIG.heroParallax,
         opacity: CONFIG.heroFade,
@@ -33,8 +38,12 @@ export function initScrollScenes(): void {
           start: 'top top',
           end: 'bottom top',
           scrub: true,
+          onRefresh: (self) => (self.progress < 1 ? prepare() : release()),
+          onEnterBack: prepare,
+          onLeave: release,
         },
       });
+      return release;
     });
   }
   // Entrées et sorties des autres actes : voir SectionTransitions.
@@ -81,18 +90,6 @@ function initStoryProgress(): void {
       onUpdate: (self) =>
         section.style.setProperty('--story-progress', self.progress.toFixed(3)),
     });
-  });
-}
-
-function initWordmarkReveal(): void {
-  const wordmark = document.querySelector<HTMLElement>('.wordmark');
-  if (!wordmark || prefersReducedMotion()) return;
-
-  ScrollTrigger.create({
-    trigger: '#top',
-    start: 'bottom 60%',
-    onEnter: () => wordmark.classList.add('is-visible'),
-    onLeaveBack: () => wordmark.classList.remove('is-visible'),
   });
 }
 

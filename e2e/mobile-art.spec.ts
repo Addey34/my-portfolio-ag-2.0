@@ -1,4 +1,4 @@
-import { openRail } from './scroll-settle';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { requireDevSources } from './dev-sources';
@@ -44,7 +44,8 @@ test('trois passages : composition, retour et navigation tactile', async ({
   page,
   isMobile,
 }, testInfo) => {
-  test.setTimeout(180_000);
+  // Rendu logiciel : 1,4 min seul, plus de 3 min avec trois navigateurs en parallèle.
+  test.setTimeout(300_000);
   await requireDevSources(page);
   await page.addInitScript(() => {
     localStorage.setItem('ag-transition', 'fade');
@@ -197,6 +198,8 @@ test('trois passages : composition, retour et navigation tactile', async ({
           { timeout: 15000 }
         )
         .toBeGreaterThan(0.98);
+      // Lenis peut rester sur « native » après un recalcul de ScrollTrigger
+      // (défilement natif de vitesse nulle) : seule l'immobilité réelle compte.
       await expect
         .poll(
           () =>
@@ -205,7 +208,9 @@ test('trois passages : composition, retour et navigation tactile', async ({
             ),
           { timeout: 15000 }
         )
-        .toBe(false);
+        .not.toBe('smooth');
+      // Même budget que les attentes voisines : le rendu logiciel ralentit tout.
+      await waitForScrollEnd(page, 15000);
       await page.screenshot({
         path: testInfo.outputPath(`tap-${id}-${language}.png`),
         scale: 'css',

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { PreparationQueue } from './PreparationQueue';
 
 const flush = async () => {
@@ -7,6 +7,31 @@ const flush = async () => {
   await Promise.resolve();
 };
 describe('PreparationQueue', () => {
+  it('diffère la pièce suivante pendant le geste sans bloquer la scène demandée', async () => {
+    const queue = new PreparationQueue(() => 0);
+    const seen: string[] = [];
+    queue.enqueue({
+      key: 'clock',
+      scene: 'identity',
+      idleOnly: true,
+      run: () => {
+        seen.push('clock');
+      },
+    });
+    queue.enqueue({
+      key: 'active',
+      scene: 'identity',
+      run: () => {
+        seen.push('active');
+      },
+    });
+    queue.tick(2000, 'identity', true);
+    await flush();
+    queue.tick(2016, 'identity', true);
+    expect(seen).toEqual(['active']);
+    for (let t = 2032; t < 2300; t += 16) queue.tick(t, 'identity', false);
+    expect(seen).toEqual(['active', 'clock']);
+  });
   it('ne laisse pas le premier affichage critique attendre la fin du scroll', async () => {
     const queue = new PreparationQueue(() => 0);
     let prepared = false;

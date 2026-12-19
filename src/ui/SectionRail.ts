@@ -1,5 +1,5 @@
+﻿import { PROJECTS } from '@/content/projects';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROJECTS } from '@/content/projects';
 import { t, onLocaleChange, replaceStoryHash } from '@/i18n';
 import type { SmoothScroll } from '@/core/SmoothScroll';
 import type { VisualDirector } from '@/visual/VisualDirector';
@@ -8,14 +8,33 @@ import type { VisualScene } from '@/visual/types';
 /**
  * Navigation persistante par chapitres.
  *
- * Un index numéroté expose les chapitres sur desktop. Sur mobile, le repère
+ * Un index illustré expose les chapitres sur desktop. Sur mobile, le repère
  * courant ouvre le même index dans un popover natif ; le glissement horizontal
  * reste facultatif. La position active suit le récit réellement parcouru.
  */
 interface RailItem {
   id: string;
   label: () => string;
+  /** Sous-entrée du groupe Projets : compacte, sans pictogramme sur desktop. */
+  sub?: boolean;
 }
+
+// Silhouettes des objets du récit, sur une même grille de 24 unités.
+const SYMBOLS: Record<string, string> = {
+  top: 'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z',
+  intro: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6v6l4 2',
+  stack: 'M12 2 2 7l10 5 10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+  freelance: 'M3 7h18v13H3ZM8 7V4h8v3M3 11l9 3 9-3M12 13v3',
+  'projects-intro': 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+  galaxy: 'M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM6 12c-9 9-1 8 8 2S24 3 16 7',
+  ludora:
+    'M12 2 21 7v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10M7 13v.2M17 15v.2M17 11v.2',
+  magnotes:
+    'M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14M5 9l4 1M5 13l4 1',
+  studies:
+    'M3 5h11M19 11v9H3V5M3 18l5-6 4 4 3-3 4 4M18 2l1.2 3.8L23 7l-3.8 1.2L18 12l-1.2-3.8L13 7l3.8-1.2Z',
+  contact: 'M2 5h20v14H2ZM2 6l10 8L22 6',
+};
 
 type RailAxis = 'x' | 'y';
 
@@ -49,6 +68,7 @@ export class SectionRail {
   private chapter!: HTMLElement;
   private count!: HTMLElement;
   private expanded = false;
+  private pendingLayout?: AbortController;
   private readonly nativePopover =
     typeof HTMLElement.prototype.showPopover === 'function' &&
     typeof HTMLElement.prototype.hidePopover === 'function' &&
@@ -92,7 +112,30 @@ export class SectionRail {
       this.closeMap();
   };
   private readonly onMapKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key !== 'Escape') {
+      const current = this.items.findIndex(
+        (item) => this.links.get(item.id) === event.target
+      );
+      if (current < 0) return;
+      const destinations: Record<string, number> = {
+        ArrowLeft: current - 1,
+        ArrowRight: current + 1,
+        Home: 0,
+        End: this.items.length - 1,
+      };
+      let next: HTMLAnchorElement | undefined;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+        next = this.verticalNeighbour(current, event.key === 'ArrowDown');
+      else if (Object.prototype.hasOwnProperty.call(destinations, event.key)) {
+        const item = this.items[destinations[event.key]];
+        next = item && this.links.get(item.id);
+      } else return;
+      event.preventDefault();
+      next?.focus();
+      return;
+    }
+    if (!this.horizontalQuery.matches) return;
     event.preventDefault();
     event.stopPropagation();
     this.closeMap();
@@ -109,7 +152,9 @@ export class SectionRail {
   private activeId = 'top';
   private drag: RailDrag | null = null;
   private suppressClick = false;
-  private readonly horizontalQuery = window.matchMedia('(max-width: 860px)');
+  private readonly horizontalQuery = window.matchMedia(
+    '(max-width: 860px), (max-height: 520px)'
+  );
   private readonly onPointerMove = (event: PointerEvent) => {
     this.updateProximity(event);
     this.updateDrag(event);
@@ -129,7 +174,6 @@ export class SectionRail {
         this.nav.releasePointerCapture(this.drag.pointerId);
       this.drag = null;
       this.nav.classList.remove('is-pressed', 'is-dragging');
-      this.nav.style.removeProperty('--rail-drag-shift');
     }
     this.closeMap();
     if (this.horizontalQuery.matches && this.nativePopover)
@@ -143,14 +187,14 @@ export class SectionRail {
     visual: VisualDirector
   ) {
     this.items = [
-      { id: 'top', label: () => t('nav.hero') },
+      { id: 'top', label: () => t('rail.top') },
       { id: 'intro', label: () => t('nav.intro') },
       { id: 'stack', label: () => t('rail.stack') },
       { id: 'freelance', label: () => t('nav.freelance') },
-      { id: 'projects-intro', label: () => t('nav.projects') },
-      ...PROJECTS.map((p) => ({ id: p.id, label: () => p.name })),
       // Libellé court : le nom complet de la section tronquait le rail.
-      { id: 'studies', label: () => t('rail.studies') },
+      { id: 'projects-intro', label: () => t('nav.projects') },
+      ...PROJECTS.map((p) => ({ id: p.id, label: () => p.name, sub: true })),
+      { id: 'studies', label: () => t('rail.studies'), sub: true },
       { id: 'contact', label: () => t('nav.contact') },
     ];
     this.nav = this.build();
@@ -192,7 +236,6 @@ export class SectionRail {
   private build(): HTMLElement {
     const nav = document.createElement('nav');
     nav.className = 'rail';
-    nav.style.setProperty('--rail-count', String(this.items.length));
     nav.setAttribute('aria-label', t('rail.aria'));
     this.act = document.createElement('p');
     this.act.className = 'rail__act';
@@ -218,18 +261,17 @@ export class SectionRail {
     this.count.className = 'rail__count';
     const indicator = document.createElement('span');
     indicator.className = 'rail__indicator';
-    indicator.textContent = '↕';
+    // Les deux traits forment une croix à l’ouverture.
     indicator.setAttribute('aria-hidden', 'true');
     this.toggle.append(this.count, this.chapter, indicator);
     nav.append(this.act, this.toggle, this.map);
 
-    this.items.forEach((item, index) => {
+    this.items.forEach((item) => {
       const link = document.createElement('a');
-      link.className = 'rail__dot';
+      link.className = item.sub ? 'rail__dot rail__dot--sub' : 'rail__dot';
       link.href = `#${item.id}`;
       link.draggable = false;
       link.dataset.rail = item.id;
-      link.dataset.ordinal = String(index + 1).padStart(2, '0');
       link.setAttribute('aria-label', item.label());
 
       const marker = document.createElement('span');
@@ -239,7 +281,15 @@ export class SectionRail {
       const label = document.createElement('span');
       label.className = 'rail__label';
       label.textContent = item.label();
-      link.append(marker, label);
+      const ns = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(ns, 'svg');
+      icon.classList.add('rail__icon');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', SYMBOLS[item.id] ?? SYMBOLS['projects-intro']);
+      icon.append(path);
+      link.append(marker, icon, label);
 
       link.addEventListener('click', (e) => {
         e.preventDefault();
@@ -282,18 +332,10 @@ export class SectionRail {
     );
     this.links.forEach((link, key) => {
       const index = this.items.findIndex((item) => item.id === key);
-      const distance = Math.abs(index - focusIndex);
-      const depth = Math.pow(0.4, distance);
       link.classList.toggle('is-current', key === id);
       link.classList.toggle('is-complete', index < focusIndex);
-      // Molette horizontale : les points hors écran ne reçoivent pas le focus.
+      // Les liens masqués restent hors du parcours clavier.
       link.tabIndex = this.horizontalQuery.matches && !this.expanded ? -1 : 0;
-      link.style.setProperty('--rail-distance', String(distance));
-      link.style.setProperty('--rail-depth', depth.toFixed(3));
-      link.style.setProperty(
-        '--rail-offset',
-        `${((index - focusIndex) * 2.31).toFixed(2)}rem`
-      );
     });
     this.nav.dataset.focus = id;
     this.chapter.textContent = this.items[focusIndex].label();
@@ -303,7 +345,7 @@ export class SectionRail {
         ? 'intention'
         : focusIndex < 4
           ? 'architecture'
-          : focusIndex < 9
+          : id !== 'contact'
             ? 'proofs'
             : 'correspondence';
     this.act.textContent = t(`rail.act.${act}`);
@@ -315,6 +357,49 @@ export class SectionRail {
       '--rail-progress',
       (focusIndex / Math.max(1, this.items.length - 1)).toFixed(4)
     );
+    // Desktop : les sous-entrées sont plus basses, le fil suit donc les centres réels.
+    if (!this.horizontalQuery.matches) {
+      const center = (index: number) => {
+        const link = this.links.get(this.items[index].id);
+        return link ? link.offsetTop + link.offsetHeight / 2 : 0;
+      };
+      const first = center(0);
+      const span = center(this.items.length - 1) - first;
+      this.nav.style.setProperty(
+        '--rail-line',
+        (span > 0 ? (center(focusIndex) - first) / span : 0).toFixed(4)
+      );
+    }
+  }
+
+  /** Voisin visuel au-dessus ou au-dessous, quelle que soit la largeur des cases. */
+  private verticalNeighbour(
+    index: number,
+    down: boolean
+  ): HTMLAnchorElement | undefined {
+    const origin = this.links.get(this.items[index].id);
+    if (!origin) return undefined;
+    const from = origin.getBoundingClientRect();
+    let best: HTMLAnchorElement | undefined;
+    let bestRow = Number.POSITIVE_INFINITY;
+    let bestColumn = Number.POSITIVE_INFINITY;
+    for (const link of this.links.values()) {
+      const rect = link.getBoundingClientRect();
+      const row = down ? rect.top - from.bottom : from.top - rect.bottom;
+      // Tolérance d'un pixel pour les cases jointives ; la ligne la plus proche gagne.
+      if (link === origin || row < -1 || rect.height === 0) continue;
+      // Bords gauches alignés : une ligne entière mène à la première case dessous.
+      const column = Math.abs(rect.left - from.left);
+      if (
+        row < bestRow - 1 ||
+        (Math.abs(row - bestRow) <= 1 && column < bestColumn)
+      ) {
+        best = link;
+        bestRow = row;
+        bestColumn = column;
+      }
+    }
+    return best;
   }
 
   private navigate(item: RailItem): void {
@@ -322,6 +407,40 @@ export class SectionRail {
     this.closeMap();
     this.scroll.scrollTo(item.id === 'top' ? 0 : `#${item.id}`);
     this.updateHash(item);
+    this.pendingLayout?.abort();
+    // Une commande très précoce vise une section dont la position précède
+    // encore les bandes 3D. Recalculer sa coordonnée lors du premier montage.
+    if (
+      item.id === 'top' ||
+      innerWidth > 980 ||
+      document.documentElement.style.getPropertyValue('--journey-stage')
+    )
+      return;
+    const pending = new AbortController();
+    this.pendingLayout = pending;
+    const cancel = () => pending.abort();
+    for (const event of [
+      'wheel',
+      'touchstart',
+      'pointerdown',
+      'keydown',
+      'hashchange',
+      'popstate',
+      'pagehide',
+    ])
+      window.addEventListener(event, cancel, {
+        passive: true,
+        signal: pending.signal,
+      });
+    window.addEventListener(
+      'journey-layout',
+      () => {
+        cancel();
+        if (location.hash === '#' + item.id)
+          this.scroll.scrollTo('#' + item.id, 0, { immediate: true });
+      },
+      { once: true, signal: pending.signal }
+    );
   }
 
   private updateHash(item: RailItem): void {
@@ -353,6 +472,11 @@ export class SectionRail {
   private startDrag(event: PointerEvent): void {
     if (event.button !== 0) return;
     if (this.horizontalQuery.matches && this.isMapVisible()) return;
+    if (
+      !this.horizontalQuery.matches &&
+      !(event.target as Element).closest('.rail__dot')
+    )
+      return;
     this.suppressClick = false;
     const axis: RailAxis = this.horizontalQuery.matches ? 'x' : 'y';
     const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
@@ -381,7 +505,6 @@ export class SectionRail {
       accumulatedY: 0,
       crossStart: event.clientY,
     };
-    this.nav.style.setProperty('--rail-drag-shift', '0px');
     this.nav.classList.add('is-pressed');
     this.nav.setPointerCapture(event.pointerId);
   }
@@ -432,8 +555,6 @@ export class SectionRail {
       }
       drag.accumulatedY -= stepDirection * 36;
     }
-    const shift = drag.axis === 'x' ? -drag.accumulatedY : drag.accumulatedY;
-    this.nav.style.setProperty('--rail-drag-shift', `${shift.toFixed(2)}px`);
   }
 
   /** Change de chapitre et entraîne immédiatement le scroll et le Canvas. */
@@ -465,7 +586,6 @@ export class SectionRail {
     if (!this.drag || event.pointerId !== this.drag.pointerId) return;
     const drag = this.drag;
     this.drag = null;
-    this.nav.style.removeProperty('--rail-drag-shift');
     this.nav.classList.remove('is-pressed', 'is-dragging');
     if (this.nav.hasPointerCapture(event.pointerId)) {
       this.nav.releasePointerCapture(event.pointerId);
@@ -551,6 +671,7 @@ export class SectionRail {
   }
 
   destroy(): void {
+    this.pendingLayout?.abort();
     this.unsubscribeLocale();
     this.closeMap();
     this.map.removeEventListener('toggle', this.onMapToggle);

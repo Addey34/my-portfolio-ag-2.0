@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Système éditorial AG — tokens, seuil des produits, dossiers produit, études.
    Remplace les couches successives de chapitres de style.css : une seule
    source pour l'échelle typographique, le bord gauche commun, les surfaces,
@@ -377,6 +377,8 @@
 }
 
 .chapter__exhibit img {
+  /* Isoler la capture du panneau animé pour limiter les repeints. */
+  transform: translateZ(0);
   display: block;
   width: 100%;
   height: auto;

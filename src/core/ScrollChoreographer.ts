@@ -89,7 +89,7 @@ export class ScrollChoreographer {
     }
 
     this.lastSnapAt = time;
-    lenis.scrollTo(best, { duration: 0.68, easing: EASE });
+    lenis.scrollTo(Math.round(best), { duration: 0.68, easing: EASE });
   }
 
   destroy(): void {
@@ -105,7 +105,7 @@ export class ScrollChoreographer {
     this.targets = [];
     document
       .querySelectorAll<HTMLElement>(
-        '#intro, #stack, #freelance, #projects-intro, .chapter, .chapter__beat--outcome, #studies, #contact'
+        '#intro, #stack, #freelance, #projects-intro, .chapter, .chapter__beat--outcome, #studies, #siteguardian, #contact'
       )
       .forEach((section) => {
         const rect = section.getBoundingClientRect();
@@ -116,7 +116,21 @@ export class ScrollChoreographer {
         // en défilement libre, sans être ramené en arrière.
         if (rect.height > viewport) target = top;
 
-        if (section.id === 'projects-intro' || section.id === 'studies') {
+        const modular =
+          document.documentElement.dataset.solutions === 'modulaire';
+        if (section.id === 'siteguardian') {
+          if (!modular || window.innerWidth > 980) return;
+          target = top - parseFloat(getComputedStyle(section).scrollMarginTop);
+        } else if (
+          modular &&
+          window.innerWidth <= 980 &&
+          !section.classList.contains('chapter__beat--outcome')
+        ) {
+          target = top;
+        } else if (
+          section.id === 'projects-intro' ||
+          section.id === 'studies'
+        ) {
           target = top;
         } else if (window.innerWidth <= 860 && section.id === 'contact') {
           // Sur mobile, l'objet 3D occupe le haut : le texte reste sous la zone réservée.
@@ -125,6 +139,11 @@ export class ScrollChoreographer {
           // Garder le titre lisible sans masquer la pièce 3D au début de Solutions.
           if (window.innerWidth <= 600) {
             target = top - viewport * 0.18;
+          } else if (
+            document.documentElement.dataset.solutions === 'modulaire'
+          ) {
+            // La bande de la matière modulaire occupe le haut de la section : on la garde visible.
+            target = top;
           } else {
             const padding = parseFloat(getComputedStyle(section).paddingTop);
             target =

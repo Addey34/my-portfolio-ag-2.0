@@ -1,5 +1,9 @@
 import type { LudoraSyncModel } from './ludoraSyncModel';
-import type { MagnotesKnowledgeModel, NoteId } from './magnotesKnowledgeModel';
+import type {
+  MagnotesKnowledgeModel,
+  NoteId,
+  NoteStatus,
+} from './magnotesKnowledgeModel';
 import type { AigenExecutionModel } from './aigenExecutionModel';
 import type { SiteguardianResilienceModel } from './siteguardianResilienceModel';
 
@@ -32,9 +36,16 @@ export type SculptureProjection =
         readonly x: number;
         readonly y: number;
         readonly z: number;
+        /** Propriétés du modèle de l'atelier : la sculpture modulaire les relit (statut, jour, case de la grille 3 × 3). */
+        readonly status: NoteStatus;
+        readonly day: number;
+        readonly gx: number;
+        readonly gy: number;
       }>;
     };
-export type KnowledgeView = 'graph' | 'kanban' | 'timeline';
+/** Projections de l'atelier de MagNotes, dans l'ordre de la sculpture (canvas, Kanban, chronologie). */
+export const KNOWLEDGE_VIEWS = ['graph', 'kanban', 'timeline'] as const;
+export type KnowledgeView = (typeof KNOWLEDGE_VIEWS)[number];
 
 /** Les instantanés sont des copies du modèle autoritaire, sans règle recopiée. */
 export function executionProjection(
@@ -96,6 +107,10 @@ export function knowledgeProjection(
     view,
     notes: state.notes.map((note, index) => ({
       id: note.id,
+      status: note.status,
+      day: note.day,
+      gx: note.x,
+      gy: note.y,
       x:
         view === 'graph'
           ? (note.x - 1) * 0.75

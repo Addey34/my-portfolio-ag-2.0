@@ -1,4 +1,4 @@
-import { openRail } from './scroll-settle';
+﻿import { openRail } from './scroll-settle';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { DICTIONARIES } from '../src/i18n/dictionary';
@@ -24,14 +24,14 @@ uiTest(
     );
     const link = page.locator('#lang-toggle');
     await openRail(page);
-    await page.locator('.rail__dot[data-rail="galaxy"]').focus();
+    await page.locator('.rail__dot[data-rail="studies"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#galaxy$/);
-    await expect(link).toHaveAttribute('href', '/en/#galaxy');
+    await expect(page).toHaveURL(/#studies$/);
+    await expect(link).toHaveAttribute('href', '/en/#studies');
     const copied = await link.evaluate((node: HTMLAnchorElement) => node.href);
     const copiedPage = await context.newPage();
     await copiedPage.goto(copied, { waitUntil: 'domcontentloaded' });
-    await expect(copiedPage).toHaveURL(/\/en\/#galaxy$/);
+    await expect(copiedPage).toHaveURL(/\/en\/#studies$/);
     await expect(copiedPage.locator('html')).toHaveAttribute('lang', 'en');
     await copiedPage.close();
     expect(await page.evaluate(() => history.state.sentinel)).toBe('conserve');
@@ -45,15 +45,15 @@ uiTest(
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openPortfolioUI(page);
     await openRail(page);
-    await page.locator('.rail__dot[data-rail="galaxy"]').focus();
+    await page.locator('.rail__dot[data-rail="studies"]').focus();
     await page.keyboard.press('Enter');
     const link = page.locator('#lang-toggle');
-    await expect(link).toHaveAttribute('href', '/en/#galaxy');
+    await expect(link).toHaveAttribute('href', '/en/#studies');
     const opened = context.waitForEvent('page');
     await link.click({ modifiers: ['ControlOrMeta'] });
     const popup = await opened;
     await popup.waitForLoadState('domcontentloaded');
-    await expect(popup).toHaveURL(/\/en\/#galaxy$/);
+    await expect(popup).toHaveURL(/\/en\/#studies$/);
     await expect(popup.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await popup.close();
@@ -70,24 +70,24 @@ uiTest(
     );
     const link = page.locator('#lang-toggle');
     await openRail(page);
-    await page.locator('.rail__dot[data-rail="galaxy"]').focus();
+    await page.locator('.rail__dot[data-rail="studies"]').focus();
     await page.keyboard.press('Enter');
-    await expect(link).toHaveAttribute('href', '/en/#galaxy');
+    await expect(link).toHaveAttribute('href', '/en/#studies');
     await openRail(page);
     await page.locator('.rail__dot[data-rail="top"]').focus();
     await page.keyboard.press('Enter');
-    await page.locator('.hero__projects a[href="#magnotes"]').click();
-    await expect(link).toHaveAttribute('href', '/en/#magnotes');
+    await page.locator('.hero__cta--primary').click();
+    await expect(link).toHaveAttribute('href', '/en/#projects-intro');
     await page.locator('#palette-open').click();
-    await page.locator('.palette__input').fill('Galaxy');
+    await page.locator('.palette__input').fill('AIGen');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#galaxy$/);
-    await expect(link).toHaveAttribute('href', '/en/#galaxy');
+    await expect(page).toHaveURL(/#studies$/);
+    await expect(link).toHaveAttribute('href', '/en/#studies');
     const top = await page
-      .locator('#galaxy')
+      .locator('#studies')
       .evaluate((node) => node.getBoundingClientRect().top);
     await link.click();
-    await expect(page).toHaveURL(/\/en\/#galaxy$/);
+    await expect(page).toHaveURL(/\/en\/#studies$/);
     await page.goBack();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await page.goForward();
@@ -96,7 +96,7 @@ uiTest(
     await expect
       .poll(() =>
         page
-          .locator('#galaxy')
+          .locator('#studies')
           .evaluate((node) => node.getBoundingClientRect().top)
       )
       .toBeCloseTo(top, -2);
@@ -120,17 +120,16 @@ for (const locale of ['fr', 'en'] as const) {
       await expect(page.locator('.hero__lead')).toHaveText(
         DICTIONARIES[locale]['hero.lead']
       );
-      for (const id of [
-        'galaxy',
-        'ludora',
-        'magnotes',
-        'siteguardian',
-        'imagegeneratorlocal',
-      ]) {
-        await expect(page.locator(`#${id}`)).toContainText(
-          locale === 'fr' ? 'Contribution' : 'Contribution'
-        );
-      }
+      await expect(page.locator('.chapter .chapter__name')).toHaveText([
+        'Galaxy',
+        'Ludora',
+        'MagNotes',
+      ]);
+      await expect(page.locator('.study')).toHaveCount(1);
+      await expect(page.locator('#imagegeneratorlocal')).toContainText(
+        'Contribution'
+      );
+      await expect(page.locator('body')).not.toContainText(/SiteGuardian/i);
       await expect(page.locator('#boot-loader')).toBeHidden();
       const link = page.locator('#lang-toggle');
       await link.focus();
@@ -226,7 +225,7 @@ test('bascule au milieu du récit, historique et montage 3D unique', async ({
       document.documentElement.dataset.seoSettled = 'true';
     });
   });
-  await page.goto('/#galaxy');
+  await page.goto('/#studies');
   await expect(page.locator('html')).toHaveAttribute(
     'data-seo-settled',
     'true',
@@ -244,17 +243,17 @@ test('bascule au milieu du récit, historique et montage 3D unique', async ({
   });
   expect(before.canvases).toBe(1);
   expect(before.tickerAdds).toBe(0);
-  await page.locator('#galaxy .chapter__panel').scrollIntoViewIfNeeded();
+  await page.locator('#imagegeneratorlocal').scrollIntoViewIfNeeded();
   const link = page.locator('#lang-toggle');
   await link.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/en\/#galaxy$/);
+  await expect(page).toHaveURL(/\/en\/#studies$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#galaxy .chapter__tagline')).toContainText(
-    'real-time'
-  );
+  await expect(
+    page.locator('#imagegeneratorlocal .study__summary')
+  ).toContainText('graphics memory');
   await expect(link).toBeFocused();
-  await expect(page.locator('#galaxy')).toBeInViewport({ ratio: 0.05 });
+  await expect(page.locator('#studies')).toBeInViewport({ ratio: 0.05 });
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await page.goForward();
@@ -288,7 +287,7 @@ for (const language of ['en', 'fr'] as const) {
         document.documentElement.dataset.seoSettled = 'true';
       });
     });
-    await page.goto(`${LANGUAGE_PATHS[language]}#galaxy`);
+    await page.goto(`${LANGUAGE_PATHS[language]}#studies`);
     await expect(page.locator('html')).toHaveAttribute(
       'data-seo-settled',
       'true',
@@ -308,11 +307,7 @@ for (const language of ['en', 'fr'] as const) {
       'studies',
       'contact',
     ]) {
-      const target = page.locator(
-        ['galaxy', 'ludora', 'magnotes'].includes(id)
-          ? `#${id} .chapter__beat--context`
-          : `#${id}`
-      );
+      const target = page.locator(`#${id}`);
       await target.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1200);
       await expect(target).toBeInViewport({ ratio: 0.05 });
@@ -352,7 +347,7 @@ test('anglais sans WebGL, mouvement réduit et stockage bloqué', async ({
         : Reflect.apply(original, this, [type, ...args]);
     } as typeof original;
   });
-  await page.goto('/en/#magnotes');
+  await page.goto('/en/#studies');
   await expect(page.locator('#boot-loader')).toHaveCount(0, {
     timeout: 20_000,
   });
@@ -504,12 +499,12 @@ uiTest(
   'clic modifié ouvre le document anglais sans changer la scène source',
   async ({ page, context, isMobile }) => {
     test.skip(isMobile, 'Interaction clavier de bureau');
-    await openPortfolioUI(page, '/#magnotes');
+    await openPortfolioUI(page, '/#studies');
     const popupPromise = context.waitForEvent('page');
     await page.locator('#lang-toggle').click({ modifiers: ['ControlOrMeta'] });
     const popup = await popupPromise;
     await popup.waitForLoadState('domcontentloaded');
-    await expect(popup).toHaveURL(/\/en\/#magnotes$/);
+    await expect(popup).toHaveURL(/\/en\/#studies$/);
     await expect(popup.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await popup.close();

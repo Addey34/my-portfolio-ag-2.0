@@ -2,6 +2,18 @@ import { expect, it } from 'vitest';
 import { Group, Mesh } from 'three';
 import { initialPreparation } from './initialPreparation';
 
+it('prépare les instances du lien profond avant leur première pose visible', () => {
+  const parent = new Group(),
+    shared = new Mesh(),
+    future = new Mesh();
+  parent.visible = false;
+  parent.add(shared, future);
+  expect(
+    initialPreparation([shared, future], new Set(), new Set([shared]))
+  ).toEqual({ foreground: [shared], background: [future] });
+  expect(parent.visible).toBe(false);
+});
+
 it('priorise la hiérarchie visible et garde les objets futurs sans muter leurs poses', () => {
   const visible = new Mesh(),
     hidden = new Mesh(),

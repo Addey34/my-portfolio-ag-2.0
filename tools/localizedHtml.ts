@@ -1,4 +1,4 @@
-import {
+﻿import {
   parse,
   parseFragment,
   serialize,
@@ -14,6 +14,7 @@ import {
   seoMeta,
 } from '../src/i18n/seo';
 import { catalogHtml, escape } from './catalogHtml';
+import { skillsHtml } from './skillsHtml';
 
 type Node = DefaultTreeAdapterMap['node'];
 type Element = DefaultTreeAdapterMap['element'];
@@ -36,7 +37,11 @@ function elements(node: Node): Element[] {
 }
 
 /** Transformation structurelle : aucune traduction par remplacement de prose. */
-export function localizedHtml(html: string, locale: Locale): string {
+export function localizedHtml(
+  html: string,
+  locale: Locale,
+  review007 = false
+): string {
   const document = parse(html);
   const nodes = elements(document);
   const dict = DICTIONARIES[locale];
@@ -61,16 +66,12 @@ export function localizedHtml(html: string, locale: Locale): string {
       set(node, 'aria-label', tr('lang.toggle.aria'));
       content(node, tr('lang.toggle'));
     }
-    if (attr(node, 'id') === 'projects') content(node, catalog.projects);
     if (attr(node, 'id') === 'studies-list') content(node, catalog.studies);
-    if (attr(node, 'id') === 'hero-projects') {
-      content(node, catalog.hero);
-      set(node, 'data-i18n-aria', 'hero.projects');
-      set(node, 'aria-label', tr('hero.projects'));
-    }
     const classes = attr(node, 'class')?.split(/\s+/);
+    if (attr(node, 'id') === 'projects') content(node, catalog.projects);
     if (classes?.includes('stack-lens__controls'))
       content(node, catalog.lenses);
+    if (classes?.includes('stack-families')) content(node, skillsHtml(tr));
     const kind = classes?.includes('stack__copy')
       ? 'stack'
       : classes?.includes('contact__exhibit')
@@ -90,6 +91,44 @@ export function localizedHtml(html: string, locale: Locale): string {
         node,
         JSON.stringify(personData(locale)).replace(/</g, '\\u003c')
       );
+    }
+  }
+  // Réservé à la revue DEV : les descriptions sont liées à des régions
+  // nommées, sans cartel visible ni dépendance au canvas.
+  if (review007) {
+    const all = elements(document);
+    for (const [id, key] of [
+      ['imagegeneratorlocal', 'aigen'],
+      ['contact', 'contact'],
+    ] as const) {
+      const target = all.find((node) => attr(node, 'id') === id);
+      if (!target) throw new Error('Région 007 absente : ' + id);
+      const descriptionId = 'review007-description-' + key;
+      if (key === 'contact') {
+        const heading = elements(target).find((node) => node.tagName === 'h2');
+        if (!heading) throw new Error('Titre Contact absent');
+        set(heading, 'id', 'review007-contact-title');
+        set(target, 'aria-labelledby', 'review007-contact-title');
+      }
+      const previous = attr(target, 'aria-describedby');
+      set(
+        target,
+        'aria-describedby',
+        previous ? previous + ' ' + descriptionId : descriptionId
+      );
+      const translation = 'review007.' + key;
+      for (const child of [
+        ...parseFragment(
+          '<span hidden id="' +
+            descriptionId +
+            '" data-i18n="' +
+            translation +
+            '">' +
+            escape(tr(translation)) +
+            '</span>'
+        ).childNodes,
+      ])
+        tree.appendChild(target, child);
     }
   }
   const head = nodes.find((node) => node.tagName === 'head');

@@ -1,11 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { readBelowHud } from './scroll-settle';
+import { PROJECTS } from '../src/content/projects';
+
+const galaxy = PROJECTS.find((project) => project.id === 'galaxy')!;
 
 test('aperçu Galaxy visible, accessible, traduit et lié au produit', async ({
   page,
 }, testInfo) => {
   await page.goto('/#galaxy');
   const exhibit = page.locator('#galaxy .chapter__exhibit');
-  await exhibit.scrollIntoViewIfNeeded();
+  await expect(page.locator('#boot-loader')).toHaveCount(0, { timeout: 60000 });
+  // Au bord bas, la barre de sections recouvre l'aperçu : le lire plus haut.
+  await readBelowHud(page, exhibit);
   await expect(exhibit).toBeVisible();
   await expect(exhibit).toHaveAttribute(
     'href',
@@ -37,16 +43,25 @@ test('aperçu Galaxy visible, accessible, traduit et lié au produit', async ({
   await page.keyboard.press('Enter');
   await expect(exhibit).toHaveAttribute('data-tested-click', 'yes');
 
-  // Le résultat et la preuve (limites comprises) sont visibles sans panneau replié.
-  await expect(page.locator('#galaxy .chapter__beat--outcome')).toContainText(
-    'Pas de mesure FPS publiée'
+  // La preuve vérifiable s'ouvre au second niveau et rend le focus au bouton.
+  const details = page.locator('#galaxy .case-open');
+  await details.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#galaxy .ledger__row--evidence')).toBeVisible();
+  await expect(page.locator('#galaxy .ledger__row--evidence')).toContainText(
+    galaxy.proof.evidence.fr
   );
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#galaxy .case-notes')).toBeHidden();
+  await expect(details).toBeFocused();
   await page.locator('#lang-toggle').click();
   await expect(image).toHaveAttribute(
     'alt',
     'View of the interactive Galaxy solar system.'
   );
-  await expect(exhibit).toContainText('Open live demo');
+  await expect(exhibit.locator('.chapter__exhibit-badge')).toHaveText(
+    'Preview'
+  );
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   ).toBeLessThanOrEqual(1);

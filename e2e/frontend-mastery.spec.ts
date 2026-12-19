@@ -1,5 +1,9 @@
+import { captureContact } from './entry-module';
 import { expect, test, type Locator } from '@playwright/test';
 import { openRail, waitForScrollEnd } from './scroll-settle';
+import { DICTIONARIES } from '../src/i18n/dictionary';
+
+const webOffer = DICTIONARIES.fr['freelance.card.product.title'];
 
 test.use({ video: 'on' });
 for (const fallback of [false, true]) {
@@ -25,16 +29,7 @@ for (const fallback of [false, true]) {
         } as typeof original;
       });
     }
-    await page.addInitScript(() => {
-      const original = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.href.startsWith('mailto:')) {
-          document.documentElement.dataset.folioMail = this.href;
-          return;
-        }
-        original.call(this);
-      };
-    });
+    const messages = await captureContact(page);
     const act = async (node: Locator) => {
       await node.evaluate((element, reduced) => {
         const top = element.getBoundingClientRect().top - 140;
@@ -53,7 +48,16 @@ for (const fallback of [false, true]) {
       else {
         await page.keyboard.press('Tab');
         await node.focus();
-        await expect(node).toHaveCSS('outline-style', 'solid');
+        // Focus visible sur la commande ou sur son icône (bouton de repli ouvert).
+        await expect
+          .poll(() =>
+            node.evaluate((element) =>
+              [element, ...element.querySelectorAll('*')].some(
+                (part) => getComputedStyle(part).outlineStyle === 'solid'
+              )
+            )
+          )
+          .toBe(true);
         await page.keyboard.press('Enter');
       }
     };
@@ -91,28 +95,12 @@ for (const fallback of [false, true]) {
     await act(page.locator('.approach-route').nth(1));
     await waitForScrollEnd(page);
     await expect(page.locator('#stack h2')).toBeInViewport();
-    const galaxy = page.locator('.stack-lens button', { hasText: 'Galaxy' });
-    await act(galaxy);
-    await expect(galaxy).toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      page.locator('.stack-family[data-lens-match="true"]')
-    ).toHaveCount(2);
-    await expect(page.locator('.stack-lens__status')).toHaveText(
-      '2 familles reliées à Galaxy.'
-    );
+    // Le filtre par produit a quitté la page (les cartes ne pilotent plus la
+    // fabrication) : les quatre familles restent lisibles, en FR puis en EN.
     await expect(page.locator('.stack-family:visible')).toHaveCount(4);
-    await page.screenshot({ path: info.outputPath('stack-galaxy.png') });
+    await page.screenshot({ path: info.outputPath('stack.png') });
     await page.locator('#lang-toggle').click();
-    await expect(page.locator('.stack-lens__status')).toHaveText(
-      '2 families connected to Galaxy.'
-    );
-    await expect(page.locator('.stack-lens button').first()).toHaveText(
-      'The whole system'
-    );
-    await act(page.locator('.stack-lens button').first());
-    await expect(
-      page.locator('.stack-family[data-lens-match="true"]')
-    ).toHaveCount(4);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await nav('freelance');
     const title = await page.locator('.offer-card h3').first().textContent();
     await act(page.locator('.offer-card__cta').first());
@@ -130,14 +118,12 @@ for (const fallback of [false, true]) {
     );
     await page.screenshot({ path: info.outputPath('contact-context.png') });
     await page.locator('#lang-toggle').click();
-    await expect(page.locator('[data-contact-service]')).toHaveText(
-      'Interfaces & sites web'
-    );
+    await expect(page.locator('[data-contact-service]')).toHaveText(webOffer);
     const primaryMail = await page
-      .locator('[data-contact-primary]')
+      .locator('[data-contact-email]')
       .getAttribute('href');
     expect(new URL(primaryMail!).searchParams.get('subject')).toContain(
-      'Interfaces & sites web'
+      webOffer
     );
     await act(page.locator('#contact-name'));
     await page.locator('#contact-name').fill('Folio synthétique');
@@ -146,13 +132,14 @@ for (const fallback of [false, true]) {
       .locator('#contact-message')
       .fill('Qualification locale sans envoi.');
     await act(page.locator('#contact-form button[type="submit"]'));
-    const mail = await page.locator('html').getAttribute('data-folio-mail');
-    expect(new URL(mail!).searchParams.get('subject')).toContain(
-      'Interfaces & sites web'
-    );
+    await expect
+      .poll(() => messages[0])
+      .toMatchObject({
+        subject: expect.stringContaining(webOffer),
+      });
     await act(page.locator('[data-clear-service]'));
     await expect(page.locator('.contact__context')).toBeHidden();
-    await expect(page.locator('[data-contact-primary]')).toBeFocused();
+    await expect(page.locator('[data-intent="mission"]')).toBeFocused();
     await act(page.locator('.contact__form-toggle'));
     await nav('top');
     await nav('contact');

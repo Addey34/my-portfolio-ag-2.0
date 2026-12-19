@@ -235,8 +235,8 @@ export function mountMagnotesKnowledgeLab(mount: HTMLElement): void {
     intro.textContent =
       words.intro +
       (locale === 'fr'
-        ? ' Sculpture : les trois grandes fiches correspondent à N01–N03 de gauche à droite au départ. Les petites fiches sont décoratives ; les relations restent représentées dans le graphe HTML.'
-        : ' Sculpture: the three large cards map to N01–N03, initially left to right. Small cards are decorative; relations remain represented in the HTML graph.');
+        ? ' Sculpture : N01 à N03 sont les trois premières fiches du moteur de projections ; statut, jour et case suivent vos réglages. Les neuf autres fiches rejouent un scénario fictif.'
+        : ' Sculpture: N01 to N03 are the first three cards of the projection engine; status, day and cell follow your settings. The other nine cards replay a fictional scenario.');
     revision.textContent = `${words.source} · ${words.revision} ${snapshot.revision} · 3 notes`;
     views.setAttribute('aria-label', words.projection);
     for (const button of viewButtons) {

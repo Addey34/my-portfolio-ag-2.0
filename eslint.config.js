@@ -10,6 +10,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      '.vite-product/**',
       'node_modules/**',
       // Worktrees Git locaux : copies d'autres branches, jamais des sources de ce dépôt.
       '.worktrees/**',

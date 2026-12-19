@@ -1,4 +1,4 @@
-import type { VisualScene } from './types';
+﻿import type { VisualScene } from './types';
 
 const ORDER: VisualScene[] = [
   'identity',
@@ -15,6 +15,7 @@ const ORDER: VisualScene[] = [
 export interface PreparationJob {
   key: string;
   scene?: VisualScene;
+  idleOnly?: boolean;
   run: () => void | Promise<void>;
 }
 
@@ -69,6 +70,8 @@ export class PreparationQueue {
     };
     let next: (PreparationJob & { at: number }) | undefined;
     for (const job of this.jobs.values()) {
+      // Ne jamais forcer un préchargement spéculatif pendant un geste.
+      if (job.idleOnly && time - this.lastActivity < 180) continue;
       if (!next || score(job) < score(next)) next = job;
     }
     if (!next) return;

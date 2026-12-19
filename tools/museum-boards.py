@@ -14,7 +14,7 @@ for profile, width in [('desktop', 720), ('mobile', 412)]:
     height = round(sample.height * width / sample.width)
     board = Image.new('RGB', (width * 2 + 48, (height + 44) * 3 + 132), background)
     draw = ImageDraw.Draw(board)
-    draw.text((16, 12), f'AG — Le musée des systèmes / {profile}', font=title, fill='#f6f3ed')
+    draw.text((16, 12), f'Adrian Guichard / {profile}', font=title, fill='#f6f3ed')
     draw.text((16, 50), 'Référence ec9a41b / candidate locale — poses en mouvement réduit', font=font, fill='#bdc8d5')
     for column, (phase, label) in enumerate([('before', 'AVANT'), ('after', 'APRÈS')]):
         draw.text((16 + column * (width + 16), 90), label, font=font, fill='#d8c39a')

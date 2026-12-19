@@ -3,7 +3,8 @@ import type { Object3D } from 'three';
 /** Le premier objet visible ne dépend pas des objets futurs ni des prototypes remplacés. */
 export function initialPreparation<T extends Object3D>(
   objects: T[],
-  excluded: ReadonlySet<Object3D>
+  excluded: ReadonlySet<Object3D>,
+  required?: ReadonlySet<Object3D>
 ): { foreground: T[]; background: T[] } {
   const foreground: T[] = [],
     background: T[] = [];
@@ -14,7 +15,8 @@ export function initialPreparation<T extends Object3D>(
       if (excluded.has(parent)) ignored = true;
       if (!parent.visible) visible = false;
     }
-    if (!ignored) (visible ? foreground : background).push(object);
+    if (!ignored)
+      (visible || required?.has(object) ? foreground : background).push(object);
   }
   return { foreground, background };
 }

@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Stack — mécanisme modulaire, comparateur avant / après</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07090e;
+        --panel: #0e121a;
+        --line: #232a38;
+        --text: #e9edf5;
+        --muted: #98a2b6;
+        --gold: #d6b676;
+        --focus: #8fb4ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      header {
+        padding: 1rem 1.25rem 0.5rem;
+        max-width: 1500px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 0.2rem;
+        font-size: 1.25rem;
+        font-weight: 650;
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 72rem;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: rgba(7, 9, 14, 0.94);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+        padding: 0.65rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem 1.4rem;
+        align-items: center;
+      }
+      .group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        align-items: center;
+      }
+      .group > .label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-right: 0.25rem;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.32rem 0.85rem;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--gold);
+        background: #1a1710;
+        color: var(--gold);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      input[type='range'] {
+        width: 220px;
+        accent-color: var(--gold);
+      }
+      main {
+        max-width: 1760px;
+        margin: 0 auto;
+        padding: 1rem 1.25rem 3rem;
+      }
+      .grid {
+        display: grid;
+        gap: 1rem;
+        align-items: start;
+        justify-content: center;
+      }
+      figure {
+        margin: 0;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      figcaption {
+        padding: 0.55rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        border-top: 1px solid var(--line);
+      }
+      figcaption strong {
+        font-size: 0.95rem;
+      }
+      figcaption span {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      figcaption .stats {
+        font:
+          0.78rem ui-monospace,
+          Consolas,
+          monospace;
+        color: #b9c4d8;
+      }
+      figcaption a {
+        color: var(--gold);
+        font-size: 0.82rem;
+      }
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        background: #000;
+      }
+      .viewport iframe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border: 0;
+        transform-origin: 0 0;
+        background: #000;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 0.82rem;
+        max-width: 72rem;
+        margin: 1rem auto 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Stack — le mécanisme modulaire, avant / après</h1>
+      <p>
+        Chaque cadre est le vrai portfolio (un renderer, un canvas, un ticker).
+        « Avant » est le mécanisme à engrenages de PORT-3D-STACK-003 : une
+        machine qui contient des modules. « Après » est sa reprise
+        (PORT-3D-STACK-003-R1) : la mécanique est faite des cubes eux-mêmes,
+        comme le Hero et l'horloge. Quatre couronnes de cubes, une par famille,
+        sont emboîtées comme les cardans d'un gyroscope et portent chacune
+        leurs six technologies ; un noyau de cubes de l'horloge, au centre,
+        tord ses couches puis se met en forme pour le produit lu. Mêmes
+        vingt-quatre technologies réelles ; Hero et horloge strictement
+        identiques. Aucune direction n'est choisie ici : la décision revient au
+        propriétaire.
+      </p>
+    </header>
+
+    <div class="bar" role="toolbar" aria-label="Réglages du comparateur">
+      <div class="group" role="group" aria-label="Format">
+        <span class="label">Format</span>
+        <button type="button" data-format="mobile" aria-pressed="false">
+          Mobile portrait 390×844
+        </button>
+        <button type="button" data-format="mobilel" aria-pressed="false">
+          Mobile paysage 844×390
+        </button>
+        <button type="button" data-format="tabletp" aria-pressed="false">
+          Tablette portrait 768×1024
+        </button>
+        <button type="button" data-format="tabletl" aria-pressed="false">
+          Tablette paysage 1024×768
+        </button>
+        <button type="button" data-format="desktop" aria-pressed="true">
+          Ordinateur 1440×900
+        </button>
+        <button type="button" data-format="ultra" aria-pressed="false">
+          Ultrawide 2560×1080
+        </button>
+      </div>
+      <div class="group" role="group" aria-label="Propositions affichées">
+        <span class="label">Afficher</span>
+        <button type="button" data-variant="cube" aria-pressed="false">
+          Stack actuelle (cube)
+        </button>
+        <button type="button" data-variant="moteur" aria-pressed="false">
+          C — Moteur (STACK-002)
+        </button>
+        <button type="button" data-variant="mecanisme" aria-pressed="true">
+          Avant — Engrenages (STACK-003)
+        </button>
+        <button type="button" data-variant="modulaire" aria-pressed="true">
+          Après — Modulaire (R1)
+        </button>
+      </div>
+      <div class="group" role="group" aria-label="Chapitre">
+        <span class="label">Chapitre</span>
+        <button type="button" data-stage="top" aria-pressed="true">Hero</button>
+        <button type="button" data-stage="intro" aria-pressed="false">
+          Approche
+        </button>
+        <button type="button" data-stage="stack" aria-pressed="false">
+          Stack
+        </button>
+        <button type="button" data-stage="freelance" aria-pressed="false">
+          Solutions (raccord)
+        </button>
+      </div>
+      <div class="group" role="group" aria-label="Vue détaillée">
+        <span class="label">Vue</span>
+        <button type="button" data-view="face" aria-pressed="true">Face</button>
+        <button type="button" data-view="gauche" aria-pressed="false">
+          3/4 gauche
+        </button>
+        <button type="button" data-view="droite" aria-pressed="false">
+          3/4 droite
+        </button>
+        <button type="button" data-view="gros" aria-pressed="false">
+          Gros plan
+        </button>
+      </div>
+      <div class="group" role="group" aria-label="État de la Stack">
+        <span class="label">État</span>
+        <button type="button" data-cube="compact" aria-pressed="true">
+          Compact
+        </button>
+        <button type="button" data-cube="deplie" aria-pressed="false">
+          Déplié
+        </button>
+        <button type="button" data-cube="explore" aria-pressed="false">
+          Exploré (famille + technologie)
+        </button>
+      </div>
+      <div class="group" role="group" aria-label="Famille et technologie">
+        <span class="label">Famille</span>
+        <button type="button" data-family="0" aria-pressed="false">
+          Interface
+        </button>
+        <button type="button" data-family="1" aria-pressed="false">3D</button>
+        <button type="button" data-family="2" aria-pressed="true">
+          Données
+        </button>
+        <button type="button" data-family="3" aria-pressed="false">
+          Livraison
+        </button>
+        <span class="label">Techno</span>
+        <button type="button" data-tech="-1" aria-pressed="false">
+          Aucune
+        </button>
+        <button type="button" data-tech="0" aria-pressed="false">1</button>
+        <button type="button" data-tech="1" aria-pressed="true">2</button>
+        <button type="button" data-tech="2" aria-pressed="false">3</button>
+        <button type="button" data-tech="3" aria-pressed="false">4</button>
+        <button type="button" data-tech="4" aria-pressed="false">5</button>
+        <button type="button" data-tech="5" aria-pressed="false">6</button>
+      </div>
+      <div class="group" role="group" aria-label="Lire par produit">
+        <span class="label">Produit</span>
+        <button type="button" data-product="" aria-pressed="true">
+          Tout le système
+        </button>
+        <button type="button" data-product="galaxy" aria-pressed="false">
+          Galaxy
+        </button>
+        <button type="button" data-product="ludora" aria-pressed="false">
+          Ludora
+        </button>
+        <button type="button" data-product="magnotes" aria-pressed="false">
+          MagNotes
+        </button>
+      </div>
+      <div class="group">
+        <button type="button" id="replay">Rejouer l'ouverture</button>
+        <label class="label" for="scrub"
+          >Défilement continu jusqu'à Solutions</label
+        >
+        <input
+          id="scrub"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          aria-valuetext="0 %"
+        />
+      </div>
+    </div>
+
+    <main>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <p class="note">
+        Les boutons de chapitre placent les cadres sur le temps de lecture de
+        chaque chapitre ; le curseur déroule la page en continu, dans les deux
+        sens (horloge → cubes qui se transforment → Stack). « État » pilote le
+        vrai cabinet (compact, déplié, exploré) ; « Famille » et « Techno »
+        choisissent la pièce examinée ; « Produit » est la vraie lecture par
+        produit de la page (Galaxy, Ludora, MagNotes). Les cadences sont celles
+        de ce navigateur avec plusieurs cadres simultanés : plus pessimistes
+        qu'une page seule. Chaque concept s'ouvre aussi seul :
+        <code>/?parcours=horloge&amp;stack=modulaire</code>, <code>mecanisme</code>,
+        <code>moteur</code> ou <code>cube</code>.
+      </p>
+    </main>
+
+    <script>
+      const BASEURL = '../?parcours=horloge&heure=10:09:30';
+      const VARIANTS = {
+        cube: {
+          name: 'Stack actuelle — cube (STACK-001)',
+          text: 'Cube de cavités : 24 modules sur quatre panneaux en moulinet, ossature faite des cubes de l’horloge.',
+          url: BASEURL + '&stack=cube',
+        },
+        moteur: {
+          name: 'C — Moteur de construction (STACK-002)',
+          text: 'Râtelier des 24 technologies et établi : un produit lu assemble, avec les cubes, sa représentation (système solaire, plateforme de jeux, notes).',
+          url: BASEURL + '&stack=moteur',
+        },
+        mecanisme: {
+          name: 'Avant — Mécanisme à engrenages (STACK-003)',
+          text: 'Quatre rotors dentés (un par famille, six technologies chacun) engrènent une couronne : technologies → coordination → production. Les cubes de l’horloge forment la réserve et le résultat.',
+          url: BASEURL + '&stack=mecanisme',
+        },
+        modulaire: {
+          name: 'Après — Mécanisme modulaire (STACK-003-R1)',
+          text: 'Quatre couronnes de cubes emboîtées en cardans (une par famille, six technologies chacune), articulations orange, noyau de 64 cubes de l’horloge qui se tord puis produit. Rotations synchronisées toutes les 31 s.',
+          url: BASEURL + '&stack=modulaire',
+        },
+      };
+      const FORMATS = {
+        mobile: { w: 390, h: 844 },
+        mobilel: { w: 844, h: 390 },
+        tabletp: { w: 768, h: 1024 },
+        tabletl: { w: 1024, h: 768 },
+        desktop: { w: 1440, h: 900 },
+        ultra: { w: 2560, h: 1080 },
+      };
+      const VIEWS = {
+        face: null,
+        gauche: { yaw: -0.55, pitch: 0.05, zoom: 1 },
+        droite: { yaw: 0.55, pitch: 0.05, zoom: 1 },
+        gros: { yaw: 0.2, pitch: 0.04, zoom: 1.7 },
+      };
+      const state = {
+        format: 'desktop',
+        variants: ['mecanisme', 'modulaire'],
+        stage: 'stack',
+        cube: 'compact',
+        family: 2,
+        tech: 1,
+        product: '',
+        view: 'face',
+        progress: 0,
+      };
+      const CUBE_STATES = ['compact', 'deplie', 'explore'];
+      const params = new URLSearchParams(location.search);
+      if (FORMATS[params.get('format')]) state.format = params.get('format');
+      if (params.get('vues'))
+        state.variants = params
+          .get('vues')
+          .split(',')
+          .filter((v) => VARIANTS[v]);
+
+      const grid = document.getElementById('grid');
+      const scrub = document.getElementById('scrub');
+      const frames = new Map();
+
+      function pressed(selector, test) {
+        document
+          .querySelectorAll(selector)
+          .forEach((el) => el.setAttribute('aria-pressed', String(test(el))));
+      }
+      function syncButtons() {
+        pressed('[data-format]', (el) => el.dataset.format === state.format);
+        pressed('[data-variant]', (el) =>
+          state.variants.includes(el.dataset.variant)
+        );
+        pressed('[data-view]', (el) => el.dataset.view === state.view);
+        pressed('[data-stage]', (el) => el.dataset.stage === state.stage);
+        pressed('[data-cube]', (el) => el.dataset.cube === state.cube);
+        pressed(
+          '[data-family]',
+          (el) => Number(el.dataset.family) === state.family
+        );
+        pressed('[data-tech]', (el) => Number(el.dataset.tech) === state.tech);
+        pressed('[data-product]', (el) => el.dataset.product === state.product);
+      }
+      function layout() {
+        const format = FORMATS[state.format];
+        const count = Math.max(1, state.variants.length);
+        const available = document.documentElement.clientWidth - 40;
+        const gap = 16;
+        const perRow =
+          FORMATS[state.format].w <= 1100 ? count : Math.min(count, 2);
+        const scale = Math.min(
+          1,
+          (available - gap * (perRow - 1)) / perRow / format.w
+        );
+        grid.style.gridTemplateColumns = `repeat(${perRow}, ${Math.floor(format.w * scale)}px)`;
+        frames.forEach((entry) => {
+          entry.viewport.style.width = `${Math.floor(format.w * scale)}px`;
+          entry.viewport.style.height = `${Math.floor(format.h * scale)}px`;
+          entry.iframe.style.width = `${format.w}px`;
+          entry.iframe.style.height = `${format.h}px`;
+          entry.iframe.style.transform = `scale(${scale})`;
+        });
+      }
+      function post(message) {
+        frames.forEach((entry) =>
+          entry.iframe.contentWindow?.postMessage(message, location.origin)
+        );
+      }
+      function sendScroll() {
+        // 0 % : haut de page ; 100 % : raccord avec le chapitre Solutions.
+        post({
+          type: 'fondation-goto',
+          id: 'freelance',
+          ratio: state.progress / 100,
+        });
+      }
+      function sendStage() {
+        // Temps de lecture de chaque chapitre : le titre est à 10 % du haut du cadre.
+        const h = FORMATS[state.format].h;
+        if (state.stage === 'top') post({ type: 'fondation-goto', y: 0 });
+        else
+          post({
+            type: 'fondation-goto',
+            id: state.stage,
+            offset: Math.round(-0.1 * h),
+          });
+      }
+      function sendView() {
+        post({ type: 'fondation-hero-view', view: VIEWS[state.view] });
+      }
+      // Les cadres sont de la même origine : le comparateur pilote le vrai cabinet (bouton, curseur, familles, technologies).
+      async function driveCube() {
+        for (const entry of frames.values()) {
+          const doc = entry.iframe.contentDocument;
+          if (!doc) continue;
+          const launch = doc.querySelector('.inspection-launch');
+          const open = doc.body.dataset.exploring === 'stack';
+          if (state.cube === 'compact') {
+            if (open) doc.querySelector('[data-explore-close]')?.click();
+            continue;
+          }
+          if (!open) {
+            for (let i = 0; i < 40 && launch?.disabled; i++)
+              await new Promise((r) => setTimeout(r, 250));
+            launch?.click();
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          const amount = doc.querySelector('[data-explore-amount]');
+          if (amount) {
+            amount.value =
+              state.cube === 'deplie' || state.cube === 'explore' ? '100' : '0';
+            amount.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          if (state.cube === 'explore') {
+            doc.querySelector(`[data-explore-part="${state.family}"]`)?.click();
+            await new Promise((r) => setTimeout(r, 250));
+            if (state.tech >= 0) {
+              const tech = doc.querySelector(
+                `[data-explore-tech="${state.tech}"]`
+              );
+              if (tech?.getAttribute('aria-pressed') !== 'true') tech?.click();
+            } else {
+              const on = doc.querySelector(
+                '[data-explore-tech][aria-pressed="true"]'
+              );
+              on?.click();
+            }
+          }
+        }
+      }
+      // Lecture par produit : le vrai bouton de la page (source unique de la lentille).
+      function driveProduct() {
+        frames.forEach((entry) =>
+          entry.iframe.contentDocument
+            ?.querySelector(`.stack-lens [data-lens="${state.product}"]`)
+            ?.click()
+        );
+      }
+      function build() {
+        grid.replaceChildren();
+        frames.clear();
+        for (const variant of state.variants) {
+          const figure = document.createElement('figure');
+          const viewport = document.createElement('div');
+          viewport.className = 'viewport';
+          const iframe = document.createElement('iframe');
+          iframe.title = `${VARIANTS[variant].name} — ${state.format}`;
+          // Les cadres chargent ensemble : on réapplique l'état à trois instants (les messages précoces se perdent).
+          iframe.addEventListener('load', () =>
+            [1500, 4500, 8000].forEach((wait) =>
+              setTimeout(() => {
+                sendView();
+                if (state.progress > 0) sendScroll();
+                else sendStage();
+                driveProduct();
+                if (state.cube !== 'compact') driveCube();
+              }, wait)
+            )
+          );
+          iframe.src = VARIANTS[variant].url;
+          viewport.append(iframe);
+          const caption = document.createElement('figcaption');
+          const title = document.createElement('strong');
+          title.textContent = VARIANTS[variant].name;
+          const text = document.createElement('span');
+          text.textContent = VARIANTS[variant].text;
+          const stats = document.createElement('span');
+          stats.className = 'stats';
+          stats.textContent = 'mesure en attente…';
+          const link = document.createElement('a');
+          link.href = VARIANTS[variant].url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = 'Ouvrir seul dans un onglet';
+          caption.append(title, text, stats, link);
+          figure.append(viewport, caption);
+          grid.append(figure);
+          frames.set(variant, { iframe, viewport, stats });
+        }
+        layout();
+      }
+      function readStats() {
+        frames.forEach((entry) => {
+          const d = entry.iframe.contentWindow?.__fondation;
+          const s = d?.stats?.();
+          if (!d || !s) return;
+          entry.stats.textContent = `${d.fps.toFixed(0)} i/s · ${s.calls} appels · ${(s.triangles / 1000).toFixed(0)} k triangles`;
+        });
+      }
+
+      document.querySelectorAll('[data-format]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.format = el.dataset.format;
+          syncButtons();
+          build();
+        })
+      );
+      document.querySelectorAll('[data-variant]').forEach((el) =>
+        el.addEventListener('click', () => {
+          const v = el.dataset.variant;
+          state.variants = state.variants.includes(v)
+            ? state.variants.filter((x) => x !== v)
+            : [...state.variants, v];
+          if (!state.variants.length) state.variants = ['modulaire'];
+          state.variants.sort(
+            (a, b) =>
+              Object.keys(VARIANTS).indexOf(a) -
+              Object.keys(VARIANTS).indexOf(b)
+          );
+          syncButtons();
+          build();
+        })
+      );
+      document.querySelectorAll('[data-stage]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.stage = el.dataset.stage;
+          syncButtons();
+          sendStage();
+        })
+      );
+      document.querySelectorAll('[data-cube]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.cube = el.dataset.cube;
+          syncButtons();
+          driveCube();
+        })
+      );
+      document.querySelectorAll('[data-family]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.family = Number(el.dataset.family);
+          state.cube = 'explore';
+          syncButtons();
+          driveCube();
+        })
+      );
+      document.querySelectorAll('[data-tech]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.tech = Number(el.dataset.tech);
+          state.cube = 'explore';
+          syncButtons();
+          driveCube();
+        })
+      );
+      document.querySelectorAll('[data-product]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.product = el.dataset.product;
+          syncButtons();
+          driveProduct();
+        })
+      );
+      document.querySelectorAll('[data-view]').forEach((el) =>
+        el.addEventListener('click', () => {
+          state.view = el.dataset.view;
+          syncButtons();
+          sendView();
+        })
+      );
+      scrub.addEventListener('input', () => {
+        state.progress = Number(scrub.value);
+        scrub.setAttribute('aria-valuetext', `${state.progress} %`);
+        sendScroll();
+      });
+      document.getElementById('replay').addEventListener('click', () => {
+        state.progress = 0;
+        scrub.value = '0';
+        frames.forEach((entry, key) => {
+          entry.iframe.src = VARIANTS[key].url;
+        });
+        state.stage = 'top';
+        syncButtons();
+        post({ type: 'fondation-goto', y: 0 });
+        post({ type: 'fondation-hero-replay' });
+      });
+      window.addEventListener('resize', layout);
+      window.setInterval(readStats, 1000);
+      syncButtons();
+      build();
+    </script>
+  </body>
+</html>

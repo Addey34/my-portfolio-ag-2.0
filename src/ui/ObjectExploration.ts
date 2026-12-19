@@ -1,11 +1,141 @@
-import { applyI18n, onLocaleChange, t } from '@/i18n';
+﻿import { applyI18n, onLocaleChange, t } from '@/i18n';
 import type { VisualDirector } from '@/visual/VisualDirector';
+import { STACK_FAMILIES } from '@/visual/modular/stackLayout';
 import {
   EXPLORATION_PART_COUNT,
   type ExplorationKind,
 } from '@/visual/explorationState';
 
-/** Cabinet non modal : capture locale, pan vertical natif et commandes HTML équivalentes. */
+/** Un seul réglage visible. Les listes réutilisent les actions propres à chaque œuvre. */
+export function lensToolbar(
+  panel: HTMLElement,
+  dialog: HTMLDialogElement,
+  reset: HTMLElement
+) {
+  const tool = document.createElement('select');
+  tool.className = 'ag-tool';
+  const choice = document.createElement('select');
+  choice.className = 'ag-choice';
+  const close = panel.querySelector<HTMLButtonElement>('header button')!;
+  panel.prepend(tool, choice);
+  reset.classList.add('ag-reset');
+  const tones = ['studio', 'amber', 'ice'];
+  let tone = 'studio';
+  function light(value: string) {
+    tone = value;
+    window.dispatchEvent(new CustomEvent('lens-tone', { detail: tone }));
+    window.dispatchEvent(new Event('lens-change'));
+  }
+  let controls: HTMLElement[] = [];
+  const ranges = Array.from(
+    panel.querySelectorAll<HTMLElement>('.inspection-range')
+  );
+  let current = '';
+  function draw() {
+    const key = [
+      tool.selectedIndex,
+      tone,
+      ...Array.from(
+        panel.querySelectorAll('.inspection-parts button'),
+        (b) => (b.textContent ?? '') + b.getAttribute('aria-pressed')
+      ),
+    ].join('|');
+    if (current === key) return;
+    current = key;
+    const active = controls[tool.selectedIndex];
+    for (const range of ranges)
+      range.classList.toggle('ag-active', range === active);
+    choice.hidden = !!active?.matches('label');
+    if (choice.hidden) return;
+    choice.setAttribute('aria-label', tool.selectedOptions[0].text);
+    const buttons = Array.from(
+      active?.querySelectorAll<HTMLButtonElement>('button:not([hidden])') ?? []
+    );
+    if (active) {
+      choice.replaceChildren(
+        ...buttons.map(
+          (b) => new Option((b.textContent ?? '').replace(/^0\d\s+/, ''))
+        )
+      );
+      choice.selectedIndex = buttons.findIndex(
+        (b) => b.getAttribute('aria-pressed') === 'true'
+      );
+      const offset = choice.selectedIndex < 0 ? 1 : 0;
+      if (offset) {
+        const placeholder = new Option('—', '', true, true);
+        placeholder.disabled = true;
+        choice.add(placeholder, 0);
+      }
+      choice.onchange = () => buttons[choice.selectedIndex - offset]?.click();
+    } else {
+      choice.replaceChildren(
+        ...tones.map((id) => new Option(t('inspect.light.' + id), id))
+      );
+      choice.value = tone;
+      choice.onchange = () => light(choice.value);
+    }
+  }
+  tool.onchange = draw;
+  reset.addEventListener('click', () => {
+    light('studio');
+    current = '';
+    queueMicrotask(draw);
+  });
+  dialog.addEventListener('close', () => light('studio'));
+  return (piece: string) => {
+    current = '';
+    const en = document.documentElement.lang.startsWith('en');
+    const names: Record<string, string> = en
+      ? {
+          freelance: 'Service',
+          stack: 'Family',
+          galaxy: 'Scale',
+          ludora: 'Game',
+          magnotes: 'View',
+        }
+      : {
+          freelance: 'Prestation',
+          stack: 'Famille',
+          galaxy: 'Échelle',
+          ludora: 'Jeu',
+          magnotes: 'Vue',
+        };
+    const labels = [
+      names[piece],
+      en ? 'Technology' : 'Technologie',
+      en ? 'Project' : 'Projet',
+    ];
+    tool.setAttribute('aria-label', en ? '3D control' : 'Réglage 3D');
+    controls = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '.inspection-parts:not([hidden]),.inspection-range:not([hidden])'
+      )
+    );
+    tool.replaceChildren(
+      ...controls.map(
+        (el, i) =>
+          new Option(
+            el.querySelector('[data-explore-turn]')
+              ? en
+                ? 'Rotation'
+                : 'Orientation'
+              : piece === 'stack' && el.querySelector('input')
+                ? en
+                  ? 'Depth'
+                  : 'Avancée'
+                : el.matches('label')
+                  ? el.textContent?.trim()
+                  : labels[i]
+          )
+      ),
+      new Option(t('inspect.light'))
+    );
+    reset.title = reset.textContent ?? '';
+    close.title = close.textContent ?? '';
+    draw();
+    return draw;
+  };
+}
 export function initObjectExploration(visual: VisualDirector): () => void {
   const abort = new AbortController();
   const signal = abort.signal;
@@ -54,17 +184,56 @@ export function initObjectExploration(visual: VisualDirector): () => void {
       <button type="button" data-explore-part="2" data-i18n="inspect.part.2"></button>
       <button type="button" data-explore-part="3" data-i18n="inspect.part.3"></button>
     </div>
+    <div class="inspection-parts inspection-techs" role="group" data-i18n-aria="inspect.techs" data-explore-techs hidden></div>
+    <div class="inspection-parts inspection-products" role="group" data-i18n-aria="folio.stack.lens" data-explore-products hidden></div>
     <label class="inspection-range"><span data-explore-amount-label></span><input type="range" min="0" max="100" value="0" step="1" data-explore-amount /></label>
     <label class="inspection-range"><span data-i18n="inspect.turn"></span><input type="range" min="-140" max="140" value="0" step="5" data-explore-turn /></label>
     <p class="inspection-reading" aria-live="polite" data-explore-reading></p>
     <button type="button" class="inspection-reset" data-explore-reset data-i18n="inspect.reset"></button>`;
-  document.body.append(surface, panel);
+  const cabinet = document.createElement('dialog');
+  cabinet.className = 'ag-view';
+  cabinet.setAttribute('aria-labelledby', 'inspection-title');
+  let prepare: ReturnType<typeof lensToolbar> | undefined;
+  let redraw: (() => void) | undefined;
+  cabinet.dataset.lenisPrevent = '';
+  document.body.append(surface, panel, cabinet);
+  window.addEventListener('lens-change', () => visual.invalidateLens(), {
+    signal,
+  });
   const close = panel.querySelector<HTMLButtonElement>('[data-explore-close]')!;
+  // Réutiliser les commandes de la page pour garder le même filtre dans la vue 3D.
+  const products = panel.querySelector<HTMLElement>('[data-explore-products]')!;
+  const choices = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('.stack-lens [data-lens]')
+  );
+  const copies = choices.map((choice) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.exploreProduct = choice.dataset.lens;
+    button.addEventListener('click', () => choice.click(), { signal });
+    products.append(button);
+    return button;
+  });
+  const paintProducts = () =>
+    copies.forEach((button, index) => {
+      const choice = choices[index];
+      button.textContent = choice.dataset.lens
+        ? choice.textContent
+        : t('folio.stack.all');
+      button.setAttribute(
+        'aria-pressed',
+        choice.getAttribute('aria-pressed') ?? 'false'
+      );
+    });
+  window.addEventListener('stack-lens', paintProducts, { signal });
   const amount = panel.querySelector<HTMLInputElement>(
     '[data-explore-amount]'
   )!;
   const turn = panel.querySelector<HTMLInputElement>('[data-explore-turn]')!;
   let lastKind: ExplorationKind | null = null;
+  // Focus à rendre au bouton d'entrée dès qu'il est de nouveau actif (il peut être grisé un instant).
+  let pendingFocus: ExplorationKind | null = null;
+  let pendingTimer = 0;
   let nativePanPending = false;
   let gesture: {
     id: number;
@@ -80,6 +249,10 @@ export function initObjectExploration(visual: VisualDirector): () => void {
     if (previous && surface.hasPointerCapture(previous.id))
       surface.releasePointerCapture(previous.id);
   };
+  const launcher = (kind: ExplorationKind) =>
+    document.querySelector<HTMLButtonElement>(
+      '.ag-lens[data-piece=' + kind + ']'
+    ) ?? entries.get(kind);
   const refresh = (): void => {
     const state = visual.getState().exploration;
     const kind = state?.kind ?? null;
@@ -88,14 +261,42 @@ export function initObjectExploration(visual: VisualDirector): () => void {
       nativePanPending = false;
     }
     surface.hidden = panel.hidden = !kind;
-    if (kind) document.body.dataset.exploring = kind;
+    if (
+      kind &&
+      !cabinet.open &&
+      document.documentElement.dataset.parcours === 'modulaire'
+    ) {
+      prepare ??= lensToolbar(
+        panel,
+        cabinet,
+        panel.querySelector('.inspection-reset')!
+      );
+      cabinet.append(surface, panel);
+      cabinet.show();
+      panel.scrollTop = 0;
+    } else if (!kind && cabinet.open) {
+      cabinet.close();
+      redraw = undefined;
+    }
+    document
+      .querySelector('.ag-lens[aria-controls="inspection-panel"]')
+      ?.setAttribute('aria-expanded', String(cabinet.open));
+    if (kind && !cabinet.open) document.body.dataset.exploring = kind;
     else delete document.body.dataset.exploring;
     for (const [id, button] of entries) {
       button.disabled = !visual.canExplore(id);
+      if (pendingFocus === id && !button.disabled) {
+        pendingFocus = null;
+        window.clearTimeout(pendingTimer);
+        launcher(id)?.focus({ preventScroll: true });
+      }
       button.setAttribute('aria-expanded', String(kind === id));
-      const note = button.nextElementSibling;
+      const note = button.parentElement?.querySelector(
+        '.inspection-availability'
+      );
       if (note instanceof HTMLElement)
-        note.hidden = !document.getElementById('world-3d')?.hidden;
+        note.hidden =
+          !!canvas && !canvas.hidden && !canvas.hasAttribute('data-paused');
     }
     if (!kind || !state) return;
     lastKind = kind;
@@ -133,9 +334,40 @@ export function initObjectExploration(visual: VisualDirector): () => void {
       });
     amount.value = String(Math.round(state.amount * 100));
     turn.value = String(Math.round((state.turn * 180) / Math.PI));
+    // Technologies de la famille choisie : une par module du cube, dans l'ordre du HTML.
+    const techs = panel.querySelector<HTMLElement>('[data-explore-techs]')!;
+    techs.hidden = kind !== 'stack';
+    products.hidden = kind !== 'stack';
+    if (kind === 'stack') paintProducts();
+    if (kind === 'stack') {
+      const names = STACK_FAMILIES[state.selected]?.techs ?? [];
+      if (techs.dataset.family !== String(state.selected)) {
+        techs.dataset.family = String(state.selected);
+        techs.replaceChildren(
+          ...names.map((name, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.exploreTech = String(index);
+            button.textContent = name;
+            return button;
+          })
+        );
+      }
+      techs
+        .querySelectorAll<HTMLButtonElement>('[data-explore-tech]')
+        .forEach((button) =>
+          button.setAttribute(
+            'aria-pressed',
+            String(Number(button.dataset.exploreTech) === state.component)
+          )
+        );
+    }
     const reading =
       kind === 'stack'
-        ? (document
+        ? (state.component >= 0
+            ? `${STACK_FAMILIES[state.selected]?.techs[state.component] ?? ''} · `
+            : '') +
+          (document
             .querySelectorAll('.stack-family__decision')
             .item(state.selected)
             ?.textContent?.trim() ?? '')
@@ -148,13 +380,43 @@ export function initObjectExploration(visual: VisualDirector): () => void {
           : t(`inspect.${kind}.reading.${state.selected}`);
     const live = panel.querySelector('[data-explore-reading]')!;
     if (live.textContent !== reading) live.textContent = reading;
+    if (cabinet.open && prepare) {
+      if (!redraw) redraw = prepare(kind);
+      else redraw();
+    }
   };
   const exit = (focus: boolean): void => {
     const kind = visual.getState().exploration?.kind ?? lastKind;
     release();
     visual.exitExploration();
-    if (focus && kind) entries.get(kind)?.focus({ preventScroll: true });
+    if (!focus || !kind) return;
+    const entry = launcher(kind);
+    if (entry && !entry.disabled) {
+      entry.focus({ preventScroll: true });
+      return;
+    }
+    // Bouton momentanément grisé : le focus lui est rendu dès son réveil (3 s au plus).
+    pendingFocus = kind;
+    window.clearTimeout(pendingTimer);
+    pendingTimer = window.setTimeout(() => {
+      pendingFocus = null;
+    }, 3000);
   };
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (cabinet.open && !cabinet.contains(e.target as Node)) exit(false);
+    },
+    { signal }
+  );
+  cabinet.addEventListener(
+    'cancel',
+    (event) => {
+      event.preventDefault();
+      exit(true);
+    },
+    { signal }
+  );
   close.addEventListener('click', () => exit(true), { signal });
   panel.querySelector('[data-explore-reset]')!.addEventListener(
     'click',
@@ -176,6 +438,20 @@ export function initObjectExploration(visual: VisualDirector): () => void {
         { signal }
       )
     );
+  panel.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>(
+        '[data-explore-tech]'
+      );
+      if (!button) return;
+      const index = Number(button.dataset.exploreTech);
+      const current = visual.getState().exploration?.component ?? -1;
+      // Un second clic relâche la technologie : retour à la famille entière.
+      visual.setExploration({ component: current === index ? -1 : index });
+    },
+    { signal }
+  );
   amount.addEventListener(
     'input',
     () => visual.setExploration({ amount: Number(amount.value) / 100 }),
@@ -190,8 +466,15 @@ export function initObjectExploration(visual: VisualDirector): () => void {
     'pointerdown',
     (event) => {
       if (event.button !== 0 || gesture) return;
-      const hit = visual.pickExploration(event.clientX, event.clientY);
-      if (hit === null) return;
+      // Le glissement conserve le jeu ou la projection choisi dans le cabinet.
+      const current = visual.getState().exploration;
+      const picked =
+        (current?.kind === 'ludora' || current?.kind === 'magnotes') &&
+        !document.documentElement.hasAttribute('data-before004')
+          ? { part: current.selected, component: -1 }
+          : visual.pickExplorationDetail(event.clientX, event.clientY);
+      if (picked === null) return;
+      const hit = picked.part;
       const state = visual.getState().exploration!;
       gesture = {
         id: event.pointerId,
@@ -202,7 +485,7 @@ export function initObjectExploration(visual: VisualDirector): () => void {
         moved: false,
       };
       visual.beginExplorationGesture();
-      visual.setExploration({ selected: hit });
+      visual.setExploration({ selected: hit, component: picked.component });
       surface.setPointerCapture(event.pointerId);
     },
     { signal }
@@ -320,6 +603,14 @@ export function initObjectExploration(visual: VisualDirector): () => void {
   window.addEventListener('world-settled', refresh, { signal });
   // Un modèle peut finir son analyse après la transition et le premier préchauffage.
   window.addEventListener('object-exploration-ready', refresh, { signal });
+  // Le contexte peut échouer après le montage des boutons, sans événement ready.
+  const canvas = document.getElementById('world-3d');
+  const availability = new MutationObserver(refresh);
+  if (canvas)
+    availability.observe(canvas, {
+      attributes: true,
+      attributeFilter: ['hidden', 'data-paused'],
+    });
   document
     .getElementById('world-3d')
     ?.addEventListener('webglcontextlost', () => exit(false), { signal });
@@ -338,10 +629,12 @@ export function initObjectExploration(visual: VisualDirector): () => void {
   return () => {
     exit(false);
     abort.abort();
+    availability.disconnect();
     stopState();
     stopScene();
     stopLocale();
     for (const button of entries.values()) button.parentElement?.remove();
+    cabinet.remove();
     surface.remove();
     panel.remove();
   };

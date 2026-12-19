@@ -1,4 +1,12 @@
+import { captureContact } from './entry-module';
 import { expect, test } from '@playwright/test';
+import { DICTIONARIES } from '../src/i18n/dictionary';
+
+const offer = {
+  fr: DICTIONARIES.fr['freelance.card.system.title'],
+  en: DICTIONARIES.en['freelance.card.system.title'],
+};
+const subject = `${DICTIONARIES.en['contact.subject.mission']} / ${offer.en}`;
 
 test.use({ reducedMotion: 'reduce', video: 'on' });
 
@@ -18,13 +26,8 @@ test('des offres aux preuves et à la correspondance, sans WebGL', async ({
         ? null
         : Reflect.apply(original, this, [type, ...args]);
     } as typeof original;
-    const click = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () {
-      if (this.protocol === 'mailto:')
-        document.documentElement.dataset.proofMail = this.href;
-      else click.call(this);
-    };
   });
+  const messages = await captureContact(page);
   const activate = async (target: ReturnType<typeof page.locator>) => {
     if (isMobile) await target.tap();
     else await target.press('Enter');
@@ -33,8 +36,10 @@ test('des offres aux preuves et à la correspondance, sans WebGL', async ({
   await expect(page.locator('#boot-loader')).toBeHidden();
   await expect(page.locator('#world-3d')).toBeHidden();
   await page.screenshot({ path: info.outputPath('intro.png'), scale: 'css' });
-  const hero = page.locator('.hero__cta[href="#freelance"]');
-  await activate(hero);
+  // L'accueil mène aux projets ; l'Approche ouvre la route vers les offres.
+  const route = page.locator('.approach-route[href="#freelance"]');
+  await route.scrollIntoViewIfNeeded();
+  await activate(route);
   await expect(page).toHaveURL(/#freelance$/);
   const card = page.locator('#service-app');
   await activate(card.locator('h3 a'));
@@ -52,29 +57,25 @@ test('des offres aux preuves et à la correspondance, sans WebGL', async ({
   await page.goto('/#service-app');
   await expect(card).toBeInViewport();
   await activate(card.locator('a[href="#contact"]'));
-  await expect(page.locator('[data-contact-service]')).toHaveText(
-    'Applications full-stack'
-  );
+  await expect(page.locator('[data-contact-service]')).toHaveText(offer.fr);
   await page.locator('#lang-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('[data-contact-service]')).toHaveText(
-    'Full-stack applications'
-  );
+  await expect(page.locator('[data-contact-service]')).toHaveText(offer.en);
   const direct = page.locator('[data-contact-email]');
   const directHref = await direct.getAttribute('href');
-  expect(new URL(directHref!).searchParams.get('subject')).toBe(
-    'Project / Full-stack applications'
-  );
+  expect(new URL(directHref!).searchParams.get('subject')).toBe(subject);
   await page.locator('#contact-name').fill('Example');
   await page.locator('#contact-email').fill('demo@example.invalid');
   await page
     .locator('#contact-message')
     .fill('Goal: organise a document workflow.');
   await activate(page.locator('#contact-form button[type=submit]'));
-  const href = await page.locator('html').getAttribute('data-proof-mail');
-  expect(new URL(href!).searchParams.get('subject')).toBe(
-    'Project / Full-stack applications — Example'
-  );
+  await expect
+    .poll(() => messages[0])
+    .toMatchObject({
+      name: 'Example',
+      subject,
+    });
   await page.screenshot({
     path: info.outputPath('correspondence.png'),
     scale: 'css',
