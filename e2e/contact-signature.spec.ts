@@ -41,13 +41,9 @@ test('la scène survit au départ annulé vers la messagerie et au cache de navi
   await expect(page.locator('#contact-form')).toBeVisible();
 });
 
-const NO_SNAP =
-  'html,body{scroll-snap-type:none!important;scroll-behavior:auto!important}';
-
 async function boot(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90_000 });
-  await page.addStyleTag({ content: NO_SNAP });
   await expect(page.locator('#world-3d')).toHaveCount(1);
 }
 

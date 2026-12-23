@@ -63,8 +63,10 @@ test('la scène se reconstruit après une perte du contexte graphique', async ({
   await page.goto('/?trace#contact');
   await expect.poll(() => letterFormed(page), { timeout: 60_000 }).toBe(true);
   await expect(page.locator('#world-3d')).toBeVisible();
-  const before = await drawnPixels(page);
-  expect(before).toBeGreaterThan(3000);
+  let before = 0;
+  await expect
+    .poll(async () => (before = await drawnPixels(page)), { timeout: 20_000 })
+    .toBeGreaterThan(3000);
 
   const lens = page.locator('.ag-lens[data-piece="contact"]');
   await lens.evaluate((node: HTMLElement) => node.click());
