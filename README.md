@@ -49,8 +49,7 @@ src/
 │   ├── journey/            Mise en scène : récit, mise en page, poses, lumière
 │   └── sculptures/         Les onze sculptures et leurs formes communes
 ├── style.css, styles/      Jetons de design, puis une feuille par sujet, impression comprise
-├── utils/                  Sonde de cadence, en développement seulement
-└── chapters/               Anciens prototypes Canvas, hors du site publié
+└── utils/                  Sonde de cadence, en développement seulement
 tools/                      Génération des pages, mesures, publication
 functions/, cloudflare/     Service d’envoi du formulaire
 public/_headers             Politique de sécurité et cache
@@ -77,22 +76,22 @@ En développement, `?fps` affiche la cadence de la page et celle de la 3D pendan
 
 ## Performances
 
-Mesures du 23 décembre 2026 : builds servis en local sur le même ordinateur, l’un après l’autre. « Avant » est la version précédente ([`486a5a0`](https://github.com/Addey34/my-portfolio-ag-2.0/commit/486a5a0)).
+Mesures du 23 décembre 2026. « Avant » est la version précédente ([`486a5a0`](https://github.com/Addey34/my-portfolio-ag-2.0/commit/486a5a0)), mesurée au même endroit et en alternance.
 
-| Pixel 7 émulé, processeur ÷ 4, 4G lente | Avant | Après |
+| En ligne, Lighthouse 12 mobile | Avant | Après |
 | --- | ---: | ---: |
-| Premier affichage, contenu principal compris | 1,51 s | 1,33 s |
-| Temps de blocage | 1 005 ms | 215 ms |
-| Décalage de mise en page (CLS) | 0,048 | 0,000 |
-| Scène 3D prête | 5,0 s | 3,2 s |
-| Lighthouse 12, performance mobile (FR / EN) | 68 / 67 | 97 / 95 |
+| Note de performance | 60 | 91 |
+| Premier affichage | 2,66 s | 2,49 s |
+| Temps de blocage | 1 975 ms | 185 ms |
+| Décalage de mise en page (CLS) | 0,129 | 0 |
+| Poids chargé | 763 Ko | 389 Ko |
 
-| Images 3D par seconde en défilant, sans bride | Avant | Après |
+| En local, images 3D par seconde en défilant | Avant | Après |
 | --- | ---: | ---: |
-| Pixel 7 émulé | 14 | 43 |
+| Pixel 7 émulé, sans bride | 14 | 43 |
 | Ordinateur, 1440 × 900 | 35 | 60 |
 
-Lighthouse donne aussi 100 en performance sur ordinateur, et 100 partout en accessibilité, bonnes pratiques et référencement. Ces chiffres viennent d’un ordinateur : ils comparent deux versions, ils ne prédisent pas la cadence d’un vrai téléphone. Pour les refaire : `node tools/measure.mjs`.
+L’accessibilité, les bonnes pratiques et le référencement obtiennent 100. Ces chiffres comparent deux versions sur un même ordinateur : ils ne prédisent pas la cadence d’un vrai téléphone. `node tools/measure.mjs` refait les mesures locales.
 
 Ce qui y contribue :
 

@@ -24,13 +24,6 @@ export const CAMERA_DISTANCE = 15;
 const VISIBLE_HEIGHT =
   2 * CAMERA_DISTANCE * Math.tan((CAMERA_FOV * Math.PI) / 360);
 
-export interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 /** Centre et rayon d'une sculpture, en pixels de l'écran de référence. */
 export interface Spot {
   x: number;
