@@ -1,16 +1,30 @@
+# Une même règle répétée sur un chemin voit ses valeurs jointes : « ! » retire
+# d'abord l'en-tête hérité. Politique vérifiée par e2e/seo-i18n.spec.ts.
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: https://api.github.com; worker-src 'self' blob:; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Image des aperçus de liens : affichable depuis les sites qui la citent.
+/og-image.jpg
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=86400
 
 /*.svg
   Cache-Control: public, max-age=86400
 
 /*.txt
   Cache-Control: public, max-age=86400
+
+# Adresse technique de Cloudflare Pages : seul le domaine public est indexé.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

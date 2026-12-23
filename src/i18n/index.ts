@@ -1,42 +1,23 @@
-﻿import {
-  DICTIONARIES,
-  LOCALES,
-  type Locale,
-  type Localized,
-} from '@/i18n/dictionary';
+import { DICTIONARIES, type Locale } from '@/i18n/dictionary';
 import { prefersReducedMotion } from '@/core/motion';
 import { LANGUAGE_PATHS, localeFromPath, syncSeo } from './seo';
 
 /**
  * Runtime i18n — sans dépendance, sans framework.
  *
- * Deux familles de textes :
- *  - UI statique : nœuds `[data-i18n="clé"]` → recopiés par `applyI18n`.
- *  - Contenu dynamique (taglines projet) : enregistré via `registerDynamic`,
- *    ré-évalué à chaque changement de langue.
+ * L'adresse décide de la langue (`/` ou `/en/`) et chaque page est déjà traduite
+ * à la construction. À la bascule, `applyI18n` recopie les textes marqués
+ * `[data-i18n="clé"]`, puis prévient les composants qui composent les leurs.
  *
  * Le switch de langue passe par `document.startViewTransition` quand il est
  * disponible : le texte se cross-fade proprement au lieu de « sauter ».
  */
-const STORAGE_KEY = 'ag-locale';
-
-type DynamicNode = { el: HTMLElement; get: () => string };
-
-const dynamicNodes: DynamicNode[] = [];
 const subscribers = new Set<(locale: Locale) => void>();
 
 let current: Locale = detectLocale();
 
 function detectLocale(): Locale {
   return localeFromPath(window.location.pathname);
-}
-
-function safeStorageSet(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* ignore */
-  }
 }
 
 export function getLocale(): Locale {
@@ -48,29 +29,13 @@ export function t(key: string): string {
   return DICTIONARIES[current][key] ?? key;
 }
 
-/** Résout une valeur de contenu déclinée par langue. */
-export function tl(value: Localized): string {
-  return value[current];
-}
-
-/** Enregistre un nœud dont le texte dépend de la langue (ex. tagline projet). */
-export function registerDynamic(el: HTMLElement, get: () => string): void {
-  dynamicNodes.push({ el, get });
-  el.textContent = get();
-}
-
-/** Purge le registre dynamique (avant un re-render complet du contenu). */
-export function clearDynamic(): void {
-  dynamicNodes.length = 0;
-}
-
 /** S'abonner aux changements de langue (ex. re-render d'un composant). */
 export function onLocaleChange(cb: (locale: Locale) => void): () => void {
   subscribers.add(cb);
   return () => subscribers.delete(cb);
 }
 
-/** Applique la langue courante à tout le DOM statique + dynamique. */
+/** Recopie la langue courante dans tous les textes marqués. */
 export function applyI18n(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
@@ -85,14 +50,10 @@ export function applyI18n(root: ParentNode = document): void {
     if (el.getAttribute('aria-label') !== label)
       el.setAttribute('aria-label', label);
   });
-  dynamicNodes.forEach(({ el, get }) => {
-    const text = get();
-    if (el.textContent !== text) el.textContent = text;
-  });
 }
 
-/** Change la langue, persiste, et notifie tout le monde (avec View Transition). */
-export function setLocale(locale: Locale): void {
+/** Change la langue et l'adresse, puis prévient les composants. */
+function setLocale(locale: Locale): void {
   if (localeFromPath(location.pathname) !== locale) {
     const position = capturePosition();
     history.replaceState(
@@ -134,7 +95,6 @@ function capturePosition(): StoryPosition {
 function applyLocale(locale: Locale, position = capturePosition()): void {
   if (locale === current) return;
   current = locale;
-  safeStorageSet(STORAGE_KEY, locale);
   document.documentElement.lang = locale;
 
   const commit = (): void => {
@@ -238,5 +198,4 @@ export function initI18n(): void {
   syncSeo(current);
 }
 
-export { LOCALES };
-export type { Locale, Localized };
+export type { Locale };

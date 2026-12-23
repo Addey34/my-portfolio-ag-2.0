@@ -4,7 +4,7 @@ import { PROJECTS, type Project } from '@/content/projects';
 import { prefersReducedMotion } from '@/core/motion';
 import { PortfolioStoryScene } from './PortfolioStoryScene';
 import { clamp01, type ChapterFactory, type ChapterScene } from './types';
-import type { VisualState } from '@/visual/types';
+import type { VisualState } from './visualState';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -177,7 +177,7 @@ export class ChapterManager {
 
   private mount(entry: Entry): void {
     entry.loading = true;
-    const load = LOADERS[entry.project.chapter] ?? FALLBACK;
+    const load = LOADERS[entry.project.id] ?? FALLBACK;
     load()
       .then((module) => {
         entry.scene = module.create(entry.stage, entry.project);

@@ -1,4 +1,4 @@
-﻿import type { Locale } from './dictionary';
+import type { Locale } from './dictionary';
 
 export const ORIGIN = 'https://www.adrianguichard.dev';
 export const LANGUAGE_PATHS: Record<Locale, string> = { fr: '/', en: '/en/' };
@@ -20,7 +20,7 @@ export const SEO: Record<
     socialDescription:
       'Développeur full-stack : produits web, 3D temps réel, IA locale et automatisation. Une ingénierie assistée par IA, vérifiée par des tests.',
     ogLocale: 'fr_FR',
-    imageAlt: 'Monogramme AG éclairé par une lampe sur fond sombre.',
+    imageAlt: 'Monogramme AG en acier et or, à côté du nom Adrian Guichard.',
     jobTitle: 'Développeur full-stack TypeScript et Python',
   },
   en: {
@@ -30,7 +30,8 @@ export const SEO: Record<
     socialDescription:
       'Full-stack developer: web products, real-time 3D, local AI and automation, built with AI-assisted engineering and verified by tests.',
     ogLocale: 'en_US',
-    imageAlt: 'A lamp lights the AG monogram against a dark background.',
+    imageAlt:
+      'The AG monogram in steel and gold, next to the name Adrian Guichard.',
     jobTitle: 'Full-stack TypeScript and Python developer',
   },
 };
@@ -39,41 +40,6 @@ export function localeFromPath(path: string): Locale {
   return path === '/en' || path === '/en/' || path === '/en/index.html'
     ? 'en'
     : 'fr';
-}
-
-/** Même identité dans les deux représentations du portfolio. */
-export function personData(locale: Locale): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${ORIGIN}/#person`,
-    url: `${ORIGIN}/`,
-    name: 'Adrian Guichard',
-    jobTitle: SEO[locale].jobTitle,
-    sameAs: [
-      'https://github.com/Addey34',
-      'https://www.linkedin.com/in/adrianguichard/',
-    ],
-    knowsAbout: [
-      'TypeScript',
-      'Python',
-      'FastAPI',
-      'WebGL',
-      'full-stack development',
-      'real-time systems',
-      'Three.js',
-      'React',
-      'Node.js',
-      'Docker',
-      'GLSL',
-      'Blender',
-      'PyTorch',
-      'Playwright',
-      'local AI',
-      'automation',
-      'AI-assisted software engineering',
-    ],
-  };
 }
 
 export function seoMeta(locale: Locale): Record<string, string> {
@@ -105,6 +71,4 @@ export function syncSeo(locale: Locale): void {
   document
     .querySelector('link[rel="canonical"]')
     ?.setAttribute('href', ORIGIN + LANGUAGE_PATHS[locale]);
-  const person = document.querySelector('script[type="application/ld+json"]');
-  if (person) person.textContent = JSON.stringify(personData(locale));
 }

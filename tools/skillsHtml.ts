@@ -1,4 +1,4 @@
-﻿import { SKILL_FAMILIES } from '../src/content/skills';
+import { SKILL_FAMILIES } from '../src/content/skills';
 import { escape } from './catalogHtml';
 
 /**

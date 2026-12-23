@@ -1,0 +1,295 @@
+/* =========================================================================
+   La page sur papier : ce que reçoit qui l'imprime ou l'enregistre en PDF.
+
+   Un document sobre, noir sur blanc, sans scène ni commandes. Il se lit sans
+   cliquer : les détails des projets sont dépliés, les adresses écrites.
+
+   La mise en page de l'écran (places réservées à la 3D, positions et opacités
+   posées par les animations) est d'abord annulée d'un bloc. Tout ce qui suit
+   porte donc `!important`, pour passer après cette remise à zéro.
+   ========================================================================= */
+
+@media print {
+  @page {
+    margin: 14mm 16mm;
+
+    @bottom-right {
+      content: 'www.adrianguichard.dev · ' counter(page) '/' counter(pages);
+      color: #5b616b;
+      font: 7.5pt sans-serif;
+    }
+  }
+
+  html {
+    color-scheme: light;
+    --paper-ink: #16181d;
+    --paper-muted: #4d535d;
+    --paper-brass: #76591c;
+    --paper-line: #c9ccd2;
+  }
+  body {
+    overflow: visible;
+    background: none;
+    color: var(--paper-ink);
+  }
+  body::before,
+  body::after,
+  body > :not(main) {
+    display: none !important;
+  }
+
+  main,
+  main *,
+  main ::before,
+  main ::after {
+    all: revert !important;
+  }
+  main ::before,
+  main ::after {
+    content: none !important;
+  }
+  /* Commandes, formulaire, renvois internes et doublons. */
+  main
+    :is(
+      svg,
+      button,
+      h1 br,
+      .visually-hidden,
+      .hero__ctas,
+      .hero__cue,
+      .hero__status-dot,
+      .intro__link,
+      .stack-lens,
+      .offer-card__cta,
+      .offer-aside,
+      .project-threshold__list,
+      .chapter__status,
+      .chapter__exhibit-bar,
+      .case-notes header,
+      .contact__disclosure,
+      .contact__availability
+    ) {
+    display: none !important;
+  }
+
+  /* ---- Texte ------------------------------------------------------------ */
+  main {
+    font: 8.6pt/1.38 var(--font) !important;
+  }
+  main :is(p, ul, ol, dl, dd, h1, h2, h3) {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  main :is(ul, ol) {
+    list-style: none !important;
+  }
+  main :is(h1, h2, h3) {
+    break-after: avoid !important;
+    font-family: var(--font-display) !important;
+    line-height: 1.15 !important;
+  }
+  main h1 {
+    font-size: 30pt !important;
+  }
+  main h2 {
+    font-size: 16pt !important;
+  }
+  main h3 {
+    font-size: 11.5pt !important;
+  }
+  main a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  /* Rien à cliquer sur une feuille : l'adresse suit le nom du lien. */
+  main a[href^='http']:not(.chapter__exhibit)::after {
+    content: ' ' attr(href) !important;
+    color: var(--paper-muted) !important;
+    font-weight: 400 !important;
+    overflow-wrap: anywhere !important;
+  }
+  main
+    :is(
+      .hero__tags,
+      .intro__kicker,
+      .project-threshold__kicker,
+      .studies__kicker,
+      .opensource__kicker,
+      .contact__folio
+    ) {
+    break-after: avoid !important;
+    color: var(--paper-brass) !important;
+    font-size: 7.6pt !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+  }
+  /* Listes courtes mises à la suite. */
+  main
+    :is(.hero__domains, .stack-family__chips, .chapter__stack, .hero__tags)
+    > * {
+    display: inline !important;
+  }
+  main
+    :is(.hero__domains, .stack-family__chips, .chapter__stack, .hero__tags)
+    > *
+    + *::before {
+    content: ' · ' !important;
+  }
+  main
+    :is(
+      .stack-family__chips,
+      .stack-family__proof,
+      .offer-card__foot,
+      .chapter__stack,
+      .chapter__link-note,
+      .study__status,
+      .study__limit,
+      .opensource__note
+    ) {
+    color: var(--paper-muted) !important;
+    font-size: 8pt !important;
+  }
+  main .stack-node__note::before {
+    content: ' (' !important;
+  }
+  main .stack-node__note::after {
+    content: ')' !important;
+  }
+  main :is(.stack-family__proof, .offer-card__proof) > span::after {
+    content: '\00a0:' !important;
+  }
+  main :is(.stack-family__proof, .offer-card__proof) > span:lang(en)::after {
+    content: ':' !important;
+  }
+
+  /* ---- Rythme des sections ---------------------------------------------- */
+  main :is(.section, .project-threshold) {
+    margin-top: 7mm !important;
+    padding-top: 4mm !important;
+    border-top: 0.3mm solid var(--paper-line) !important;
+  }
+  main :is(#studies, #opensource) {
+    break-inside: avoid !important;
+  }
+  main #top {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border: 0 !important;
+  }
+  main .hero__lead {
+    margin-block: 2mm !important;
+    font-size: 11pt !important;
+  }
+  main .hero__status {
+    font-weight: 600 !important;
+  }
+  main :is(.intro__facts, .stack-graph, .offer-grid, .opensource__list) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 3.5mm 7mm !important;
+    margin-top: 3mm !important;
+  }
+  main .intro__facts {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  main .approach-route {
+    display: block !important;
+    font-weight: 600 !important;
+  }
+  main :is(.intro__facts > li, .stack-family, .offer-card, .finding) {
+    break-inside: avoid !important;
+  }
+  main .offer-card > span:first-child {
+    display: none !important;
+  }
+
+  /* ---- Projets : l'essentiel et l'image, puis le dossier -------------- */
+  main .chapter {
+    margin-top: 4mm !important;
+    break-inside: avoid !important;
+  }
+  main .chapter__panel {
+    display: grid !important;
+    grid-template:
+      'nom image' auto
+      'outils image' auto
+      'liens image' 1fr
+      'dossier dossier' auto / 1fr 44mm !important;
+    column-gap: 7mm !important;
+  }
+  main .chapter__beat {
+    display: contents !important;
+  }
+  main .chapter__head {
+    grid-area: nom !important;
+  }
+  main .chapter__exhibit {
+    grid-area: image !important;
+  }
+  main .chapter__exhibit img {
+    display: block !important;
+    width: 44mm !important;
+    height: auto !important;
+  }
+  main .chapter__panel .chapter__stack {
+    grid-area: outils !important;
+  }
+  main .chapter__links {
+    grid-area: liens !important;
+    margin-top: 1.5mm !important;
+  }
+  main .chapter__panel .case-notes {
+    grid-area: dossier !important;
+  }
+  main :is(.chapter__links, .study__links) a {
+    display: block !important;
+    font-size: 8pt !important;
+    font-weight: 600 !important;
+  }
+  main .case-notes {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 2mm 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    color: inherit !important;
+  }
+  main .ledger__row {
+    display: grid !important;
+    grid-template-columns: 30mm 1fr !important;
+    gap: 2mm !important;
+    margin-bottom: 0.6mm !important;
+    break-inside: avoid !important;
+  }
+  main .ledger__label {
+    color: var(--paper-brass) !important;
+    font-size: 8pt !important;
+    font-weight: 600 !important;
+  }
+
+  main .study {
+    margin-top: 3mm !important;
+  }
+  main .finding__source > * + *::before {
+    content: ' · ' !important;
+  }
+  main .finding__links a {
+    display: block !important;
+    font-size: 7.6pt !important;
+  }
+  main .opensource__note {
+    margin-top: 3mm !important;
+  }
+  main .contact__footer {
+    margin-top: 2mm !important;
+    font-weight: 600 !important;
+  }
+  main .contact__links a {
+    display: block !important;
+  }
+}

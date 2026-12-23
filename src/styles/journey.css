@@ -1,0 +1,273 @@
+/* =========================================================================
+   La 3D dans la page : une seule toile, et la place que le texte lui laisse.
+
+   Trois mises en place, aux mêmes seuils que src/visual/journey/layout.ts :
+   - colonne (≥ 981 px) : toile fixe, sculpture à droite du texte ;
+   - côté (téléphone en paysage) : même principe, colonne réduite ;
+   - bande (le reste) : chaque chapitre réserve sa bande, la toile y défile.
+
+   Tout ce qui se lit, du premier écran à la lettre, tient entre deux marges :
+   `--journey-start` à gauche et `--journey-end` à droite. Aucun chapitre ne
+   fixe sa propre largeur.
+
+   `data-journey` est posé dans le HTML et retiré par main.ts si la 3D manque :
+   la page se referme alors sur le texte. Chargée en dernier.
+   ========================================================================= */
+
+:root {
+  /* Marge en tête d'un chapitre, et en tête de la lettre. */
+  --journey-lead: clamp(5rem, 11svh, 7rem);
+  --journey-letter: clamp(5rem, 11svh, 7rem);
+  /* Même valeur que bandHeight() dans layout.ts. */
+  --journey-band: clamp(100px, 30svh, 320px);
+  /* Sans sculpture : une colonne centrée, de largeur confortable. */
+  --journey-start: max(var(--pad), calc(50vw - 24rem));
+  --journey-end: var(--journey-start);
+}
+
+/* Fond commun : un seul plan peint une fois, sous la toile. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--ag-cobalt) 3.5%, var(--bg)) 0%,
+    var(--bg) 46%,
+    color-mix(in srgb, var(--ag-violet) 3%, var(--bg)) 76%,
+    color-mix(in srgb, var(--ag-amber) 2.5%, var(--bg)) 100%
+  );
+  pointer-events: none;
+}
+
+#world-3d {
+  position: fixed;
+  inset: 0 0 auto auto;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  pointer-events: none;
+}
+#world-3d[hidden] {
+  display: none;
+}
+
+/* Sous 1200 px, le studio n'a pas la place d'exister : seule la moitié droite est dessinée. */
+@media (max-width: 1199px) {
+  #world-3d {
+    width: 50%;
+  }
+}
+
+/* ---- Marges de lecture ---------------------------------------------------- */
+:is(
+  #top,
+  #intro,
+  #stack,
+  #freelance,
+  #projects-intro .project-threshold__inner,
+  .chapter .chapter__inner,
+  #studies,
+  #opensource,
+  #contact
+) {
+  width: 100%;
+  max-width: none;
+  padding-inline: var(--journey-start) var(--journey-end);
+}
+:is(
+  #intro .intro__title,
+  #intro .intro__facts,
+  #stack .stack__copy,
+  #stack .stack-viz,
+  #freelance .section-copy,
+  #freelance .offer-grid,
+  #projects-intro .project-threshold__title,
+  #projects-intro .project-threshold__list,
+  .chapter .chapter__panel-shell,
+  #studies .studies__title,
+  #studies .studies__lead,
+  #studies .studies__list,
+  #studies .study,
+  #opensource .opensource__title,
+  #opensource .opensource__lead,
+  #opensource .opensource__list,
+  #contact .contact__letter
+) {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+:is(#stack, #freelance) .stack__title {
+  max-width: 100%;
+}
+:is(#stack, #freelance) .stack__lead {
+  max-width: min(100%, 68ch);
+}
+
+/* ---- Colonne -------------------------------------------------------------- */
+@media (min-width: 981px) {
+  :root {
+    --journey-start: max(var(--edge), calc(50vw - 31rem));
+  }
+  html[data-journey] {
+    --journey-start: var(--edge);
+    --journey-end: 43vw;
+  }
+  #top .hero__inner {
+    width: min(46rem, 100%);
+  }
+  #top .hero__cue {
+    left: var(--journey-start);
+  }
+  /* L'aperçu laisse voir les actions du dossier sans défiler. */
+  .chapter__exhibit {
+    width: min(100%, 30rem, 55svh);
+    justify-self: start;
+  }
+}
+@media (min-width: 1440px) {
+  /* Une largeur de lecture bornée et un volume libre à droite, même en 21:9. */
+  html[data-journey] {
+    --journey-start: max(14vw, calc(36vw - 39rem));
+    --journey-end: calc(100vw - var(--journey-start) - min(44vw, 78rem));
+  }
+  .chapter__beat--context {
+    align-items: start;
+  }
+  :is(.chapter, .study) .ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+  :is(.chapter, .study) .ledger__row {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
+
+/* ---- Compact : bande et côté ---------------------------------------------- */
+@media (max-width: 980px) {
+  :is(
+    #intro,
+    #stack,
+    #freelance,
+    #studies,
+    #opensource,
+    #projects-intro .project-threshold__inner,
+    .chapter .chapter__inner
+  ) {
+    padding-top: var(--journey-lead);
+  }
+  #contact {
+    padding-top: var(--journey-letter);
+  }
+  /* L'ancre d'un chapitre mène à son bord exact : la place du bandeau fixe, que
+     `scroll-padding-top` réserve au clavier, est déjà comprise dans sa marge. */
+  :is(.section, .chapter, .project-threshold) {
+    scroll-margin-top: calc(-4.75rem - env(safe-area-inset-top));
+  }
+}
+
+/* ---- Côté ----------------------------------------------------------------- */
+@media (min-width: 640px) and (max-width: 980px) and (max-height: 520px) {
+  html[data-journey] {
+    --journey-lead: 76px;
+    --journey-letter: 3.4rem;
+    --journey-start: max(var(--pad), env(safe-area-inset-left));
+    --journey-end: 42vw;
+  }
+  #world-3d {
+    height: 100svh;
+  }
+  /* Le repère de chapitre passe sous la sculpture : le texte garde toute la hauteur. */
+  html[data-journey] .rail {
+    --rail-width: calc(var(--journey-end) - 1.5rem);
+  }
+  html[data-journey] :is(.rail__toggle, .rail__map) {
+    margin-inline: auto max(0.75rem, env(safe-area-inset-right));
+  }
+  html[data-journey] .rail__map {
+    width: min(25rem, calc(100vw - 1.5rem));
+  }
+  /* Premier écran : le nom et les actions tiennent d'un seul tenant. */
+  #top.section--hero {
+    justify-content: flex-start;
+    padding-block: 64px 1rem;
+  }
+  #top .hero__inner {
+    align-items: flex-start;
+    text-align: left;
+  }
+  #top .hero__title {
+    font-size: clamp(2.1rem, 11.5svh, 3.1rem);
+  }
+  #top .hero__tags {
+    justify-content: flex-start;
+    gap: 0 1rem;
+    margin: 0.6rem 0 0;
+  }
+  #top .hero__tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+  }
+  #top .hero__lead {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  #top .hero__ctas {
+    justify-content: flex-start;
+    margin-top: 0.7rem;
+  }
+  #top .hero__status {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---- Bande ---------------------------------------------------------------- */
+@media (max-width: 639px), (max-width: 980px) and (min-height: 521px) {
+  html[data-journey] {
+    --journey-lead: calc(
+      env(safe-area-inset-top) + 64px + var(--journey-band) + 24px
+    );
+    --journey-letter: clamp(11rem, 34svh, 19rem);
+    --journey-start: max(var(--pad), calc(50vw - 22rem));
+  }
+  /* La baie est la plus haute, et ses étiquettes doivent rester lisibles. */
+  html[data-journey] #stack {
+    padding-top: calc(var(--journey-lead) + 0.16 * var(--journey-band));
+  }
+  /* La disponibilité suit l'axe du nom et des actions, centrés ici. */
+  #top .hero__status {
+    justify-content: center;
+  }
+  /* Posée en tête de page, puis déplacée jusqu'à sa bande par le parcours. */
+  #world-3d {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: calc(var(--journey-band) + 110px);
+  }
+}
+
+/* Fenêtre très basse, comme un ordinateur zoomé à 400 % : la sculpture garde
+   une place au-dessus du nom, qui sinon la couvrirait. */
+@media (max-width: 639px) and (max-height: 420px) {
+  html[data-journey] #top.section--hero {
+    padding-top: 8rem;
+  }
+}
+
+/* Sans JavaScript, aucune sculpture ne viendra : le texte reprend la place. */
+@media (scripting: none) {
+  html[data-journey] {
+    --journey-lead: clamp(5rem, 11svh, 7rem);
+    --journey-letter: clamp(5rem, 11svh, 7rem);
+    --journey-start: max(var(--pad), calc(50vw - 31rem));
+    --journey-end: var(--journey-start);
+  }
+}

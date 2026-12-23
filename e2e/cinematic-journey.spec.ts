@@ -14,7 +14,7 @@ test('index unique : étapes lisibles, clavier, fermeture et navigation inverse'
   const mobile = await page.locator('.rail__toggle').isVisible();
   await openRail(page);
   const labels = page.locator('.rail__map .rail__label');
-  await expect(labels).toHaveCount(10);
+  await expect(labels).toHaveCount(11);
   for (const label of await labels.all()) {
     await expect(label).toHaveCSS('opacity', '1');
     const box = await label.boundingBox();
@@ -37,6 +37,7 @@ test('index unique : étapes lisibles, clavier, fermeture et navigation inverse'
     'projects-intro',
     'galaxy',
     'contact',
+    'opensource',
     'studies',
     'intro',
     'top',
@@ -60,7 +61,7 @@ test('index unique : étapes lisibles, clavier, fermeture et navigation inverse'
       )
     ).toBeLessThanOrEqual(1);
     if (id === 'stack') {
-      // Parcours modulaire : le « + » du serveur ouvre le cabinet.
+      // Le « + » de la baie ouvre la vue 3D.
       const launch = page.locator('.ag-lens[data-piece="stack"]');
       await expect(launch).toBeEnabled({ timeout: 40000 });
       await launch.click();
@@ -137,10 +138,13 @@ async function wheelTo(
       );
   }
   // Une position immobile pendant huit rAF n'établit pas l'arrivée de Lenis.
+  // Près d'un point d'accroche, la page ne s'y repose que 180 ms avant de se
+  // caler : l'arrivée se guette de près.
   await expect
     .poll(async () => Math.abs(await distance()), {
       message: `Position réelle de #${id}`,
       timeout: 10000,
+      intervals: [50],
     })
     .toBeLessThan(20);
   await waitForScrollEnd(page);
@@ -188,6 +192,7 @@ for (const reduced of [false, true])
       }
     }
     for (const id of [
+      'opensource',
       'studies',
       'magnotes',
       'ludora',

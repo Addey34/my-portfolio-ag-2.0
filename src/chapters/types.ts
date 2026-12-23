@@ -1,5 +1,5 @@
 import type { Project } from '@/content/projects';
-import type { VisualState } from '@/visual/types';
+import type { VisualState } from './visualState';
 
 /**
  * Contrat des « chapitres » — la pièce maîtresse du portfolio.

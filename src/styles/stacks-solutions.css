@@ -9,33 +9,24 @@
 
 /* ---- Stacks ------------------------------------------------------------- */
 .section--stack {
-  min-height: 116svh;
+  min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: clamp(2rem, 4vw, 3.25rem);
-}
-
-.stack__copy {
-  width: min(40rem, 100%);
 }
 
 .stack__title {
   margin: 0;
-  font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 3.8rem);
   line-height: 1.05;
 }
 
 .stack__lead {
-  max-width: 38rem;
   margin: 1.5rem 0 0;
   color: var(--fg-muted);
   font-size: clamp(1rem, 1.8vw, 1.18rem);
-}
-
-.stack-viz {
-  width: min(38rem, 100%);
 }
 
 /* Cartouches : un module par famille, entaillé comme une pièce usinée. */
@@ -47,9 +38,6 @@
 
 .stack-families {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.7rem;
-  width: min(36rem, 100%);
 }
 
 .stack-family {
@@ -57,16 +45,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 0.85rem 0.95rem 0.8rem;
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--node-color);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--node-color) 7%, transparent),
-      transparent 55%
-    ),
-    rgba(5, 8, 17, 0.95);
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
 }
 
@@ -86,9 +64,7 @@
 .stack-family .stack-family__name {
   margin: 0;
   color: var(--node-color);
-  font:
-    650 0.7rem ui-monospace,
-    monospace;
+  font: 650 0.7rem var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -104,7 +80,6 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
   margin: 0;
   padding: 0;
 }
@@ -112,24 +87,17 @@
 .stack-node {
   --node-color: #8fc3e8;
   padding: 0.22rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--node-color) 45%, transparent);
-  border-radius: 0.5rem;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--node-color) 14%, var(--graphite)),
-    color-mix(in srgb, var(--node-color) 6%, var(--bg-soft))
-  );
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: color-mix(in srgb, var(--node-color) 32%, var(--fg));
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
+/* Outils principaux de la famille : plus clairs et plus gras, même corps. */
 .stack-node[data-weight='primary'] {
-  padding: 0.28rem 0.7rem;
-  font-size: 0.8rem;
+  color: var(--fg);
+  font-weight: 700;
 }
 
 :is(.stack-node, .stack-family)[data-layer='interface'] {
@@ -153,43 +121,18 @@
   font-size: 0.76rem;
 }
 
-.stack-family__proof a,
-.stack-proof a {
+.stack-family__proof a {
   color: var(--fg);
   font-weight: 600;
   text-underline-offset: 0.2em;
 }
 
-.stack-proof {
-  margin: 1rem 0 0;
-  color: var(--fg-muted);
-  font-size: 0.84rem;
-}
-
-/* ---- Solutions ---------------------------------------------------------- */
-.section-copy {
-  max-width: 38rem;
-}
-
-.offer-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  width: min(36rem, 100%);
-  border-top: 1px solid rgba(201, 164, 92, 0.4);
-}
-
 .section--offers .offer-card {
   display: grid;
-  grid-template-columns: 2.6rem minmax(0, 1fr);
   gap: 0 0.8rem;
   min-height: 0;
-  padding: 1.05rem 0;
-  border: 0;
   border-bottom: 1px solid var(--editorial-rule);
-  border-radius: 0;
-  background: transparent;
   box-shadow: none;
-  backdrop-filter: none;
 }
 
 .section--offers .offer-card:hover,
@@ -199,8 +142,6 @@
 
 /* Numéro de la rangée : gros chiffre de laiton, comme un numéro de série gravé. */
 .section--offers .offer-card > span {
-  grid-row: 1 / span 4;
-  margin: 0.05rem 0 0;
   color: var(--brass);
   font: 600 1.45rem/1 var(--font-display);
   letter-spacing: -0.02em;
@@ -217,23 +158,14 @@
 }
 
 .section--offers .offer-card p {
-  grid-column: 2;
   max-width: 31rem;
   margin: 0.45rem 0 0;
   color: var(--fg-muted);
-  font-size: 0.88rem;
-  line-height: 1.55;
+  font-size: var(--reading-size);
+  line-height: 1.65;
 }
 
 /* Livrable : toujours visible, sous forme de repère technique. */
-.section--offers .offer-card .story-note {
-  margin: 0.6rem 0 0 !important;
-  padding: 0;
-  color: var(--ag-cobalt) !important;
-  font-size: 0.7rem !important;
-  opacity: 1;
-  transform: none;
-}
 
 .section--offers .offer-card .offer-card__foot {
   display: flex;
@@ -242,7 +174,6 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
   margin-top: 0.7rem;
-  font-size: 0.8rem;
 }
 
 .section--offers .offer-card .offer-card__foot span {
@@ -253,10 +184,6 @@
   opacity: 1;
 }
 
-.offer-card__proof {
-  color: var(--fg-muted);
-}
-
 .offer-card__proof a {
   color: var(--fg);
   font-weight: 600;
@@ -265,18 +192,12 @@
 
 .offer-card__cta {
   padding: 0.3rem 0.8rem;
-  border: 1px solid rgba(201, 164, 92, 0.55);
-  border-radius: 999px;
   color: var(--accent-warm);
   font-weight: 700;
   text-decoration: none;
   transition:
     background 0.2s var(--ease-out),
     border-color 0.2s var(--ease-out);
-}
-
-.offer-card__cta::after {
-  content: ' →';
 }
 
 .offer-card__cta:hover,
@@ -305,21 +226,18 @@
 
 /* Bureau : titre à gauche, rangées sous le titre ; la sculpture garde la colonne droite. */
 @media (min-width: 981px) {
+  .section--stack {
+    padding-top: clamp(5rem, 11svh, 8rem);
+  }
+
   .section--offers {
     min-height: 100svh;
     display: grid;
-    grid-template-columns: minmax(0, 46%) minmax(0, 54%);
-    grid-template-rows: auto auto;
     align-content: end;
     align-items: end;
     gap: 1.1rem 0;
     padding-top: 7rem;
     padding-bottom: clamp(3.5rem, 7svh, 5rem);
-  }
-
-  .section--offers .section-copy,
-  .section--offers .offer-grid {
-    grid-column: 1;
   }
 
   .section--offers .section-copy {
@@ -332,18 +250,9 @@
 }
 
 /* Tablette et mobile : les cartouches passent sur une colonne sous la sculpture. */
-@media (max-width: 860px) {
+@media (max-width: 980px) {
   .section--stack {
-    min-height: 132svh;
-    justify-content: flex-start;
-    padding-top: clamp(6.75rem, 14svh, 8rem);
     padding-bottom: calc(9rem + env(safe-area-inset-bottom));
-  }
-
-  .stack__copy {
-    margin-top: 13svh;
-    background: rgba(3, 5, 11, 0.96);
-    box-shadow: 0 0 2.5rem 1.5rem rgba(3, 5, 11, 0.9);
   }
 
   .stack-viz {
@@ -360,13 +269,6 @@
     align-content: start;
   }
 
-  .section--offers .section-copy {
-    position: relative;
-    z-index: 3;
-    padding-bottom: 0.5rem;
-    background: linear-gradient(90deg, rgba(3, 5, 11, 0.98) 0 88%, transparent);
-  }
-
   /* Plus de grand vide : les rangées suivent directement le titre. */
   .section--offers .offer-grid {
     position: relative;
@@ -376,10 +278,6 @@
 }
 
 @media (max-width: 600px) {
-  .stack-families {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .section--offers .offer-card .offer-card__foot {
     flex-direction: column;
     align-items: flex-start;
@@ -388,83 +286,4 @@
   .offer-aside {
     padding-top: 0.8rem;
   }
-}
-
-/* ---- Solutions : la matière 3D prend la forme de chaque prestation ------- */
-.solution-shape {
-  display: grid;
-  gap: 0.55rem;
-  margin: 1.4rem 0 0;
-}
-.solution-shape__label {
-  margin: 0;
-  color: var(--fg-muted);
-  font-size: 0.8rem;
-}
-.solution-shape__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.solution-shape__tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--brass-line);
-  border-radius: 0;
-  background: var(--plate-solid);
-  color: var(--fg);
-  font: 500 0.8rem var(--font-display);
-  cursor: pointer;
-}
-.solution-shape__tab > span:first-child {
-  color: var(--brass);
-  font:
-    600 0.7rem ui-monospace,
-    monospace;
-}
-.solution-shape__tab[aria-pressed='true'] {
-  background: var(--brass);
-  color: #101318;
-}
-.solution-shape__tab[aria-pressed='true'] > span:first-child {
-  color: inherit;
-}
-.solution-shape__tab:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-.solution-shape__action {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0.4rem 0.2rem;
-  border: 0;
-  border-bottom: 1px solid var(--brass-line);
-  background: none;
-  color: var(--fg-muted);
-  font: 500 0.78rem var(--font-display);
-  cursor: pointer;
-}
-.solution-shape__action:hover {
-  color: var(--fg);
-  border-bottom-color: var(--brass);
-}
-.solution-shape__action:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-.solution-shape__status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-/* La carte dont la forme est affichée garde un filet clair. */
-.section--offers .offer-card[data-shape-active='true'] {
-  box-shadow: inset 0 0 0 1px var(--brass-line);
 }

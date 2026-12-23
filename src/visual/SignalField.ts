@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '@/core/motion';
-import type { VisualScene, VisualState } from '@/visual/types';
+import type { VisualScene } from '@/visual/types';
+import type { VisualState } from '@/chapters/visualState';
 
 type Point = { x: number; y: number };
 type RGB = { r: number; g: number; b: number };
@@ -71,6 +72,14 @@ const PROFILES: Record<VisualScene, SignalProfile> = {
     flow: 0.42,
   },
   studies: {
+    curve: 0.45,
+    grid: 0.12,
+    orbit: 0.2,
+    links: 0.35,
+    convergence: 0.18,
+    flow: 0.12,
+  },
+  opensource: {
     curve: 0.45,
     grid: 0.12,
     orbit: 0.2,

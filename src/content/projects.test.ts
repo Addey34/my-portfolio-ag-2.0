@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CASE_STUDIES, PROJECTS } from './projects';
 
 describe('project catalogue', () => {
@@ -12,20 +12,12 @@ describe('project catalogue', () => {
     });
   });
 
-  it('gives every project three verified highlights', () => {
-    PROJECTS.forEach((project) => expect(project.highlights).toHaveLength(3));
-  });
-
   it('provides complete bilingual case-study content', () => {
     PROJECTS.forEach((project) => {
       const localized = [
         project.tagline,
         project.thesis,
-        project.technical.focus,
-        project.technical.skill,
-        ...project.technical.stages,
         ...Object.values(project.proof),
-        ...project.highlights,
       ];
       localized.forEach((value) => {
         expect(value.fr.trim()).not.toBe('');
@@ -41,8 +33,6 @@ describe('project catalogue', () => {
       [
         study.status,
         study.summary,
-        study.technical.focus,
-        study.technical.skill,
         study.highlight,
         study.problem,
         study.role,
@@ -50,7 +40,6 @@ describe('project catalogue', () => {
         study.evidence,
         study.limit,
         study.note,
-        ...study.flow,
         ...study.links.map((link) => link.label),
       ].forEach((value) => {
         expect(value.fr.trim()).not.toBe('');
@@ -73,8 +62,6 @@ describe('project catalogue', () => {
 
   it('keeps qualification separate from public availability in both languages', () => {
     const [guardian, aigen] = CASE_STUDIES;
-    expect(guardian.flow).toHaveLength(6);
-    expect(aigen.flow).toHaveLength(4);
     for (const locale of ['fr', 'en'] as const) {
       expect(guardian.evidence[locale]).toMatch(/2026/);
       expect(guardian.limit[locale]).toMatch(/ficti/);

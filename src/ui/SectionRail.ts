@@ -1,7 +1,9 @@
-﻿import { PROJECTS } from '@/content/projects';
+import { PROJECTS } from '@/content/projects';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { t, onLocaleChange, replaceStoryHash } from '@/i18n';
 import type { SmoothScroll } from '@/core/SmoothScroll';
+import { travel } from '@/core/travel';
+import { COMPACT } from '@/visual/journey/layout';
 import type { VisualDirector } from '@/visual/VisualDirector';
 import type { VisualScene } from '@/visual/types';
 
@@ -33,6 +35,8 @@ const SYMBOLS: Record<string, string> = {
     'M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14M5 9l4 1M5 13l4 1',
   studies:
     'M3 5h11M19 11v9H3V5M3 18l5-6 4 4 3-3 4 4M18 2l1.2 3.8L23 7l-3.8 1.2L18 12l-1.2-3.8L13 7l3.8-1.2Z',
+  opensource:
+    'M16.5 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM14.8 14.8 21 21M7.2 10.2l2 2 3.6-4.2',
   contact: 'M2 5h20v14H2ZM2 6l10 8L22 6',
 };
 
@@ -47,6 +51,7 @@ const SCENE_TO_RAIL: Record<VisualScene, string> = {
   ludora: 'ludora',
   magnotes: 'magnotes',
   studies: 'studies',
+  opensource: 'opensource',
   contact: 'contact',
 };
 
@@ -67,8 +72,8 @@ export class SectionRail {
   private act!: HTMLElement;
   private chapter!: HTMLElement;
   private count!: HTMLElement;
+  private readonly purpose = document.createElement('span');
   private expanded = false;
-  private pendingLayout?: AbortController;
   private readonly nativePopover =
     typeof HTMLElement.prototype.showPopover === 'function' &&
     typeof HTMLElement.prototype.hidePopover === 'function' &&
@@ -153,7 +158,7 @@ export class SectionRail {
   private drag: RailDrag | null = null;
   private suppressClick = false;
   private readonly horizontalQuery = window.matchMedia(
-    '(max-width: 860px), (max-height: 520px)'
+    `${COMPACT}, (max-height: 520px)`
   );
   private readonly onPointerMove = (event: PointerEvent) => {
     this.updateProximity(event);
@@ -195,6 +200,7 @@ export class SectionRail {
       { id: 'projects-intro', label: () => t('nav.projects') },
       ...PROJECTS.map((p) => ({ id: p.id, label: () => p.name, sub: true })),
       { id: 'studies', label: () => t('rail.studies'), sub: true },
+      { id: 'opensource', label: () => t('rail.opensource') },
       { id: 'contact', label: () => t('nav.contact') },
     ];
     this.nav = this.build();
@@ -263,7 +269,8 @@ export class SectionRail {
     indicator.className = 'rail__indicator';
     // Les deux traits forment une croix à l’ouverture.
     indicator.setAttribute('aria-hidden', 'true');
-    this.toggle.append(this.count, this.chapter, indicator);
+    this.purpose.className = 'visually-hidden';
+    this.toggle.append(this.count, this.chapter, this.purpose, indicator);
     nav.append(this.act, this.toggle, this.map);
 
     this.items.forEach((item) => {
@@ -349,10 +356,8 @@ export class SectionRail {
             ? 'proofs'
             : 'correspondence';
     this.act.textContent = t(`rail.act.${act}`);
-    this.toggle.setAttribute(
-      'aria-label',
-      `${t('rail.open')} · ${this.items[focusIndex].label()} · ${focusIndex + 1}/${this.items.length}`
-    );
+    // Le nom du bouton est son texte : position, chapitre, puis « Sommaire » masqué.
+    this.purpose.textContent = ` ${t('rail.open')}`;
     this.nav.style.setProperty(
       '--rail-progress',
       (focusIndex / Math.max(1, this.items.length - 1)).toFixed(4)
@@ -405,42 +410,7 @@ export class SectionRail {
   private navigate(item: RailItem): void {
     // Le repère actif suit le scroll réel ; la destination n'est pas une arrivée.
     this.closeMap();
-    this.scroll.scrollTo(item.id === 'top' ? 0 : `#${item.id}`);
-    this.updateHash(item);
-    this.pendingLayout?.abort();
-    // Une commande très précoce vise une section dont la position précède
-    // encore les bandes 3D. Recalculer sa coordonnée lors du premier montage.
-    if (
-      item.id === 'top' ||
-      innerWidth > 980 ||
-      document.documentElement.style.getPropertyValue('--journey-stage')
-    )
-      return;
-    const pending = new AbortController();
-    this.pendingLayout = pending;
-    const cancel = () => pending.abort();
-    for (const event of [
-      'wheel',
-      'touchstart',
-      'pointerdown',
-      'keydown',
-      'hashchange',
-      'popstate',
-      'pagehide',
-    ])
-      window.addEventListener(event, cancel, {
-        passive: true,
-        signal: pending.signal,
-      });
-    window.addEventListener(
-      'journey-layout',
-      () => {
-        cancel();
-        if (location.hash === '#' + item.id)
-          this.scroll.scrollTo('#' + item.id, 0, { immediate: true });
-      },
-      { once: true, signal: pending.signal }
-    );
+    travel(this.scroll, `#${item.id}`);
   }
 
   private updateHash(item: RailItem): void {
@@ -671,7 +641,6 @@ export class SectionRail {
   }
 
   destroy(): void {
-    this.pendingLayout?.abort();
     this.unsubscribeLocale();
     this.closeMap();
     this.map.removeEventListener('toggle', this.onMapToggle);

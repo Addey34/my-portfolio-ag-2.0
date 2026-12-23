@@ -1,10 +1,8 @@
-﻿import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap } from 'gsap';
 import { prefersReducedMotion } from '@/core/motion';
-import { replaceStoryHash } from '@/i18n';
 import type { SmoothScroll } from '@/core/SmoothScroll';
-
-gsap.registerPlugin(ScrollTrigger);
+import { travel } from '@/core/travel';
+import { COMPACT } from '@/visual/journey/layout';
 
 /**
  * Animation inaugurale du héros.
@@ -24,7 +22,7 @@ export function initHero(scroll: SmoothScroll): void {
   // Les CTAs ancres, le lien Contact du HUD + le wordmark utilisent scrollTo de Lenis pour un défilement lissé.
   document
     .querySelectorAll<HTMLAnchorElement>(
-      '.hero__cta[href^="#"], .hero__cue, .hud__btn--link[href^="#"], .stack-proof a[href^="#"], .stack-family__proof a[href^="#"], .offer-card a[href^="#"]:not([href^="#service-"]), .offer-aside a[href^="#"], .intro__link, .approach-route, .project-threshold__list a[href^="#"]'
+      '.hero__cta[href^="#"], .hero__cue, .hud__btn--link[href^="#"], .stack-family__proof a[href^="#"], .offer-card a[href^="#"]:not([href^="#service-"]), .offer-aside a[href^="#"], .intro__link, .approach-route, .project-threshold__list a[href^="#"]'
     )
     .forEach((a) => {
       a.addEventListener('click', (e) => {
@@ -37,14 +35,7 @@ export function initHero(scroll: SmoothScroll): void {
           window.location.replace(a.hash);
           return;
         }
-        scroll.scrollTo(a.getAttribute('href')!);
-        if (
-          a.closest(
-            '.hud__btn--link, .hero__cta, .stack-proof, .stack-family__proof, .offer-card, .offer-aside, .intro__link, .approach-route, .project-threshold__list'
-          )
-        ) {
-          replaceStoryHash(a.hash);
-        }
+        travel(scroll, a.hash);
       });
     });
 
@@ -52,34 +43,7 @@ export function initHero(scroll: SmoothScroll): void {
   if (wordmark) {
     wordmark.addEventListener('click', (e) => {
       e.preventDefault();
-      scroll.scrollTo(0);
-      replaceStoryHash('#top');
-    });
-  }
-
-  const hero = document.querySelector<HTMLElement>('.hero__inner');
-  if (hero) {
-    gsap.matchMedia().add('(max-width: 980px)', () => {
-      const reduced = prefersReducedMotion();
-      const exit = ScrollTrigger.create({
-        trigger: '#top',
-        start: () =>
-          window.matchMedia('(max-width: 860px) and (max-height: 740px)')
-            .matches
-            ? 'bottom top'
-            : 'top top',
-        end: () => `+=${Math.max(40, Math.min(64, innerHeight * 0.05))}`,
-        onUpdate: ({ progress }) => {
-          // Sur écran bas, les liens restent disponibles pendant le défilement du héros.
-          gsap.set(hero, {
-            autoAlpha: reduced ? Number(progress < 0.5) : 1 - progress,
-          });
-        },
-      });
-      return () => {
-        exit.kill();
-        gsap.set(hero, { clearProps: 'opacity,visibility' });
-      };
+      travel(scroll, '#top');
     });
   }
 
@@ -106,10 +70,10 @@ export function initHero(scroll: SmoothScroll): void {
 
     const inners: HTMLElement[] = [];
     for (const char of text) {
-      // Outer : le masque (overflow:hidden). Line-height 1.05 laisse place aux lettres.
+      // Outer : le masque (overflow:hidden), à l'interligne du titre.
       const outer = document.createElement('span');
       outer.style.cssText =
-        'display:inline-block;overflow:hidden;line-height:1.05;vertical-align:top;';
+        'display:inline-block;overflow:hidden;vertical-align:top;';
 
       // Inner : la lettre animée.
       const inner = document.createElement('span');
@@ -130,7 +94,7 @@ export function initHero(scroll: SmoothScroll): void {
   const tags = gsap.utils.toArray<HTMLElement>('.hero__tag');
   const lead = document.querySelector<HTMLElement>('.hero__lead');
   const domains = document.querySelector<HTMLElement>('.hero__domains');
-  const mobile = window.matchMedia('(max-width: 860px)').matches;
+  const mobile = window.matchMedia(COMPACT).matches;
   const ctas = document.querySelector<HTMLElement>('.hero__ctas');
   const status = document.querySelector<HTMLElement>('.hero__status');
 

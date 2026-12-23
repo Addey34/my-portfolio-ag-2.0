@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from '@/core/motion';
-import type { VisualState } from '@/visual/types';
+import type { VisualState } from './visualState';
 import {
   clamp01,
   easeOut,

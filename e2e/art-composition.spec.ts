@@ -39,7 +39,7 @@ for (const [width, height] of [
               rail: rail.top,
             };
           });
-          if (width <= 860) {
+          if (width <= 980) {
             expect(layout.top).toBeGreaterThanOrEqual(layout.hud);
             expect(layout.bottom).toBeLessThanOrEqual(layout.rail);
           }

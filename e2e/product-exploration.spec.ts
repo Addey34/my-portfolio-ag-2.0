@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForScrollEnd } from './scroll-settle';
 
 test.use({ reducedMotion: 'reduce', video: 'on' });
@@ -53,7 +53,6 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
         kind: string;
         weight: number;
         selected: number;
-        parts: { screen: [number, number] }[];
       };
     await expect.poll(async () => (await pose()).weight).toBe(1);
     const inspection = await page.screenshot({
@@ -143,10 +142,7 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
     await expect(amount).toHaveValue('0');
     await expect.poll(async () => (await pose()).selected).toBe(0);
     // Le tambour et le bonsaï gardent la vue choisie pendant le zoom.
-    if (
-      kind !== 'galaxy' &&
-      !(await page.locator('html[data-before004]').count())
-    ) {
+    if (kind !== 'galaxy') {
       await toolbar.locator('.ag-choice').selectOption({ index: 2 });
       await expect.poll(async () => (await pose()).selected).toBe(2);
       const x = bounds.x + bounds.width / 2,
@@ -163,16 +159,7 @@ for (const kind of ['galaxy', 'ludora', 'magnotes']) {
         2
       );
     } else {
-      const { parts } = await pose();
-      const target = kind === 'galaxy' ? undefined : parts[1]?.screen;
-      const samples = target
-        ? [
-            [target[0], target[1]],
-            ...[-12, 0, 12].flatMap((dx) =>
-              [-12, 0, 12].map((dy) => [target[0] + dx, target[1] + dy])
-            ),
-          ]
-        : [];
+      const samples: [number, number][] = [];
       for (let y = 0.3; y <= 0.92; y += 0.07)
         for (let x = 0.24; x <= 0.8; x += 0.06)
           samples.push([

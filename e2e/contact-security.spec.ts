@@ -22,7 +22,7 @@ async function guard(page: Page) {
       leaks.push(value);
       await route.abort();
     } else {
-      // fallback laisse aussi s'appliquer la retenue des modèles du contexte (uiTest).
+      // fallback laisse aussi s'appliquer la retenue de la scène du contexte (uiTest).
       await route.fallback();
     }
   });

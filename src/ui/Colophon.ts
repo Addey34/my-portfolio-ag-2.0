@@ -1,13 +1,12 @@
 /**
  * Colophon : les choix techniques du site, dans un `<dialog>` natif.
  *
- * Le dialogue modal gère le piège de focus, Échap et l'inertie du fond. Le
- * module se charge seulement d'ouvrir, de fermer au clic sur le fond et de
- * rendre le focus au déclencheur. Les textes portent `data-i18n`.
+ * Le dialogue modal gère le piège de focus, son retour, Échap et l'inertie du
+ * fond. Le module se charge seulement d'ouvrir et de fermer au clic sur le fond.
+ * Les textes portent `data-i18n`.
  */
 export class Colophon {
   private readonly dialog: HTMLDialogElement | null;
-  private lastFocused: HTMLElement | null = null;
 
   constructor() {
     this.dialog = document.querySelector<HTMLDialogElement>('#colophon');
@@ -32,10 +31,6 @@ export class Colophon {
         event.clientY > box.bottom;
       if (outside) this.close();
     });
-    this.dialog.addEventListener('close', () => {
-      this.lastFocused?.focus({ preventScroll: true });
-      this.lastFocused = null;
-    });
   }
 
   get available(): boolean {
@@ -44,10 +39,6 @@ export class Colophon {
 
   open(): void {
     if (!this.dialog || this.dialog.open || !this.available) return;
-    this.lastFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
     this.dialog.showModal();
     this.dialog.scrollTop = 0;
   }

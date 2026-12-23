@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from '@/core/motion';
 import { getLocale, type Locale } from '@/i18n';
-import type { VisualScene, VisualState } from '@/visual/types';
+import type { VisualScene } from '@/visual/types';
+import type { VisualState } from './visualState';
 import { clamp01, easeOut, type ChapterScene } from './types';
 
 type Layer = 'interface' | 'realtime' | 'data' | 'deploy';

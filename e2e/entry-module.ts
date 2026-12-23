@@ -15,14 +15,14 @@ export async function captureContact(page: Page, statuses = [200]) {
   return messages;
 }
 
-/** Les parcours HTML restent testés pendant le chargement des modèles ; la suite 3D garde ses vrais assets. */
+/** Les parcours HTML se testent avant l'arrivée de la scène 3D ; les autres suites gardent la vraie scène. */
 export const uiTest = test.extend({
   context: async ({ context }, use) => {
     let release = (): void => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await context.route('**/models/*.glb{,.gz}', async (route) => {
+    await context.route(/\/StoryWorld3D[.-]/, async (route) => {
       await gate;
       if (!route.request().frame().page().isClosed()) await route.continue();
     });

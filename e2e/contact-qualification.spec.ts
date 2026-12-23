@@ -9,47 +9,6 @@ const name = 'NomSynthétique & é';
 const email = 'qualification@example.invalid';
 const message = 'MessageSynthétique & élève\nDeuxième ligne';
 
-test('la lettre articulée s’ouvre et rend le focus au Contact', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(
-    true,
-    'Ancien panneau d’inspection (bouton [data-explore], lettre .glb et son papier) : le parcours modulaire ouvre l’exploration par .ag-lens, couverte par product-exploration.spec.ts.'
-  );
-  test.setTimeout(90000);
-  await page.goto('/#contact');
-  const entry = page.locator('[data-explore=contact]');
-  await expect(entry).toBeEnabled({ timeout: 45000 });
-  if (isMobile) await entry.tap();
-  else await entry.press('Enter');
-  const canvas = page.locator('#world-3d');
-  const amount = page.locator('[data-explore-amount]');
-  const pose = async () =>
-    JSON.parse(
-      (await canvas.getAttribute('data-exploration-pose')) ?? '{}'
-    ) as {
-      kind?: string;
-      weight?: number;
-      hinge?: number;
-      paperVisible?: boolean;
-    };
-  await expect.poll(pose).toMatchObject({
-    kind: 'contact',
-    weight: 1,
-    paperVisible: false,
-  });
-  await amount.press('End');
-  await expect(amount).toHaveValue('100');
-  await expect.poll(async () => (await pose()).hinge ?? 0).toBeLessThan(-2.5);
-  await expect.poll(async () => (await pose()).paperVisible).toBe(true);
-  await page.locator('[data-explore-reset]').click();
-  await expect.poll(async () => (await pose()).hinge ?? 1).toBeCloseTo(0);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#inspection-panel')).toBeHidden();
-  await expect(entry).toBeFocused();
-});
-
 test('adresse et copie accessibles dans le Contact fermé', async ({ page }) => {
   await page.addInitScript(() => {
     let attempts = 0;

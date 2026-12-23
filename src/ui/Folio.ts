@@ -1,10 +1,7 @@
-﻿import { PROJECTS, PUBLIC_STUDIES } from '@/content/projects';
+import { PROJECTS, PUBLIC_STUDIES } from '@/content/projects';
 import { CONTACT_EMAIL } from '@/content/contact';
 import { onLocaleChange, t } from '@/i18n';
-import { STACK_FAMILIES } from '@/visual/modular/stackLayout';
-import { productTechs } from '@/visual/modular/concepts/productTech';
-
-const TECH_NAMES = STACK_FAMILIES.flatMap((family) => family.techs);
+import { TECH_NAMES, techMask } from '@/visual/journey/productTech';
 
 /** Consulter les preuves sans déplacer le chapitre ni sa sculpture. */
 function initCaseNotes(): void {
@@ -50,9 +47,13 @@ function initCaseNotes(): void {
       dialog.scrollTop = 0;
     });
     close.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () =>
-      trigger.focus({ preventScroll: true })
-    );
+    // Le dialogue rend le focus lui-même, sauf dans Safari : un bouton cliqué
+    // n'y reçoit pas le focus. L'événement arrive en différé : ne rien reprendre
+    // à ce qui aurait déjà été ouvert depuis.
+    dialog.addEventListener('close', () => {
+      if (document.activeElement === document.body)
+        trigger.focus({ preventScroll: true });
+    });
     dialog.addEventListener('click', (event) => {
       if (
         event.target === dialog &&
@@ -60,7 +61,13 @@ function initCaseNotes(): void {
       )
         dialog.close();
     });
-    ledger.before(trigger, dialog);
+    // Le détail se lit après l'action principale, dans la même rangée.
+    const action = outcome.querySelector(
+      ':is(.chapter__links, .study__links) a'
+    );
+    if (action) action.after(trigger);
+    else ledger.before(trigger);
+    ledger.before(dialog);
     dialog.append(ledger);
     const limit = section?.querySelector('.study__limit');
     if (limit) dialog.append(limit);
@@ -103,9 +110,8 @@ export function initFolio(): void {
         },
       })
     );
-    const techs = productTechs(selected)
-      .map((index) => TECH_NAMES[index])
-      .join(', ');
+    const lit = techMask(selected);
+    const techs = TECH_NAMES.filter((_, index) => lit?.[index]).join(', ');
     if (status)
       status.textContent = selected
         ? `${count} ${t('folio.stack.status')} ${PROJECTS.find((project) => project.id === selected)?.name ?? ''}. ${t('folio.stack.techs')} ${techs}.`

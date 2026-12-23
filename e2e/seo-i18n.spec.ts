@@ -1,4 +1,4 @@
-﻿import { openRail } from './scroll-settle';
+import { openRail } from './scroll-settle';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { DICTIONARIES } from '../src/i18n/dictionary';
@@ -173,7 +173,7 @@ for (const locale of ['fr', 'en'] as const) {
     const json = await page
       .locator('script[type="application/ld+json"]')
       .textContent();
-    expect(JSON.parse(json!)['@id']).toBe(ORIGIN + '/#person');
+    expect(JSON.parse(json!)['@graph'][0]['@id']).toBe(ORIGIN + '/#person');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
   });
@@ -305,6 +305,7 @@ for (const language of ['en', 'fr'] as const) {
       'ludora',
       'magnotes',
       'studies',
+      'opensource',
       'contact',
     ]) {
       const target = page.locator(`#${id}`);
@@ -420,10 +421,10 @@ test('JSON-LD sous la CSP existante, sans exception de sécurité', async ({
   });
   await page.goto('/en/');
   await expect(page.locator('html')).toHaveClass(/\bjs\b/);
-  const person = JSON.parse(
+  const data = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent())!
   );
-  expect(person['@id']).toBe(ORIGIN + '/#person');
+  expect(data['@graph'][0]['@id']).toBe(ORIGIN + '/#person');
   expect(
     await page.evaluate(() =>
       Reflect.get(window, 'seoCspViolations').filter(
@@ -482,10 +483,7 @@ test('polices servies par le site, sans requête tierce ni violation CSP', async
   expect(text).toContain('The Inter Project Authors');
   expect(text).toContain('The Space Grotesk Project Authors');
   expect(text).toContain('SIL OPEN FONT LICENSE Version 1.1');
-  // Seule l'API GitHub publique (profil du contact) peut être contactée.
-  expect(foreign.filter((value) => value !== 'https://api.github.com')).toEqual(
-    []
-  );
+  expect(foreign).toEqual([]);
   expect(
     await page.evaluate(() =>
       Reflect.get(window, 'fontCspViolations').filter((directive: string) =>
@@ -551,4 +549,20 @@ test('réglages, formulaire ouvert et commande de langue conservés', async ({
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveURL(/\/en\/#contact$/);
   await expect(page.locator('#contact-name')).toHaveValue('SEO qualification');
+});
+
+test('page introuvable : lisible dans les deux langues, sans défilement latéral', async ({
+  page,
+}) => {
+  await page.goto('/404.html');
+  for (const name of ['Cette page n’existe pas', 'This page does not exist'])
+    await expect(page.getByRole('heading', { name })).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+  ).toBeLessThanOrEqual(0);
+  await page.getByRole('link', { name: 'Back to the portfolio' }).click();
+  await expect(page).toHaveURL(/\/en\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

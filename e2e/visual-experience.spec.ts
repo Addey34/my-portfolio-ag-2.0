@@ -45,6 +45,7 @@ test('composition aux entrées depuis le rail', async ({
     'ludora',
     'magnotes',
     'studies',
+    'opensource',
     'contact',
   ]) {
     await openRail(page);
@@ -105,6 +106,7 @@ for (const locale of ['fr', 'en']) {
       'ludora',
       'magnotes',
       'studies',
+      'opensource',
       'contact',
     ]) {
       const target = page.locator(

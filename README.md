@@ -1,271 +1,172 @@
-# Portfolio — Adrian Guichard (v2)
+# Portfolio — Adrian Guichard
 
-Portfolio scrollytelling **Vite + TypeScript strict**. Une scène Three.js persistante accompagne le récit sous une lampe fixe : du pendentif AG et de l'horloge jusqu'aux objets des projets et au contact.
+Un récit à faire défiler, en français et en anglais, accompagné d’une seule scène 3D. Chacun des onze chapitres a sa sculpture : un monogramme, un chronomètre à l’heure, une baie de serveurs, un métier à tisser, une galaxie…
 
-**🌐 Site :** [www.adrianguichard.dev](https://www.adrianguichard.dev/)
+**Site : [www.adrianguichard.dev](https://www.adrianguichard.dev/)**
 
-## Documents français et anglais
+- **Un seul moteur 3D, aucun modèle téléchargé.** Les sculptures sont écrites en TypeScript et construites pièce par pièce dans le navigateur.
+- **Le contenu d’abord.** Les deux pages arrivent complètes du serveur. Elles se lisent sans JavaScript ni WebGL.
+- **Une seule horloge.** Le défilement, les animations et la 3D avancent sur le même ticker GSAP.
+- **Un geste par passage.** Entre deux chapitres, chaque sculpture entre et sort à sa façon : l’ascenseur, la toupie, la page qu’on tourne…
+- **Aucun service tiers côté visiteur.** Ni mesure d’audience, ni police distante, ni script externe.
+- **Un dossier prêt à envoyer.** Imprimée ou enregistrée en PDF, la page devient un document de trois ou quatre feuilles, détails des projets et adresses compris.
 
-`index.html` est le gabarit commun. Le plugin Vite utilise `tools/localizedHtml.ts`
-et parse5 (build uniquement) pour produire `dist/index.html` en français et
-`dist/en/index.html` en anglais, avec les mêmes bundles et assets. Les textes
-viennent de `src/i18n/dictionary.ts` et `src/content/projects.ts` ; les métadonnées,
-l’identité Person et les URLs sont centralisées dans `src/i18n/seo.ts`.
-Le sitemap est généré depuis cette même configuration, sans fichier public concurrent.
-Le serveur de développement rend également les deux documents explicitement.
+## Démarrer
 
-L’URL fait autorité sur le stockage et la langue du navigateur. Le lien FR/EN
-fonctionne sans JavaScript ; son amélioration progressive conserve le monde 3D,
-les réglages et une position dans le récit. Précédent/suivant suit la langue de l’URL.
-
-Cloudflare Pages doit recevoir tout `dist/`, y compris `en/index.html` et `404.html`.
-Les chemins inconnus disposent ainsi d’une vraie 404 plutôt que du fallback SPA.
-Aucune règle `_redirects` ajoutée : la normalisation native de `/en`, `/en/` et
-`/en/index.html` reste à qualifier sur Cloudflare avant publication. Vite Preview
-ne reproduit pas toutes ses règles. Les tests CSP appliquent localement la politique
-existante de `public/_headers` ; ils ne prouvent pas la prise en compte du JSON-LD
-par un moteur de recherche.
-
-Validation ciblée : `pnpm verify`, puis `pnpm exec playwright test
-e2e/seo-i18n.spec.ts e2e/visitor-entry.spec.ts --workers=1`. Pour contrôler le build,
-servir `dist` avec `pnpm preview` et définir `E2E_BASE_URL` sur son URL exacte.
-Les vingt captures de revue du récit sont activables avec `SEO_VISUAL_CAPTURE=1` ;
-les assertions fonctionnelles restent actives sans cette option, notamment en CI.
-
-GitHub Actions (`.github/workflows/ci.yml`) exécute `pnpm verify`, l'audit des
-dépendances de production et l'analyse de secrets (Gitleaks) sur tout l'historique.
-Les campagnes Playwright (desktop, Android Pixel 7, iPhone 13 WebKit) sont qualifiées
-en local avant fusion. `E2E_REPORT_DIR` active les rapports JUnit/JSON ; les traces
-DOM/réseau et la capture automatique sont conservées seulement en cas d'échec, sans
-vidéo, sources Git ou retry automatique.
-Les scénarios de liens linguistiques utilisent le bouton d’accès anticipé et gardent
-les téléchargements GLB en attente pendant leurs interactions. Le test distinct
-de bascule 3D charge les vrais modèles et contrôle le canvas et le ticker.
-Les traversées complètes FR et EN ont chacune un cas et un budget indépendants ;
-elles chargent les vrais modèles depuis Galaxy puis visitent les dix sections,
-du héros au contact. Le budget individuel de 180 secondes reste inchangé.
-
-## Formulaire de contact
-
-**État de la version locale** — Le formulaire et le service ont été testés avec des
-courriels simulés. Le routage public, la configuration SMTP et la réception réelle
-restent à valider avant de considérer l’envoi comme opérationnel.
-
-| Action | Comportement |
-| --- | --- |
-| Cliquer sur l’adresse ou le lien @ | Ouvre la messagerie du visiteur via `mailto:`. Le visiteur y confirme l’envoi. Ce lien reste disponible sans JavaScript. |
-| Cliquer sur « Écrire un message » | Déplie les champs dans le bouton doré. Fermer puis rouvrir le formulaire conserve la saisie sur la page. |
-| Cliquer sur « Envoyer le message » | Valide le nom, l’adresse et le message, puis transmet le formulaire au serveur sans ouvrir de messagerie. |
-
-Le navigateur appelle `POST /api/contact` sur le domaine de la page. Le serveur
-vérifie les champs et envoie un courriel en texte brut. [L’adresse commune](functions/address.json)
-`contact@adrianguichard.dev` sert d’expéditeur et de destinataire. L’adresse
-du visiteur figure dans `Reply-To` pour lui répondre depuis la boîte de contact.
-L’objet reprend le type de demande et, le cas échéant, la prestation choisie.
-
-### Préparer et tester en local
-
-Depuis la racine du dépôt, utiliser Node.js 22 pour le service. Les dépendances
-du site et celles de la fonction ont des fichiers de verrouillage distincts.
+Node.js 22 ou plus, et pnpm.
 
 ```bash
 pnpm install
+pnpm dev        # ouvrir l’adresse affichée par Vite
+```
+
+| Commande | Rôle |
+| --- | --- |
+| `pnpm dev` | Serveur de développement, avec la route locale du formulaire |
+| `pnpm build` puis `pnpm preview` | Construire le site dans `dist/`, puis le servir |
+| `pnpm verify` | Tests unitaires, Prettier, ESLint, TypeScript et build |
+| `pnpm test:e2e` | Parcours Playwright sur ordinateur, Android et iPhone émulés |
+| `pnpm test:ios` | Parcours sur iPhone réels par BrowserStack (identifiants dans `.env`) |
+| `node tools/measure.mjs [url] [essais]` | Mesurer un build : affichage, blocage, cadence par chapitre |
+| `node tools/share-images.mjs [url]` | Refaire l’aperçu de partage et les icônes depuis le site |
+| `pnpm deploy:pages` | Publier sur Cloudflare Pages |
+
+Avant la première campagne Playwright : `pnpm exec playwright install chromium webkit`.
+
+## Architecture
+
+```
+index.html, 404.html        Gabarit commun aux deux langues, page introuvable
+src/
+├── main.ts                 Composition : assemble les modules sur le ticker unique
+├── content/                Projets, compétences, contributions : sources uniques
+├── i18n/                   Textes FR/EN, bascule de langue, métadonnées
+├── core/                   Défilement, apparitions, passages entre chapitres
+├── ui/                     Sommaire, palette de commandes, réglages, formulaire
+├── visual/
+│   ├── VisualDirector.ts   Seule source de l’état visuel
+│   ├── StoryWorld3D.ts     Seul moteur de rendu : tampon, caméra, préparation
+│   ├── journey/            Mise en scène : récit, mise en page, poses, lumière
+│   └── sculptures/         Les onze sculptures et leurs formes communes
+├── style.css, styles/      Jetons de design, puis une feuille par sujet, impression comprise
+├── utils/                  Sonde de cadence, en développement seulement
+└── chapters/               Anciens prototypes Canvas, hors du site publié
+tools/                      Génération des pages, mesures, publication
+functions/, cloudflare/     Service d’envoi du formulaire
+public/_headers             Politique de sécurité et cache
+```
+
+### Le trajet d’une image
+
+1. [`SmoothScroll`](src/core/SmoothScroll.ts) lisse le défilement et fait avancer Lenis, ScrollTrigger et la 3D sur `gsap.ticker`. Aucun chapitre n’écoute le défilement pour son compte.
+2. [`story.ts`](src/visual/journey/story.ts) traduit la position dans la page en une sculpture et une phase : arrivée, lecture, départ.
+3. [`layout.ts`](src/visual/journey/layout.ts) place la sculpture à côté du texte sur grand écran et en paysage, au-dessus en portrait : toujours hors de la colonne de lecture. [`gestures.ts`](src/visual/journey/gestures.ts) donne à chaque passage son mouvement, nul pendant la lecture et rejoué à l’envers en remontant.
+4. [`FrameGovernor`](src/visual/journey/FrameGovernor.ts) choisit la cadence et la définition d’après le temps de calcul mesuré.
+5. [`StoryWorld3D`](src/visual/StoryWorld3D.ts) dessine, et prépare les sculptures suivantes pendant les moments calmes.
+
+En développement, `?fps` affiche la cadence de la page et celle de la 3D pendant qu’on défile. `?trace` ouvre `window.__journey`, la lecture de l’état de la scène utilisée par les tests.
+
+### Faire évoluer le contenu
+
+| Ajouter | Où |
+| --- | --- |
+| Un projet | Une entrée dans [`projects.ts`](src/content/projects.ts) ; le chapitre, la palette et les données structurées en découlent. Sa sculpture va dans `visual/sculptures/`, puis dans [`pieces.ts`](src/visual/journey/pieces.ts). |
+| Une compétence | [`skills.ts`](src/content/skills.ts) ; la page et la baie de serveurs la reprennent. |
+| Une contribution open source | [`contributions.ts`](src/content/contributions.ts), avec les liens qui la prouvent. |
+| Un texte d’interface | Une clé par langue dans [`dictionary.ts`](src/i18n/dictionary.ts). |
+
+## Performances
+
+Mesures du 23 décembre 2026 : builds servis en local sur le même ordinateur, l’un après l’autre. « Avant » est la version précédente ([`486a5a0`](https://github.com/Addey34/my-portfolio-ag-2.0/commit/486a5a0)).
+
+| Pixel 7 émulé, processeur ÷ 4, 4G lente | Avant | Après |
+| --- | ---: | ---: |
+| Premier affichage, contenu principal compris | 1,51 s | 1,33 s |
+| Temps de blocage | 1 005 ms | 215 ms |
+| Décalage de mise en page (CLS) | 0,048 | 0,000 |
+| Scène 3D prête | 5,0 s | 3,2 s |
+| Lighthouse 12, performance mobile (FR / EN) | 68 / 67 | 97 / 95 |
+
+| Images 3D par seconde en défilant, sans bride | Avant | Après |
+| --- | ---: | ---: |
+| Pixel 7 émulé | 14 | 43 |
+| Ordinateur, 1440 × 900 | 35 | 60 |
+
+Lighthouse donne aussi 100 en performance sur ordinateur, et 100 partout en accessibilité, bonnes pratiques et référencement. Ces chiffres viennent d’un ordinateur : ils comparent deux versions, ils ne prédisent pas la cadence d’un vrai téléphone. Pour les refaire : `node tools/measure.mjs`.
+
+Ce qui y contribue :
+
+- Les sculptures se préparent une à une, en étapes courtes : d’abord celle du chapitre affiché, puis les autres pendant les moments calmes.
+- Le tampon est limité à 3,7 millions de pixels (1 million en économie de données). La définition baisse d’un palier si l’appareil ne suit pas.
+- Au repos, la scène passe à une image sur deux. Un onglet masqué ne dessine rien.
+- Les animations de la page n’utilisent que `transform` et `opacity`.
+- Rien ne se décale au chargement : la place des commandes est réservée dès le HTML, et les polices de secours ont la largeur des nôtres.
+
+## Accessibilité
+
+- Navigation complète au clavier, focus visible. La palette (`Ctrl K` ou `⌘ K`) trouve une section, un projet ou une technologie, avec ou sans accents. Un lien interne emmène aussi le focus au titre de sa destination.
+- `prefers-reduced-motion` : défilement natif, textes immédiats, sculptures immobiles dont l’heure reste juste.
+- Chaque sculpture a une description textuelle ; le canvas lui-même est ignoré des lecteurs d’écran.
+- Sans WebGL, la page garde tout son contenu et toutes ses commandes.
+
+## Langues et référencement
+
+`index.html` est le gabarit commun. Le plugin Vite appelle [`localizedHtml.ts`](tools/localizedHtml.ts) pour produire `dist/index.html` et `dist/en/index.html`, avec les mêmes fichiers. L’adresse seule décide de la langue. Le lien FR/EN fonctionne sans JavaScript ; avec, il conserve la scène, les réglages et la position de lecture.
+
+Le build génère aussi les données structurées, `sitemap.xml` et `/.well-known/security.txt`, datés de la version. Une adresse inconnue reçoit `404.html` avec le bon statut.
+
+## Sécurité
+
+[`public/_headers`](public/_headers) définit la politique appliquée par Cloudflare : scripts, styles, polices et requêtes limités au site, aucun script en ligne, aucune intégration dans une autre page. Les tests chargent le site sous cette politique. Le serveur de développement ne l’applique pas.
+
+Signaler un problème : [contact@adrianguichard.dev](mailto:contact@adrianguichard.dev).
+
+## Formulaire de contact
+
+| Action | Effet |
+| --- | --- |
+| Cliquer sur l’adresse | Ouvre la messagerie du visiteur. Fonctionne sans JavaScript. |
+| « Écrire un message » | Déplie le formulaire. La saisie est conservée si on le referme. |
+| « Envoyer le message » | Vérifie les champs, puis appelle `POST /api/contact`. |
+
+En production, la route est servie par la fonction Cloudflare Pages [`contact.js`](cloudflare/functions/api/contact.js), qui envoie un courriel en texte brut par l’API de Brevo. L’adresse du visiteur figure dans `Reply-To`. Les règles sont communes à tous les services ([`mail.js`](functions/mail.js)) : champs, origine, taille, cinq demandes par minute et par adresse IP.
+
+| Réponse | Sens |
+| --- | --- |
+| `200` | Le service d’envoi a accepté le message. |
+| `400` | Un champ est vide ou mal formé. |
+| `403` | La demande vient d’un autre site. |
+| `429` | Trop de demandes : attendre une minute. |
+| `503` | Envoi indisponible. La saisie reste en place, l’adresse aussi. |
+
+### Tester en local
+
+```bash
 npm ci --prefix functions
 npm test --prefix functions
 pnpm dev
 ```
 
-Ouvrir l’URL affichée par Vite avec le fragment `#contact` sur `localhost` ou
-`127.0.0.1`. Les serveurs de développement et de prévisualisation Vite exposent
-la route locale. Sans configuration SMTP, une demande valide renvoie `503` et
-la saisie reste disponible. Les tests du service simulent le transport SMTP.
-Les tests Playwright interceptent les demandes via [captureContact](e2e/entry-module.ts).
-La commande `pnpm verify` et les tests du service se lancent séparément.
+Sans configuration, une demande valide renvoie `503`. Pour un véritable essai, définir `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` et `SMTP_PASSWORD` dans l’environnement **avant** de lancer Vite (voir [`.env.example`](.env.example)). Ne jamais les préfixer par `VITE_` ni les ajouter au dépôt.
 
-Pour un essai avec un serveur mail, définir les variables suivantes dans
-l’environnement du processus **avant** de lancer Vite. Les noms figurent dans
-[.env.example](.env.example). Garder les identifiants côté serveur, sans préfixe
-`VITE_` et hors du dépôt.
+## Tests
 
-| Variable | Valeur attendue |
-| --- | --- |
-| `SMTP_HOST` | Nom d’hôte du serveur d’envoi |
-| `SMTP_PORT` | `465` par défaut avec TLS immédiat, ou `587` avec STARTTLS obligatoire |
-| `SMTP_USER` | Identifiant du compte autorisé à envoyer depuis l’adresse de contact |
-| `SMTP_PASSWORD` | Mot de passe du compte SMTP |
+- **Vitest** couvre les règles : récit, mise en page, géométrie, contenu, pages générées, règles des jeux.
+- **Playwright** rejoue les parcours sur Chromium ordinateur, Chromium Android et WebKit iPhone : lecture, clavier, langues, formulaire, vue 3D, perte du contexte graphique, mouvement réduit. `E2E_BASE_URL` cible un site déjà servi, `E2E_HARDWARE=1` utilise la carte graphique, `E2E_REPORT_DIR` écrit les rapports JUnit et JSON.
+- **GitHub Actions** ([`ci.yml`](.github/workflows/ci.yml)) lance `pnpm verify`, l’audit des dépendances et la recherche de secrets. Les parcours Playwright sont joués en local avant fusion.
 
-### Raccorder le domaine public
+L’émulation ne remplace pas un téléphone : la fluidité réelle se vérifie avec `pnpm test:ios` ou sur l’appareil.
 
-En production, `POST /api/contact` est servi par la fonction Cloudflare Pages
-[cloudflare/functions/api/contact.js](cloudflare/functions/api/contact.js). Elle
-applique les mêmes règles que le service local ([functions/mail.js](functions/mail.js)) :
-champs, origines, taille, limite de cinq demandes par minute et par adresse IP.
-Elle envoie le courriel par l’API transactionnelle de Brevo, où le domaine
-`adrianguichard.dev` est authentifié (SPF et DKIM `brevo1`/`brevo2`).
+## Publication
 
-1. Dans Brevo, créer une clé API (SMTP & API → Clés API). Si la restriction
-   « Adresses IP autorisées » est active, la désactiver pour l’API : les appels
-   partent des serveurs Cloudflare, dont l’adresse varie.
-2. Dans Cloudflare (Workers & Pages → portfolio → Paramètres → Variables et secrets),
-   ajouter le secret `BREVO_API_KEY` en production, et en prévisualisation pour
-   les essais. Ne jamais le placer dans le dépôt ni dans `.env.example`.
-3. Publier avec `pnpm deploy:pages` (ou `pnpm deploy:pages:preview`). Le script
-   lance Wrangler depuis `cloudflare/`, pour qu’il ne compile pas le dossier
-   `functions/` de Firebase. Les prévisualisations `*.portfolio-4co.pages.dev`
-   acceptent le formulaire depuis leur propre origine.
-4. Lors d’un essai réel autorisé, vérifier la confirmation à l’écran, la réception
-   dans la boîte de contact et le destinataire proposé par « Répondre ».
+Depuis `main`, sans modification en attente :
 
-La fonction Firebase [contact](functions/index.js) et la réécriture de
-[firebase.json](firebase.json) restent une alternative si le site passe sur
-Firebase Hosting (mot de passe SMTP en secret `SMTP_PASSWORD`).
+1. `pnpm deploy:pages:preview` publie une prévisualisation, non indexée.
+2. `pnpm deploy:pages` met le site en ligne.
 
-### Interpréter le résultat
+[`deploy-pages.mjs`](tools/deploy-pages.mjs) lance Wrangler depuis `cloudflare/`, pour qu’il ignore le dossier `functions/` de Firebase. Le secret `BREVO_API_KEY` se définit dans Cloudflare (Workers & Pages → portfolio → Paramètres → Variables et secrets).
 
-| Résultat | Effet |
-| --- | --- |
-| `200` avec `{"sent":true}` | Le serveur SMTP a accepté le destinataire. Les champs sont vidés. La réception dans la boîte reste à vérifier séparément. |
-| `400` | Vérifier les champs, notamment les valeurs vides et le format du courriel. |
-| `429` | Attendre une minute. La limite habituelle est de cinq tentatives par adresse IP et par instance sur cette période. |
-| `503`, erreur réseau ou réponse inattendue | Le formulaire conserve la saisie. Vérifier la route et la clé Brevo (ou les paramètres SMTP en local). L’adresse reste accessible sous le formulaire. |
-
-## Le parti pris technique : un scroll coordonné
-
-La fluidité dépend notamment de l'appareil et du coût de la scène. Deux choix structurent le parcours :
-
-1. **Lenis** lisse le défilement et **le ticker GSAP** pilote Lenis, ScrollTrigger et le monde 3D. Les chapitres ne possèdent pas leur propre écouteur de scroll.
-2. Les animations DOM privilégient **`transform` et `opacity`** ; les déclarations temporaires `will-change` sont retirées après usage.
-
-Voir [`src/core/SmoothScroll.ts`](src/core/SmoothScroll.ts) — c'est la pièce maîtresse.
-
-## Stack
-
-| Lib                  | Rôle                                                    |
-| -------------------- | ------------------------------------------------------- |
-| Vite                 | Build, développement et route locale du formulaire     |
-| Firebase Functions   | Fonction HTTP de contact configurée dans le dépôt      |
-| Nodemailer           | Envoi SMTP côté serveur                               |
-| TypeScript           | Typage strict (`noUnusedLocals` / `noUnusedParameters`) |
-| Three.js             | Un seul monde WebGL et des objets 3D par chapitre       |
-| `VisualDirector`     | État visuel commun piloté par les sections et le scroll |
-| GSAP + ScrollTrigger | Scrub des chapitres, reveals batchés, ticker maître     |
-| Lenis                | Smooth-scroll normalisé (anti-jank)                     |
-| View Transitions API | Cross-fade du contenu au changement de langue           |
-
-Le contenu HTML, les liens et la navigation restent accessibles si WebGL n'est pas disponible. Le monde 3D respecte `prefers-reduced-motion` et les réglages de l'utilisateur.
-
-## Le cœur du design : une chaîne de métamorphoses
-
-La lampe reste fixe tandis que les objets se succèdent et se transforment. Les formes de projet évoquent leur sujet sans recopier leurs interfaces :
-
-- **Galaxy** — astrolabe et orbites.
-- **Ludora** — dé ancien et tuiles de plateau.
-- **MagNotes** — grimoire et notes en lévitation.
-
-Le héros ouvre sur le pendentif AG, puis révèle l'horloge éditable dans Blender. Ses pièces s'écartent et deviennent les quatre modules du cube des stacks, associés à 24 technologies dans le HTML. Suivent le monolithe Solutions, les sceaux des projets, leurs objets, les artefacts des études et la lettre de contact. Le texte reste lisible indépendamment du décor.
-
-### Direction des prochaines itérations
-
-- Varier le geste du scroll selon chaque passage ; éviter un morphing identique répété partout.
-- Affiner la lisibilité des quatre familles de stacks et de leurs liens aux projets.
-- Travailler le trajet inverse, la lumière, la taille mobile et le coût GPU sur de vrais appareils.
-- Préserver la reconnaissance des projets sans faux raccord ni reproduction factice de leurs UI.
-
-## Commandes
-
-```bash
-pnpm install
-pnpm dev            # serveur de dev ; ouvrir l'URL imprimée par Vite
-pnpm build          # tsc --noEmit puis build de production → dist/
-pnpm preview        # servir le build localement
-pnpm typecheck      # vérification de types seule
-pnpm test           # tests unitaires Vitest
-pnpm exec playwright install chromium webkit  # une fois sur le poste
-pnpm test:e2e       # parcours responsive desktop, Android et iPhone émulés
-pnpm lint           # ESLint (flat config) ; lint:fix pour corriger
-pnpm format         # Prettier
-pnpm verify         # tests + format:check + lint + typecheck + build
-```
-
-`src/chapters/`, `src/visual/SignalField.ts` et `src/ui/MagneticCursor.ts` conservent les prototypes Canvas et curseur. Ils ne sont pas chargés par le parcours public actuel.
-
-Pour contrôler une prévisualisation publiée, définir `E2E_BASE_URL` avec son URL
-avant `pnpm test:e2e` ; Playwright utilise alors cette adresse sans lancer Vite.
-
-## Architecture
-
-```
-src/
-├── main.ts                 # Racine de composition : câble tout sur la boucle unique
-├── style.css               # Design tokens + styles
-├── core/
-│   ├── SmoothScroll.ts      # Lenis + ticker GSAP + pont ScrollTrigger (anti-jank)
-│   ├── reveals.ts           # Reveals à l'entrée du viewport (ScrollTrigger.batch)
-│   ├── scrollScenes.ts      # Parallaxe du héros (scrub)
-│   └── motion.ts            # Garde-fou prefers-reduced-motion
-├── i18n/
-│   ├── dictionary.ts        # Dictionnaire FR/EN — SOURCE UNIQUE des textes d'UI
-│   └── index.ts             # t()/tl(), toggle, registre dynamique, View Transition
-├── visual/
-│   ├── VisualDirector.ts    # État artistique global + transitions entre univers
-│   ├── StoryWorld3D.ts      # Renderer WebGL unique, géométries et formes projet
-│   └── types.ts             # Contrat VisualState partagé par tous les rendus
-├── ui/
-│   ├── CommandPalette.ts    # Palette Ctrl/⌘+K : navigation, langue, liens
-│   ├── ControlPanel.ts      # Réglages ⚙ : décor, pointeur, mouvement (persistés)
-│   └── SectionRail.ts       # Navigation et progression entre les sections
-├── content/
-│   ├── projects.ts          # Catalogue des projets — SOURCE UNIQUE
-│   └── renderProjects.ts    # Construit le DOM des chapitres depuis la source unique
-└── utils/
-    └── FPSCounter.ts        # Sonde FPS (dev only) — détecte les chutes de perf
-```
-
-### Ajouter une langue
-
-Une entrée par clé dans `src/i18n/dictionary.ts` (les nœuds `[data-i18n]` du HTML
-et tout le contenu localisé `{ fr, en }` de `projects.ts` suivent automatiquement).
-
-### Ajouter un projet (le chemin évolutif)
-
-1. Ajouter une entrée dans `PROJECTS` (`src/content/projects.ts`) : contenu, liens, navigation et palette en dérivent.
-2. Ajouter sa signature abstraite dans `StoryWorld3D` et sa cible dans `VisualDirector`, puis vérifier les transitions aller et retour.
-
-## Budget performance (les garde-fous « œil aguerri »)
-
-- Le renderer partage un seul canvas et limite sa surface à 1,6 million de pixels (1 million en mode léger). Le DPR est plafonné à 1,5 sur grand écran, 2 en compact et 1 en mode léger. La cadence vise 45 i/s hors horloge visible, 20 i/s en mode léger ; l'horloge visible n'a pas ce plafond de 45 i/s.
-- `prefers-reduced-motion` : Lenis désactivé, reveals instantanés et une composition fixe par scène.
-- Le build sépare Three.js du code applicatif. Des mesures sur appareils réels ont été réalisées en octobre 2026 ; elles ne remplacent pas un contrôle après de futurs changements.
-- Sonde FPS visible en dev avec `?fps` pour repérer les chutes du ticker JS.
-
-## Fonctionnalités
-
-- **Un monde 3D continu** — une lampe et des objets liés par les transitions du récit.
-- **i18n FR/EN** — bascule instantanée (HUD ou palette), persistée, sans framework
-  ; le contenu se cross-fade via la View Transitions API.
-- **Panneau de réglages ⚙** — visibilité du décor, réaction au pointeur et mouvement 3D persistés.
-- **Direction visuelle unifiée** — le pendentif AG devient une horloge, puis ses pièces ouvrent la suite du récit.
-- **Command palette Ctrl/⌘+K** — navigation vers sections/projets, changement de
-  langue, liens externes ; filtrage et navigation clavier, focus restauré (a11y).
-- **[Formulaire de contact](#formulaire-de-contact)** — saisie et confirmation en français et en anglais, avec un lien de messagerie indépendant.
-
-## Pistes suivantes
-
-- Affiner les formes, matériaux et mouvements propres à chaque chapitre ; mesurer les performances sur mobile.
-- Vérifier régulièrement les parcours accessibles, les transitions inverses et les appareils mobiles après les changements visuels.
-
-## Intégration GitHub
-
-Le portfolio utilise l’API REST publique de GitHub pour afficher des informations
-à jour sur le profil `Addey34` et son activité publique récente.
-
-- API : `https://api.github.com`
-- Données : profil public + dépôts publics appartenant au compte
-- Authentification : aucune, uniquement des données publiques
-- Cache navigateur : 30 minutes pour limiter les requêtes
-
-L’intégration est conçue avec un fallback silencieux : une indisponibilité ou un
-rate-limit GitHub n’empêche jamais le portfolio de fonctionner.
+[`functions/index.js`](functions/index.js) et [`firebase.json`](firebase.json) restent disponibles si le site passait sur Firebase Hosting.
 
 ## Licence
 

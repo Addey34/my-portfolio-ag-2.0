@@ -20,8 +20,7 @@ for (const [locale, label] of [
     const gate = new Promise<void>((resolve) => {
       releaseModels = resolve;
     });
-    // Retenir le module de la scène : le parcours modulaire ne charge aucun .glb,
-    // c'est ce module qui retarde la préparation de la 3D.
+    // Retenir le module de la scène retarde la préparation de la 3D.
     await page.route(
       /\/StoryWorld3D[.-][^?]*(?:\?(?!import)[^/]*)?$/,
       async (route) => {

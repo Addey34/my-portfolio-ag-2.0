@@ -1,25 +1,32 @@
-﻿import type { SmoothScroll } from '@/core/SmoothScroll';
+import type { SmoothScroll } from '@/core/SmoothScroll';
+import { travel } from '@/core/travel';
 import { CONTACT_EMAIL } from '@/content/contact';
 import { PROJECTS, PUBLIC_STUDIES } from '@/content/projects';
-import { onLocaleChange, replaceStoryHash, t, toggleLocale } from '@/i18n';
+import { SKILL_FAMILIES } from '@/content/skills';
+import { onLocaleChange, t, toggleLocale } from '@/i18n';
 import type { Colophon } from '@/ui/Colophon';
 
-/**
- * Command palette: keyboard navigation in a Raycast-like style.
- *
- * Opens with Ctrl/Cmd + K or the HUD button. It filters instantly, supports
- * arrows, Enter and Escape, restores focus on close, and refreshes labels when
- * the active language changes.
- */
 interface Command {
   id: string;
   group: 'nav' | 'projects' | 'actions';
   label: () => string;
   /** Alias façon terminal, affiché à droite et reconnu par le filtre. */
   alias?: string;
+  /** Technologies qui mènent aussi à cette entrée. */
+  techs?: readonly string[];
   run: () => void;
 }
 
+/** Sans casse ni accents : « competences » trouve « Compétences ». */
+const plain = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Palette de commandes : la navigation au clavier, façon Raycast.
+ *
+ * Elle s'ouvre avec Ctrl/⌘ + K ou le bouton du bandeau, filtre à la frappe,
+ * suit les flèches, Entrée et Échap, puis rend le focus à la fermeture.
+ */
 export class CommandPalette {
   private readonly root: HTMLDivElement;
   private readonly input: HTMLInputElement;
@@ -73,7 +80,7 @@ export class CommandPalette {
         group: 'nav',
         label: () => t('rail.top'),
         alias: 'cd ~',
-        run: () => this.go(0),
+        run: () => this.go('#top'),
       },
       {
         id: 'intro',
@@ -87,6 +94,9 @@ export class CommandPalette {
         group: 'nav',
         label: () => t('rail.stack'),
         alias: 'stack',
+        techs: SKILL_FAMILIES.flatMap((family) =>
+          family.skills.map((skill) => skill.name)
+        ),
         run: () => this.go('#stack'),
       },
       {
@@ -104,6 +114,13 @@ export class CommandPalette {
         run: () => this.go('#projects'),
       },
       {
+        id: 'opensource',
+        group: 'nav',
+        label: () => t('rail.opensource'),
+        alias: 'git bisect',
+        run: () => this.go('#opensource'),
+      },
+      {
         id: 'contact',
         group: 'nav',
         label: () => t('nav.contact'),
@@ -116,12 +133,14 @@ export class CommandPalette {
       id: 'project-' + p.id,
       group: 'projects',
       label: () => p.name,
+      techs: p.stack,
       run: () => this.go('#' + p.id),
     }));
     const studies: Command[] = PUBLIC_STUDIES.map((study) => ({
       id: `study-${study.id}`,
       group: 'projects',
       label: () => study.name,
+      techs: study.stack,
       run: () => this.go('#studies'),
     }));
 
@@ -167,6 +186,14 @@ export class CommandPalette {
         group: 'actions',
         label: () => t('action.email'),
         run: () => (window.location.href = `mailto:${CONTACT_EMAIL}`),
+      },
+      {
+        // Mise en page du document : src/styles/print.css.
+        id: 'print',
+        group: 'actions',
+        label: () => t('action.print'),
+        alias: 'lpr portfolio.pdf',
+        run: () => window.print(),
       },
     ];
 
@@ -228,13 +255,7 @@ export class CommandPalette {
     });
   }
 
-  /**
-   * Command palette: keyboard navigation in a Raycast-like style.
-   *
-   * Opens with Ctrl/Cmd + K or the HUD button. It filters instantly, supports
-   * arrows, Enter and Escape, restores focus on close, and refreshes labels when
-   * the active language changes.
-   */
+  /** Bouton du bandeau ; le raccourci affiché suit le clavier de l'appareil. */
   attachTrigger(el: HTMLElement): void {
     this.trigger = el;
     const hint = el.querySelector('kbd');
@@ -275,19 +296,25 @@ export class CommandPalette {
     this.input.setAttribute('aria-label', t('palette.placeholder'));
     if (this.open) this.filter();
   }
+
   private filter(): void {
-    const q = this.input.value.trim().toLowerCase();
-    this.filtered = q
-      ? this.commands.filter(
-          (c) =>
-            c.label().toLowerCase().includes(q) ||
-            Boolean(c.alias?.toLowerCase().includes(q))
-        )
-      : this.commands;
-    this.renderList();
+    const query = plain(this.input.value.trim());
+    const found = new Map<Command, string | undefined>();
+    for (const command of this.commands) {
+      const named = [command.label(), command.alias ?? ''].some((text) =>
+        plain(text).includes(query)
+      );
+      const tech = named
+        ? undefined
+        : command.techs?.find((name) => plain(name).includes(query));
+      if (named || tech) found.set(command, tech);
+    }
+    this.filtered = [...found.keys()];
+    this.renderList(found);
   }
 
-  private renderList(): void {
+  /** `techs` : pour chaque entrée, la technologie qui l'a fait ressortir. */
+  private renderList(techs: ReadonlyMap<Command, string | undefined>): void {
     const labels: Record<Command['group'], string> = {
       nav: t('palette.group.nav'),
       projects: t('palette.group.projects'),
@@ -316,7 +343,13 @@ export class CommandPalette {
       li.id = 'palette-option-' + i;
       li.tabIndex = -1;
       li.textContent = cmd.label();
-      if (cmd.alias) {
+      const tech = techs.get(cmd);
+      if (tech) {
+        const reason = document.createElement('span');
+        reason.className = 'palette__tech';
+        reason.textContent = tech;
+        li.append(' ', reason);
+      } else if (cmd.alias) {
         const alias = document.createElement('code');
         alias.className = 'palette__alias';
         alias.textContent = cmd.alias;
@@ -366,9 +399,7 @@ export class CommandPalette {
     cmd.run();
   }
 
-  private go(target: string | number): void {
-    this.scroll.scrollTo(target);
-    if (typeof target === 'string' && target.startsWith('#'))
-      replaceStoryHash(target);
+  private go(hash: string): void {
+    travel(this.scroll, hash);
   }
 }

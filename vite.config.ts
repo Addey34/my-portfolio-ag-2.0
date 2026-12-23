@@ -1,17 +1,30 @@
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { contactHandler } from './functions/contact.js';
-import { localizedHtml, localizedSitemap } from './tools/localizedHtml';
+import { localizedHtml } from './tools/localizedHtml';
+import { localizedSitemap, securityTxt } from './tools/siteFiles';
 import { localeFromPath } from './src/i18n/seo';
-import { modelAssets } from './tools/modelAssets';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/** Date du dernier commit : identique à chaque build d'une même version. */
+function releaseDate(): string {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const args = ['log', '-1', '--format=%cs'];
+    const options = { cwd: __dirname, encoding: 'utf8' } as const;
+    return execFileSync('git', args, options).trim() || today;
+  } catch {
+    // Archive sans historique Git.
+    return today;
+  }
+}
+
 export default defineConfig({
   plugins: [
-    modelAssets(),
     {
       name: 'contact',
       configureServer(server) {
@@ -27,18 +40,13 @@ export default defineConfig({
         server.middlewares.use(async (req, res, next) => {
           const path = new URL(req.url ?? '/', 'http://localhost').pathname;
           if (
-            ![
-              '/',
-              '/comparateur',
-              '/index.html',
-              '/en',
-              '/en/',
-              '/en/index.html',
-            ].includes(path)
+            !['/', '/index.html', '/en', '/en/', '/en/index.html'].includes(
+              path
+            )
           ) {
             if (path === '/sitemap.xml') {
               res.setHeader('Content-Type', 'application/xml');
-              res.end(localizedSitemap());
+              res.end(localizedSitemap(releaseDate()));
               return;
             }
             next();
@@ -65,15 +73,9 @@ export default defineConfig({
         order: 'post',
         handler(html, context) {
           // Le build conserve le gabarit compilé ; generateBundle crée les variantes.
-          return context.server
-            ? localizedHtml(
-                html,
-                localeFromPath(context.path),
-                new URL(
-                  context.originalUrl ?? context.path,
-                  'http://localhost'
-                ).searchParams.get('atelier007') === '1'
-              )
+          // La page 404 est bilingue : elle ne passe pas par les traductions.
+          return context.server && context.path !== '/404.html'
+            ? localizedHtml(html, localeFromPath(context.path))
             : html;
         },
       },
@@ -88,6 +90,7 @@ export default defineConfig({
           ) {
             this.error('Entrée HTML compilée absente');
           }
+          const release = releaseDate();
           const template = entry.source;
           entry.source = localizedHtml(template, 'fr');
           this.emitFile({
@@ -98,7 +101,12 @@ export default defineConfig({
           this.emitFile({
             type: 'asset',
             fileName: 'sitemap.xml',
-            source: localizedSitemap(),
+            source: localizedSitemap(release),
+          });
+          this.emitFile({
+            type: 'asset',
+            fileName: '.well-known/security.txt',
+            source: securityTxt(release),
           });
         },
       },
@@ -120,7 +128,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // Une police intégrée au CSS serait bloquée par la politique de sécurité.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rollupOptions: {
+      input: ['index.html', '404.html'],
       output: {
         // Bibliothèques communes aux deux documents, mises en cache indépendamment.
         manualChunks: { gsap: ['gsap'], lenis: ['lenis'], three: ['three'] },
