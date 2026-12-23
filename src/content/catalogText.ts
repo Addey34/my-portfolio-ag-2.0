@@ -1,6 +1,7 @@
 import { CONTRIBUTIONS } from './contributions';
 import { PROJECTS, PUBLIC_STUDIES } from './projects';
 import type { Locale } from '../i18n/dictionary';
+import { bindWords } from '../i18n/typography';
 
 /** Les références viennent du HTML généré depuis le catalogue. */
 export function catalogText(reference: string, locale: Locale): string {
@@ -20,5 +21,5 @@ export function catalogText(reference: string, locale: Locale): string {
   }
   if (typeof value !== 'string')
     throw new Error('Texte de catalogue invalide : ' + reference);
-  return value;
+  return bindWords(value, locale);
 }

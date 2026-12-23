@@ -1,7 +1,7 @@
 import { test, type Page } from '@playwright/test';
 
 /**
- * La sonde `mobile-art` réécrit les sources servies (`/src/main.ts`, `StoryWorld3D.ts`).
+ * La sonde `mobile-art` réécrit les sources servies (`/src/app.ts`, `StoryWorld3D.ts`).
  * Elle n'a de sens que sur le serveur de développement : un build minifié (production)
  * ne porte pas ces repères. Le test est alors ignoré, jamais affaibli.
  */

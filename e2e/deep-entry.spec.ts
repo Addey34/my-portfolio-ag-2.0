@@ -19,6 +19,30 @@ test('un lien profond prépare d’abord sa propre sculpture, puis suit un chang
   await expect(page.locator('#contact')).toBeInViewport();
 });
 
+test('un déplacement sans geste pendant l’arrivée n’est pas annulé', async ({
+  page,
+}) => {
+  // Recherche dans la page, lecteur d'écran : aucun geste ne prévient le site.
+  // La fin du chargement tombe juste après et fait remesurer la page.
+  await page.addInitScript(() => {
+    const leave = () => {
+      if (!document.documentElement.classList.contains('js')) {
+        requestAnimationFrame(leave);
+        return;
+      }
+      document.getElementById('top')!.scrollIntoView();
+      dispatchEvent(new Event('load'));
+      document.documentElement.dataset.left = 'true';
+    };
+    requestAnimationFrame(leave);
+  });
+  await page.goto('/#studies');
+  await expect(page.locator('html')).toHaveAttribute('data-left', 'true');
+  await page.waitForTimeout(1200);
+  await expect(page.locator('#top')).toBeInViewport();
+  await expect(page.locator('#studies')).not.toBeInViewport();
+});
+
 test('l’accueil ne bouge pas pendant que la page s’installe', async ({
   page,
 }) => {

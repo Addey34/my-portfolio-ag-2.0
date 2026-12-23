@@ -184,7 +184,7 @@ test('bascule au milieu du récit, historique et montage 3D unique', async ({
 }) => {
   test.setTimeout(WORLD_JOURNEY_TIMEOUT);
   await page.route(
-    /\/(?:assets\/index-[^/]+\.js|src\/main\.ts)(?:\?.*)?$/,
+    /\/(?:assets\/app-[^/]+\.js|src\/app\.ts)(?:\?.*)?$/,
     async (route) => {
       const response = await route.fetch();
       const source = await response.text();
@@ -242,7 +242,8 @@ test('bascule au milieu du récit, historique et montage 3D unique', async ({
     };
   });
   expect(before.canvases).toBe(1);
-  expect(before.tickerAdds).toBe(0);
+  // La sonde a bien vu le démarrage s'abonner à l'horloge.
+  expect(before.tickerAdds).toBeGreaterThan(0);
   await page.locator('#imagegeneratorlocal').scrollIntoViewIfNeeded();
   const link = page.locator('#lang-toggle');
   await link.focus();

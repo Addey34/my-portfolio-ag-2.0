@@ -19,7 +19,7 @@ interface SmoothScrollOptions {
  *   1. Lenis intercepte le scroll et le LISSE (lerp par frame). Un coup de molette
  *      brutal devient une interpolation douce → plus de saccade.
  *   2. UNE SEULE horloge — le ticker GSAP — pilote tout : elle avance Lenis, qui
- *      notifie ScrollTrigger. Les rendus Canvas s'abonnent à ce même ticker (voir main.ts).
+ *      notifie ScrollTrigger. Les rendus Canvas s'abonnent à ce même ticker (voir app.ts).
  *      Un seul requestAnimationFrame pour scroll + animations + 3D = zéro contention.
  *   3. En `prefers-reduced-motion`, on n'active pas Lenis : scroll natif, instantané.
  *

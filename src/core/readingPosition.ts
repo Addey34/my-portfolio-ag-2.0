@@ -69,6 +69,8 @@ export function holdArrival(scroll: SmoothScroll, root: HTMLElement): void {
   let target = section && root.contains(section) ? section : null;
   let anchor: { element: Element; top: number } | undefined;
   let lastY = window.scrollY;
+  /** Place du chapitre visé dans la page : seule la mise en page la change. */
+  let place = Number.NaN;
 
   const capture = () => {
     lastY = window.scrollY;
@@ -83,7 +85,17 @@ export function holdArrival(scroll: SmoothScroll, root: HTMLElement): void {
   };
   const align = () => {
     if (!target) return;
-    moveBy(scroll, target.getBoundingClientRect().top - anchorOffset(target));
+    const { top } = target.getBoundingClientRect();
+    const isSamePlace = Math.abs(top + window.scrollY - place) <= 1;
+    // Le chapitre n'a pas bougé, mais la page a défilé : une recherche ou un
+    // lecteur d'écran vient d'emmener le visiteur ailleurs, sans geste.
+    if (isSamePlace && Math.abs(window.scrollY - lastY) > 2) {
+      target = null;
+      capture();
+      return;
+    }
+    place = top + window.scrollY;
+    moveBy(scroll, top - anchorOffset(target));
     lastY = window.scrollY;
   };
   const follow = () => {

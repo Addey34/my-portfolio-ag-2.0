@@ -38,7 +38,8 @@ Avant la première campagne Playwright : `pnpm exec playwright install chromium 
 ```
 index.html, 404.html        Gabarit commun aux deux langues, page introuvable
 src/
-├── main.ts                 Composition : assemble les modules sur le ticker unique
+├── main.ts                 Premier script : écran d’attente, puis application et 3D en parallèle
+├── app.ts                  Composition : assemble les modules sur le ticker unique
 ├── content/                Projets, compétences, contributions : sources uniques
 ├── i18n/                   Textes FR/EN, bascule de langue, métadonnées
 ├── core/                   Défilement, apparitions, passages entre chapitres
@@ -91,10 +92,22 @@ Mesures du 23 décembre 2026. « Avant » est la version précédente ([`486a5a0
 | Pixel 7 émulé, sans bride | 14 | 43 |
 | Ordinateur, 1440 × 900 | 35 | 60 |
 
-L’accessibilité, les bonnes pratiques et le référencement obtiennent 100. Ces chiffres comparent deux versions sur un même ordinateur : ils ne prédisent pas la cadence d’un vrai téléphone. `node tools/measure.mjs` refait les mesures locales.
+L’accessibilité, les bonnes pratiques et le référencement obtiennent 100.
+
+Lighthouse note l’affichage du texte et la réactivité. Le visiteur, lui, attend l’ouverture : l’accueil avec sa sculpture. La version actuelle l’avance encore par rapport à [`9d1a72f`](https://github.com/Addey34/my-portfolio-ag-2.0/commit/9d1a72f), celle de la colonne « Après ».
+
+| En local, HTTP/2, de l’adresse à l’ouverture | `9d1a72f` | Actuelle |
+| --- | ---: | ---: |
+| Pixel 7 émulé, processeur ÷ 4, 4G lente | 3,05 s | 2,61 s |
+| Pixel 7 émulé, processeur ÷ 4, 10 Mb/s | 1,89 s | 1,65 s |
+| Ordinateur, sans bride | 0,32 s | 0,28 s |
+
+Ces chiffres comparent deux versions sur un même ordinateur : ils ne prédisent pas la cadence d’un vrai téléphone. `node tools/measure.mjs` refait les mesures locales.
 
 Ce qui y contribue :
 
+- Un premier script de 3,5 Ko passe avant la première image et y place l’écran d’attente. L’application se télécharge avec les styles ; la 3D part dès que cette image est à l’écran, sans la retarder.
+- Un lien vers un chapitre l’ouvre aussitôt, sans écran d’attente et dans sa mise en page finale. Sa sculpture le rejoint.
 - Les sculptures se préparent une à une, en étapes courtes : d’abord celle du chapitre affiché, puis les autres pendant les moments calmes.
 - Le tampon est limité à 3,7 millions de pixels (1 million en économie de données). La définition baisse d’un palier si l’appareil ne suit pas.
 - Au repos, la scène passe à une image sur deux. Un onglet masqué ne dessine rien.

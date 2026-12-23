@@ -10,6 +10,7 @@ import {
   type Object3D,
 } from 'three';
 import { prefersReducedMotion } from '@/core/motion';
+import { nextTask } from '@/core/turns';
 import type { ExplorationKind } from './explorationState';
 import { FrameGovernor } from './journey/FrameGovernor';
 import { JourneyDirector } from './journey/JourneyDirector';
@@ -510,10 +511,6 @@ export class StoryWorld3D {
     delete window.__journey;
   }
 }
-
-/** Rend la main au navigateur entre deux étapes. */
-const nextTask = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, 0));
 
 function texturesOf(root: Object3D): Set<Texture> {
   const textures = new Set<Texture>();

@@ -12,7 +12,7 @@
 }
 @media (max-width: 980px) {
   #top .hero__lead {
-    font-size: 1rem;
+    font-size: var(--t-reading);
     line-height: 1.55;
   }
   #top .hero__ctas {
@@ -45,11 +45,11 @@
 @media (max-width: 430px) and (max-height: 740px) {
   #top .hero__tag {
     letter-spacing: 0.06em;
-    font-size: 0.72rem;
+    font-size: var(--t-mark);
   }
 
   #top .hero__lead {
-    font-size: 0.9375rem;
+    font-size: var(--t-text);
     line-height: 1.45;
   }
 
@@ -60,7 +60,7 @@
   #top .hero__cta {
     min-height: 44px;
     padding-inline: 0.65rem;
-    font-size: 0.875rem;
+    font-size: var(--t-note);
   }
 
   #top .hero__cta--primary::after {
@@ -68,14 +68,14 @@
   }
 
   #top .hero__status {
-    font-size: 0.8125rem;
+    font-size: var(--t-label);
     letter-spacing: normal;
     text-wrap: balance;
   }
 }
 
 #intro .intro__title {
-  font-size: clamp(2.6rem, 4.6vw, 4.4rem);
+  font-size: var(--t-title);
   line-height: 1.04;
 }
 #intro .intro__facts {
@@ -96,7 +96,7 @@
   min-height: 3.5rem;
   /* Plus clair que le laiton : le dernier lien passe sur la lumière du sol. */
   color: color-mix(in srgb, var(--brass) 78%, white);
-  font: 500 clamp(1.1rem, 1.5vw, 1.35rem) var(--font-display);
+  font: 500 clamp(1.125rem, 1.5vw, 1.35rem) var(--font-display);
   white-space: nowrap;
   text-decoration: none;
   border-bottom: 1px solid var(--brass-line);
@@ -117,11 +117,14 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+.stack-lens__controls button {
+  font-size: var(--t-note);
+}
 .stack-lens__status {
   min-height: 1.5em;
   margin: 0.75rem 0 0;
   color: var(--brass);
-  font-size: 0.8rem;
+  font-size: var(--t-label);
 }
 #stack .stack-families {
   counter-reset: family;
@@ -160,7 +163,7 @@
   padding-inline: 0;
 }
 #stack .stack-family__chips {
-  gap: 0.3rem 0.85rem;
+  gap: 0.3rem clamp(0.5rem, 2.4vw, 0.85rem);
 }
 /* Le talon porte le même accent que la correspondance qu'il prépare. */
 .section--offers .offer-card:is(.is-addressed, :target) {
@@ -205,7 +208,7 @@
 .contact__folio {
   margin: 0 0 1.1rem;
   color: var(--brass);
-  font: 500 var(--t-eyebrow) var(--font-display);
+  font: 500 var(--t-label) var(--font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -213,7 +216,7 @@
   margin: 0;
   color: var(--fg);
   max-width: 13ch;
-  font-size: clamp(2.15rem, 4.6vw, 4.4rem);
+  font-size: var(--t-title);
   line-height: 1.02;
   text-align: left;
 }
@@ -221,7 +224,7 @@
   margin: 1rem 0 0;
   max-width: 38ch;
   color: var(--fg-muted);
-  font-size: 1rem;
+  font-size: var(--t-reading);
   text-align: left;
 }
 #contact .contact__letter .contact__primary {
@@ -282,7 +285,7 @@
   padding: 0.8rem 1.3rem;
   gap: 0.85rem;
   color: #171309;
-  font: 600 1rem/1.3 var(--font-display);
+  font: 600 var(--t-reading)/1.3 var(--font-display);
   letter-spacing: normal;
   position: relative;
   isolation: isolate;
@@ -326,7 +329,7 @@
   padding: 0 0 1rem;
 }
 .contact__letter :is(input, textarea) {
-  font-size: 1rem;
+  font-size: var(--t-reading);
   color: var(--fg);
   background: var(--plate-solid);
   border-color: var(--editorial-rule);
@@ -361,10 +364,11 @@
 }
 .contact__context span {
   color: var(--fg-muted);
-  font-size: 0.75rem;
+  font-size: var(--t-mark);
 }
 .contact__context button {
   min-height: 44px;
+  font-size: var(--t-note);
   border: 0;
   padding: 0;
   background: none;
@@ -394,7 +398,7 @@
     padding-block: 0.6rem;
   }
   #intro .approach-route {
-    font-size: 1rem;
+    font-size: var(--t-reading);
     border-bottom: 0;
   }
 }
@@ -415,9 +419,6 @@
     #intro .intro__kicker {
       margin-bottom: 0.9rem;
     }
-  }
-  #intro .intro__title {
-    font-size: clamp(2rem, 7.5vw, 3rem);
   }
   #intro .intro__facts {
     margin-top: 1.5rem;
@@ -470,7 +471,7 @@
   #contact .contact__letter .contact__lead {
     order: 1;
     margin-top: 0.5rem;
-    font-size: 0.9rem;
+    font-size: var(--t-note);
     line-height: 1.45;
   }
   #contact .contact__letter .contact__primary {
@@ -483,23 +484,6 @@
     min-width: 100%;
   }
 }
-:is(
-  .chapter__tagline,
-  .study__summary,
-  .study__highlight,
-  .stack__lead,
-  .contact__lead
-) {
-  text-wrap: pretty;
-}
-:is(
-  .stack__title,
-  .project-threshold__title,
-  .studies__title,
-  .contact__title
-) {
-  text-wrap: balance;
-}
 .case-open,
 .case-notes button {
   justify-self: start;
@@ -509,7 +493,7 @@
   background: var(--plate-solid);
   border: 1px solid currentColor;
   border-radius: 0.35rem;
-  font: 600 0.95rem var(--font-display);
+  font: 600 var(--t-text) var(--font-display);
   cursor: pointer;
 }
 /* Dans la rangée d'actions, même gabarit que le bouton principal. */
@@ -518,7 +502,15 @@
   padding: 0 1.2rem;
   border-color: color-mix(in srgb, currentColor 55%, transparent);
   border-radius: 999px;
-  font: 600 0.92rem var(--font);
+  font: 600 var(--t-text) var(--font);
+}
+.case-open::after {
+  content: ' →';
+  content: ' →' / '';
+}
+/* Sa place est réservée ; il paraît quand Folio.ts l'a relié à sa fiche. */
+.case-open:not([aria-controls]) {
+  visibility: hidden;
 }
 .case-open:is(:hover, :focus-visible),
 .case-notes button:is(:hover, :focus-visible) {
@@ -555,7 +547,7 @@
   z-index: 1;
 }
 .case-notes h4 {
-  font: 600 clamp(1.4rem, 2vw, 2.2rem)/1.1 var(--font-display);
+  font: 600 var(--t-panel)/1.1 var(--font-display);
   margin: 0;
 }
 :is(#galaxy, #ludora, #magnotes, #studies) .case-notes .ledger {
@@ -702,7 +694,7 @@
     margin: 0 0 1rem;
     padding-right: 3rem;
     color: #171309;
-    font: 600 1.15rem/1.3 var(--font-display);
+    font: 600 var(--t-subtitle)/1.3 var(--font-display);
     letter-spacing: normal;
   }
   & .contact__form-shell {
@@ -729,7 +721,9 @@
     display: grid;
     gap: 0.45rem;
   }
+  /* Papier clair : saisie, curseur et remplissage automatique restent foncés. */
   & .contact__form {
+    color-scheme: light;
     padding: 0;
     margin: 0;
     max-width: none;
@@ -760,11 +754,11 @@
   }
   & label,
   & .contact__subject-label {
-    font-size: 0.875rem;
+    font-size: var(--t-note);
     text-transform: none;
     letter-spacing: normal;
     color: #302109;
-    font-weight: 550;
+    font-weight: 500;
   }
   & :is(input, textarea) {
     color: #171309;
@@ -772,7 +766,7 @@
     background: rgb(255 249 229 / 40%);
     border: 1px solid rgb(53 35 6 / 24%);
     padding: 0.65rem 0.8rem;
-    font-size: 1rem;
+    font-size: var(--t-reading);
     line-height: 1.45;
     min-width: 0;
     scroll-margin-block: 6rem;
@@ -810,14 +804,13 @@
     background: #15140f;
     flex-shrink: 0;
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: var(--t-text);
   }
   & .contact__form-note {
     flex: 1;
     color: #403116;
-    font-size: 0.825rem;
+    font-size: var(--t-label);
     line-height: 1.45;
-    text-wrap: pretty;
   }
 }
 @container (min-width: 24rem) {
@@ -868,10 +861,10 @@
       gap: 0.75rem;
     }
     & .contact__address {
-      font-size: 0.875rem;
+      font-size: var(--t-note);
     }
     & .contact__copy {
-      font-size: 0.8rem;
+      font-size: var(--t-label);
     }
   }
 }
@@ -962,7 +955,7 @@
 }
 .palette__alias {
   flex: none;
-  font: 0.72rem/1.2 var(--font-mono);
+  font: var(--t-mark)/1.2 var(--font-mono);
   color: #8f9aa7;
 }
 .palette__alias::before {
@@ -971,7 +964,7 @@
 }
 .palette__tech {
   flex: none;
-  font-size: 0.8rem;
+  font-size: var(--t-label);
   color: #9aa5b1;
 }
 .palette__item.is-active :is(.palette__alias, .palette__tech) {
@@ -998,8 +991,11 @@
   outline: 2px solid #f6d79d;
   outline-offset: 3px;
 }
-.no-js .contact__colophon {
-  display: none;
+@media (scripting: none) {
+  .case-open,
+  .contact__colophon {
+    display: none;
+  }
 }
 
 /* Colophon : plaque graphite, filet laiton, lecture en une colonne. */
@@ -1029,14 +1025,14 @@
 .colophon__kicker {
   margin: 0;
   color: #e4c487;
-  font: 600 0.7rem/1.4 var(--font);
+  font: 600 var(--t-mark)/1.4 var(--font);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .colophon__title {
   grid-column: 1;
   margin: 0;
-  font: 600 clamp(1.5rem, 4vw, 2.1rem) / 1.1 var(--font-display);
+  font: 600 var(--t-panel)/1.1 var(--font-display);
   letter-spacing: -0.03em;
 }
 .colophon__close {
@@ -1090,12 +1086,12 @@
 }
 .colophon__list h3 {
   margin: 0;
-  font: 600 1rem/1.35 var(--font);
+  font: 600 var(--t-reading)/1.35 var(--font);
 }
 .colophon__list p {
   margin: 0;
   color: var(--fg-muted);
-  font-size: 0.92rem;
+  font-size: var(--t-text);
   line-height: 1.55;
 }
 .colophon__source {
@@ -1109,7 +1105,7 @@
 .colophon__rights {
   margin: 0.75rem 0 0;
   color: var(--fg-muted);
-  font-size: 0.8rem;
+  font-size: var(--t-label);
 }
 @media (forced-colors: active) {
   .colophon__list li::before {
@@ -1127,7 +1123,7 @@
 .project-threshold__stack {
   grid-area: stack;
   margin-top: 0.15rem;
-  font: 0.72rem/1.4 var(--font-mono);
+  font: var(--t-mark)/1.4 var(--font-mono);
   letter-spacing: 0.02em;
   color: color-mix(in srgb, var(--chapter-accent, var(--brass)) 55%, #c6cdd6);
 }
@@ -1140,7 +1136,7 @@
 .stack-node__note {
   margin-inline-start: 0.4em;
   color: var(--fg-muted, #9aa6b4);
-  font-size: 0.86em;
+  font-size: var(--t-mark);
   font-weight: 500;
 }
 .stack-node__note::before {
@@ -1159,7 +1155,7 @@
     display: none;
   }
   #top .hero__lead {
-    font-size: 0.875rem;
+    font-size: var(--t-note);
     line-height: 1.4;
   }
 }

@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- La page est sombre avant même l'arrivée des styles. -->
+    <meta name="color-scheme" content="dark" />
+    <!-- Lancé avant la première image, pour que l'accueil n'y paraisse pas
+         derrière l'écran d'attente. Absent ou bloqué, la page se lit. -->
+    <script type="module" async blocking="render" src="/src/main.ts"></script>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/stacks-solutions.css" />
     <link rel="stylesheet" href="/src/styles/editorial.css" />
@@ -53,7 +58,7 @@
     <script type="application/ld+json">{}</script>
   </head>
   <body>
-    <!-- Écran d'attente : visible dès le premier octet, retiré quand la 3D est prête. -->
+    <!-- Écran d'attente : là dès la première image, retiré quand la 3D est prête. -->
     <div id="boot-loader" class="boot-loader">
       <div class="boot-loader__mark" aria-hidden="true">
         <svg viewBox="0 0 64 64" class="boot-loader__ring" focusable="false">
@@ -204,7 +209,7 @@
             <li data-i18n="hero.domain.cloud">Cloud &amp; fiabilité</li>
           </ul>
 
-          <!-- CTAs smoothscroll via heroAnim.ts + effet magnetique -->
+          <!-- Appels à l'action, défilement lissé par heroAnim.ts -->
           <div class="hero__ctas">
             <a href="#projects-intro" class="hero__cta hero__cta--primary">
               <span data-i18n="hero.cta.projects">Découvrir mes projets</span>
@@ -590,6 +595,5 @@
       </p>
       <p class="colophon__rights" data-i18n="colophon.rights">© 2026 Adrian Guichard. Code, design, textes et modèles 3D : tous droits réservés.</p>
     </dialog>
-    <script type="module" async src="/src/main.ts"></script>
   </body>
 </html>

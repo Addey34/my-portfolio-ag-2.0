@@ -155,10 +155,11 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
       )
     )
     .toBeGreaterThan(0.9);
+  await expect(methodology).toBeInViewport();
+  // En dernier : pendant une capture, WebKit revient à l'ancre de l'adresse.
   await page.screenshot({
     path: testInfo.outputPath('galaxy-methodologie-fr.png'),
   });
-  await expect(methodology).toBeInViewport();
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#galaxy .ledger__row--decision')).toContainText(
     'Educational mode brings planets closer'

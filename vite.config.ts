@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 import { contactHandler } from './functions/contact.js';
 import { localizedHtml } from './tools/localizedHtml';
 import { localizedSitemap, securityTxt } from './tools/siteFiles';
+import { startingScripts } from './tools/startingScripts';
 import { localeFromPath } from './src/i18n/seo';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -71,12 +72,12 @@ export default defineConfig({
       },
       transformIndexHtml: {
         order: 'post',
-        handler(html, context) {
-          // Le build conserve le gabarit compilé ; generateBundle crée les variantes.
+        handler(html, { path, server, bundle }) {
           // La page 404 est bilingue : elle ne passe pas par les traductions.
-          return context.server && context.path !== '/404.html'
-            ? localizedHtml(html, localeFromPath(context.path))
-            : html;
+          if (path === '/404.html') return html;
+          if (server) return localizedHtml(html, localeFromPath(path));
+          // Le build conserve le gabarit compilé ; generateBundle crée les variantes.
+          return startingScripts(html, bundle);
         },
       },
       generateBundle: {
