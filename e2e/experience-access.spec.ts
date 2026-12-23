@@ -14,13 +14,19 @@ test('la lettre ultra-large laisse une colonne à la sculpture', async ({
 test('les dossiers et la correspondance libèrent la colonne de navigation', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 861, height: 768 });
+  await page.setViewportSize({ width: 981, height: 768 });
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 60000 });
   const rail = await page.locator('.rail').boundingBox();
   if (!rail) throw new Error('Rail absent');
-  // Le cartel flottant a quitté le parcours modulaire : seuls les titres comptent.
-  for (const id of ['galaxy', 'ludora', 'magnotes', 'studies', 'contact']) {
+  for (const id of [
+    'galaxy',
+    'ludora',
+    'magnotes',
+    'studies',
+    'opensource',
+    'contact',
+  ]) {
     const title = page
       .locator('#' + id)
       .getByRole('heading')
@@ -71,7 +77,7 @@ for (const missing of ['api', 'selector']) {
     await toggle.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(map).toHaveClass(/rail__map--fallback/);
-    await expect(map.getByRole('link')).toHaveCount(10);
+    await expect(map.getByRole('link')).toHaveCount(11);
     await expect(map.locator('[aria-current]')).toBeFocused();
     await page.screenshot({ path: info.outputPath('index.png') });
     await page.keyboard.press('Escape');
@@ -80,9 +86,9 @@ for (const missing of ['api', 'selector']) {
     await toggle.press('Enter');
     await map.locator('[href="#studies"]').press('Enter');
     await expect(page).toHaveURL(/#studies$/);
-    await expect(toggle).toBeFocused();
+    await expect(page.locator('#studies .studies__title')).toBeFocused();
     await page.setViewportSize({ width: 1024, height: 768 });
-    await expect(map.getByRole('link')).toHaveCount(10);
+    await expect(map.getByRole('link')).toHaveCount(11);
     await page.setViewportSize({ width: 640, height: 360 });
     await expect(map).toBeHidden();
     expect(errors).toEqual([]);

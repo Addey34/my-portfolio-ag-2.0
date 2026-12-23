@@ -1,6 +1,7 @@
 import { captureContact } from './entry-module';
 import { expect, test } from '@playwright/test';
 import { openPortfolioUI, uiTest } from './entry-module';
+import { waitForScrollEnd } from './scroll-settle';
 import { SKILL_FAMILIES } from '../src/content/skills';
 
 const PROJECT_IDS = ['galaxy', 'ludora', 'magnotes', 'studies'];
@@ -37,7 +38,7 @@ uiTest(
     await expect(page.locator('#intro .intro__kicker')).toContainText(
       'Self-taught'
     );
-    await expect(facts.nth(2)).toContainText('automated tests');
+    await expect(facts.nth(2)).toContainText('Chromium and WebKit');
     await expect(page.locator('.intro__link')).toHaveText('View my projects');
   }
 );
@@ -298,5 +299,74 @@ test('sans WebGL : identité, familles, missions et contact restent utilisables'
     });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  ).toBeLessThanOrEqual(1);
+});
+
+test('imprimée, la page devient un dossier complet, sans déplacer le lecteur', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/#ludora');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  await waitForScrollEnd(page);
+
+  await page.evaluate(() => {
+    window.print = () => (document.documentElement.dataset.printed = 'oui');
+  });
+  await page.locator('#palette-open').click();
+  await page.locator('.palette__input').fill('pdf');
+  await expect(page.locator('.palette__item')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'oui');
+
+  // Une feuille A4 sans ses marges.
+  const screen = page.viewportSize()!;
+  await page.setViewportSize({ width: 673, height: 1017 });
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('h1 .hero__word').last()).toHaveCSS(
+    '-webkit-text-fill-color',
+    'rgb(22, 24, 29)'
+  );
+  for (const hidden of ['.hud', '.rail', '#world-3d', '.contact__disclosure'])
+    await expect(page.locator(hidden)).toBeHidden();
+  // Rien n'attend un clic ou un défilement : détails, contributions, adresses.
+  for (const id of PROJECT_IDS)
+    await expect(page.locator(`#${id} .ledger`)).toBeVisible();
+  for (const finding of await page.locator('#opensource .finding').all())
+    await expect(finding).toHaveCSS('opacity', '1');
+  const address = page.locator('.contact__links a').first();
+  expect(
+    await address.evaluate((link) => getComputedStyle(link, '::after').content)
+  ).toContain('github.com');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+  ).toBeLessThanOrEqual(0);
+  await page.emulateMedia({ media: null });
+  await page.setViewportSize(screen);
+
+  // Un dossier ouvert ne s'imprime pas à la place du reste, et se retrouve après.
+  const notes = page.locator('#ludora-notes');
+  await page.locator('#ludora .case-open').click();
+  await expect(notes).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(notes).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(notes).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(notes).toBeHidden();
+
+  // Seul Chromium sait produire le PDF.
+  if (browserName !== 'chromium') return;
+  await page.locator('#ludora').evaluate((node) => node.scrollIntoView());
+  await waitForScrollEnd(page);
+  const place = await page.evaluate(() => window.scrollY);
+  const pdf = (await page.pdf({ format: 'A4' })).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b/g)!.length).toBeLessThanOrEqual(4);
+  await waitForScrollEnd(page);
+  expect(
+    Math.abs((await page.evaluate(() => window.scrollY)) - place)
   ).toBeLessThanOrEqual(1);
 });

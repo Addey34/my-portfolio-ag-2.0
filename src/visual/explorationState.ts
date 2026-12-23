@@ -1,16 +1,14 @@
-export type ExplorationKind =
-  'stack' | 'contact' | 'galaxy' | 'ludora' | 'magnotes';
+export type ExplorationKind = 'stack' | 'galaxy' | 'ludora' | 'magnotes';
 
 export const EXPLORATION_PART_COUNT: Record<ExplorationKind, number> = {
   stack: 4,
-  contact: 1,
   galaxy: 3,
   ludora: 3,
   magnotes: 3,
 };
 
 /** Technologies par famille : le cube de la Stack permet de choisir une technologie précise. */
-export const STACK_COMPONENT_COUNT = 6;
+const STACK_COMPONENT_COUNT = 6;
 
 export interface ExplorationState {
   kind: ExplorationKind | null;
@@ -26,7 +24,7 @@ export interface ExplorationState {
 const bounded = (value: number, low: number, high: number): number =>
   Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : low;
 
-/** État volontaire distinct du récit et des cinq projections métier. Aucun temps ni DOM. */
+/** Réglages choisis par le visiteur, distincts du récit. Aucun temps ni DOM. */
 export class ExplorationModel {
   private readonly current: ExplorationState = {
     kind: null,
@@ -119,21 +117,4 @@ export class ExplorationModel {
     this.current.dragging = false;
     this.current.revision++;
   }
-}
-
-/** Le sceau se décolle, le rabat bascule, puis le papier glisse de la poche. */
-export function letterOpening(amount: number): {
-  seal: number;
-  flap: number;
-  paper: number;
-} {
-  const smooth = (n: number) => {
-    const t = bounded(n, 0, 1);
-    return t * t * (3 - 2 * t);
-  };
-  return {
-    seal: smooth(amount / 0.24),
-    flap: smooth((amount - 0.24) / 0.42),
-    paper: smooth((amount - 0.66) / 0.34),
-  };
 }

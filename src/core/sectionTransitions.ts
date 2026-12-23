@@ -1,6 +1,7 @@
-﻿import { gsap } from 'gsap';
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
+import { COMPACT } from '@/visual/journey/layout';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -35,7 +36,6 @@ export const TRANSITION_MODES: TransitionMode[] = [
 
 const STORAGE_KEY = 'ag-transition';
 
-// Un mouvement vertical court garde les deux colonnes en place pendant le raccord.
 /** Styles tirés au sort en mode aléatoire (le fondu simple reste un choix explicite). */
 const RANDOM_POOL: TransitionStyle[] = [
   'rise',
@@ -178,7 +178,6 @@ function drawStyles(count: number): TransitionStyle[] {
 }
 
 export class SectionTransitions {
-  private readonly listeners = new Set<(mode: TransitionMode) => void>();
   private mode: TransitionMode;
   private context: gsap.Context | null = null;
   private drawn: TransitionStyle[] = [];
@@ -194,16 +193,9 @@ export class SectionTransitions {
     return this.mode;
   }
 
-  onModeChange(listener: (mode: TransitionMode) => void): () => void {
-    this.listeners.add(listener);
-    listener(this.mode);
-    return () => this.listeners.delete(listener);
-  }
-
   setMode(mode: TransitionMode): void {
     this.mode = mode;
     document.documentElement.dataset.transitionMode = mode;
-    this.listeners.forEach((listener) => listener(mode));
     try {
       localStorage.setItem(STORAGE_KEY, mode);
     } catch {
@@ -213,13 +205,7 @@ export class SectionTransitions {
     this.build();
   }
 
-  /** Style retenu pour chaque frontière, utile au diagnostic. */
-  getStyles(): TransitionStyle[] {
-    return [...this.drawn];
-  }
-
   destroy(): void {
-    this.listeners.clear();
     this.context?.revert();
     this.context = null;
   }
@@ -238,8 +224,14 @@ export class SectionTransitions {
               { length: acts.length + 1 },
               () => this.mode as TransitionStyle
             );
+    // Récit : le texte bouge à peine, pour garder les deux colonnes en place.
+    // C'est la sculpture qui porte le geste de chaque passage (voir `gestures`).
     const amp =
-      this.mode === 'story' ? 0.32 : window.innerWidth < 860 ? 0.6 : 1;
+      this.mode === 'story'
+        ? 0.32
+        : window.matchMedia(COMPACT).matches
+          ? 0.6
+          : 1;
 
     this.context = gsap.context(() => {
       acts.forEach((act, index) => {

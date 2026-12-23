@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Dictionnaire i18n - FR / EN.
  *
  * SOURCE UNIQUE des textes d'interface. Les noeuds statiques du HTML portent un
@@ -17,11 +17,6 @@ type Dict = Record<string, string>;
 
 const fr: Dict = {
   'inspect.parts.product': 'Choisir une pièce',
-  'inspect.launch.galaxy': 'Explorer la spirale',
-  'inspect.describe.galaxy':
-    'Un repère sur un bras de la galaxie donne accès aux orbites du système solaire. Les dimensions sont schématiques.',
-  'inspect.describe.stack':
-    'Quatre faces regroupent les technologies par domaine. Sélectionnez une face pour explorer ses six outils.',
   'inspect.title.galaxy': 'De la galaxie au Soleil',
   'inspect.hint.galaxy':
     'Choisissez une échelle puis glissez pour vous rapprocher.',
@@ -35,7 +30,6 @@ const fr: Dict = {
     'Le bulbe central est plus dense et plus épais que le disque.',
   'inspect.galaxy.reading.2':
     'Autre échelle · Terre, Jupiter et Neptune autour du Soleil. Orbites simplifiées, tailles amplifiées et temps accéléré.',
-  'inspect.launch.ludora': 'Voir les trois jeux',
   'inspect.title.ludora': 'Ludora',
   'inspect.hint.ludora': 'Choisissez un jeu, puis faites pivoter le mécanisme.',
   'inspect.amount.ludora': 'Zoom',
@@ -48,7 +42,6 @@ const fr: Dict = {
     'Retirer un ou plusieurs objets d’un seul tas. Le dernier objet donne la victoire.',
   'inspect.ludora.reading.2':
     'Un appui inverse la case et ses voisines directes. Il faut tout éteindre.',
-  'inspect.launch.magnotes': 'Explorer les vues',
   'inspect.title.magnotes': 'MagNotes',
   'inspect.hint.magnotes': 'Choisissez une vue pour suivre les mêmes notes.',
   'inspect.amount.magnotes': 'Zoom',
@@ -59,13 +52,10 @@ const fr: Dict = {
     'Observer en turquoise, Relier en rose et Transmettre en ambre gardent leurs liens.',
   'inspect.magnotes.reading.1': 'Les notes se regroupent par statut.',
   'inspect.magnotes.reading.2': 'Chaque note rejoint son jour de la semaine.',
-  'inspect.launch.stack': 'Explorer les modules',
-  'inspect.launch.contact': 'Ouvrir la lettre 3D',
   'inspect.fallback':
     'Le cabinet devient disponible dans son chapitre, avec le décor actif. Tout le contenu reste accessible ici.',
   'inspect.stage':
     'Objet à examiner, glissement horizontal ou flèches du clavier',
-  'inspect.gesture': 'Choisir la pièce · glisser ↔',
   'inspect.close': 'Quitter',
   'inspect.techs': 'Choisir une technologie de la famille',
   'inspect.light': 'Lumière',
@@ -79,21 +69,57 @@ const fr: Dict = {
   'inspect.part.2': '03 Données',
   'inspect.part.3': '04 Livraison',
   'inspect.title.stack': 'Anatomie du système',
-  'inspect.title.contact': 'Correspondance ouverte',
   'inspect.hint.stack':
     'Choisissez une technologie ou un projet. Faites glisser le cube pour le tourner.',
-  'inspect.hint.contact':
-    'Tirez horizontalement sur la lettre : le rabat s’ouvre. Le scroll reste libre.',
   'inspect.amount.stack': 'Avancer le module',
-  'inspect.amount.contact': 'Ouvrir le pli',
   'inspect.turn': 'Orientation de la pièce',
-  'inspect.letter.open':
-    'Le prochain échange peut être le vôtre. La lettre est une invitation : aucun message n’est envoyé ici.',
-  'inspect.letter.closed':
-    'Ouvrez progressivement la lettre, ou revenez au récit.',
-  'folio.approach.build': '01 / Concevoir ↗',
-  'folio.approach.connect': '02 / Orchestrer ↗',
-  'folio.approach.deliver': '03 / Fiabiliser ↗',
+  'sculpture.open': 'Explorer en 3D',
+  'sculpture.close': 'Fermer',
+  'sculpture.reset': 'Réinitialiser',
+  'sculpture.hint':
+    'Faites glisser la sculpture pour la tourner ou l’incliner.',
+  'sculpture.turn': 'Orientation',
+  'sculpture.zoom': 'Zoom',
+  'sculpture.fabrication': 'Fabrication',
+  'sculpture.unfold': 'Ouverture',
+  'sculpture.tools': 'Réglage 3D',
+  'sculpture.tool.freelance': 'Prestation',
+  'sculpture.tool.stack': 'Famille',
+  'sculpture.tool.technology': 'Technologie',
+  'sculpture.tool.product': 'Projet',
+  'sculpture.tool.depth': 'Avancée',
+  'sculpture.tool.galaxy': 'Échelle',
+  'sculpture.tool.ludora': 'Jeu',
+  'sculpture.tool.magnotes': 'Vue',
+  'sculpture.tool.turn': 'Orientation',
+  'sculpture.name.top': 'AG',
+  'sculpture.name.intro': 'Horloge',
+  'sculpture.name.stack': 'Technologies',
+  'sculpture.name.freelance': 'Portique de fabrication',
+  'sculpture.name.projects-intro': 'Métier à tisser',
+  'sculpture.name.galaxy': 'Galaxy',
+  'sculpture.name.ludora': 'Ludora',
+  'sculpture.name.magnotes': 'MagNotes',
+  'sculpture.name.imagegeneratorlocal': 'AIGen',
+  'sculpture.name.opensource': 'Optique de vérification',
+  'sculpture.name.contact': 'Lettre',
+  'sculpture.alt.top': 'AG en lames argent et cuivre entrelacées.',
+  'sculpture.alt.intro': 'Heure locale',
+  'sculpture.alt.freelance':
+    'Un portique à deux guides fabrique par couches un écran, une application, un relief ou une baie de serveurs.',
+  'sculpture.alt.projects-intro':
+    'Au survol ou au focus, Galaxy synchronise les fils, Ludora alterne les groupes et MagNotes tisse des ramifications.',
+  'sculpture.alt.ludora':
+    'Trois jeux sur un mécanisme rotatif. Aligner quatre jetons, prendre le dernier objet à Nim ou éteindre toute la grille par inversions en croix.',
+  'sculpture.alt.magnotes':
+    'Des signaux remontent des racines suspendues. Les branches du bonsaï portent les notes Observer, Relier et Transmettre. Leurs liens subsistent sur le canevas, par statut et par jour.',
+  'sculpture.alt.imagegeneratorlocal':
+    'Un nuage de pixels se rassemble en paysage découpé par plans, puis se décline en trois variantes.',
+  'sculpture.alt.opensource':
+    'Une loupe montée passe de page en page, repère un lien rompu, puis constate sa réparation.',
+  'folio.approach.build': '01 / Concevoir',
+  'folio.approach.connect': '02 / Orchestrer',
+  'folio.approach.deliver': '03 / Fiabiliser',
   'folio.stack.lens': 'Lire les compétences par produit',
   'folio.stack.all': 'Tout le système',
   'folio.stack.status': 'familles reliées à',
@@ -102,114 +128,11 @@ const fr: Dict = {
   'folio.contact.edition': 'AG / Correspondance',
   'folio.contact.context': 'Point de départ',
   'folio.contact.clear': 'Effacer ce choix',
-  'resilience.open': 'Éprouver le diagnostic de résilience',
-  'resilience.loading': 'Ouverture de l’instrument…',
-  'resilience.error':
-    'Instrument indisponible. Le schéma et les preuves restent accessibles.',
-  'execution.open': 'Piloter la chaîne d’exécution',
-  'execution.loading': 'Mise en place de l’instrument…',
-  'execution.error':
-    'Instrument indisponible. Le schéma et les preuves restent accessibles.',
-  'knowledge.open': 'Relier les idées, changer de regard',
-  'knowledge.loading': 'Ouverture de l’atelier…',
-  'knowledge.error':
-    'Atelier indisponible. Le schéma et les preuves restent accessibles.',
-  'syncLab.open': 'Éprouver le multijoueur',
-  'syncLab.loading': 'Mise en place du plateau…',
-  'syncLab.error':
-    'Simulation indisponible. Le schéma et les preuves restent accessibles.',
-  'observatory.open': 'Expérimenter les échelles',
-  'observatory.loading': 'Ouverture de l’instrument…',
-  'observatory.error':
-    'Instrument indisponible. Le schéma et les preuves restent accessibles.',
-  'observatory.intro':
-    'Neptune reste fixe. Dépliez les distances : la Terre se rapproche du Soleil. Le trait pointillé marque sa position proportionnelle.',
-  'observatory.formula': 'Rayon affiché ∝ distance à la puissance',
-  'observatory.exponent': 'exposant',
-  'observatory.control': 'Déplier les distances',
-  'observatory.compressed': 'Échelle comprimée',
-  'observatory.proportional': 'Échelle proportionnelle',
-  'observatory.table': 'Les mêmes données, deux façons de voir',
-  'observatory.body': 'Repère',
-  'observatory.distance': 'a (ua)',
-  'observatory.display': 'Rayon affiché',
-  'observatory.earth': 'Terre',
-  'observatory.jupiter': 'Jupiter',
-  'observatory.neptune': 'Neptune',
-  'observatory.reading': 'Terre · rayon affiché',
-  'observatory.reference': 'proportionnel',
-  'observatory.note':
-    'Demi-grands axes J2000 arrondis ; Terre ≈ barycentre Terre–Lune. Alignement et tailles symboliques, pas des positions actuelles. Cette loi de compression illustre le compromis ; elle ne reproduit pas le moteur Galaxy.',
-  'observatory.source': 'Données : NASA / JPL, table 1',
   'contact.subject': 'Projet',
-  'plaque.identity.name': 'Médaillon AG',
-  'plaque.identity.note': 'Une horloge qui devient signature.',
-  'plaque.stack.name': 'Cube modulaire',
-  'plaque.stack.note': 'Quatre modules, un seul système.',
-  'plaque.solutions.name': 'Monolithe',
-  'plaque.solutions.note': 'Quatre blocs, quatre façons d’intervenir.',
-  'plaque.selection.name': 'Trois sceaux',
-  'plaque.selection.note': 'Trois produits à explorer.',
-  'plaque.rack.name': 'Distributeur',
-  'plaque.rack.note': 'Trois alvéoles, trois produits à explorer.',
-  'plaque.galaxy.name': 'Astrolabe',
-  'plaque.galaxy.note': 'L’échelle du système solaire.',
-  'plaque.orbits.name': 'Trois orbites',
-  'plaque.orbits.note':
-    'Terre, Jupiter et Neptune. Temps accéléré, tailles amplifiées et distances stylisées.',
-  'plaque.spiral.name': 'Galaxie spirale',
-  'plaque.spiral.note':
-    'Des amas d’étoiles aux bras de poussière. Explorez la spirale pour changer d’échelle.',
-  'plaque.table.name': 'Table d’échelle',
-  'plaque.table.note':
-    'Du monde au système, du système à l’étoile : lecture graphique des échelles.',
-  'plaque.salle0.name': 'Salle des règles',
-  'plaque.salle0.note':
-    'Une partie de Puissance 4 rejouée : un module par jeu, une couche partagée.',
-  'plaque.salle1.name': 'Salle des règles',
-  'plaque.salle1.note':
-    'Une partie de Nim rejouée : un module par jeu, une couche partagée.',
-  'plaque.salle2.name': 'Salle des règles',
-  'plaque.salle2.note':
-    'Une grille de Lights Out résolue : un module par jeu, une couche partagée.',
-  'plaque.ludora.name': 'Dé et plateau',
-  'plaque.ludora.note': 'Un moteur commun, des jeux singuliers.',
-  'plaque.moteur.name': 'Moteur de projections',
-  'plaque.moteur.note':
-    'Un modèle, trois lectures : canvas, Kanban, chronologie. Données fictives.',
-  'plaque.magnotes.name': 'Grimoire et fiches',
-  'plaque.magnotes.note': 'Des notes libres, une structure commune.',
-  'review007.aigen':
-    'Sculpture de démonstration : une requête rejoint un registre de tâches, puis un agent local et un espace de calcul. Le relief de sortie illustre le traitement, sans représenter un résultat réellement généré.',
-  'review007.siteguardian':
-    'Sculpture de démonstration : neuf pages fictives conservent leurs états et leurs preuves ; un registre présente les observations successives. Une prise en compte ne vaut pas résolution. En mode laboratoire, seul le service suivi reçoit son état.',
-  'review007.contact':
-    'Une feuille articulée glisse dans une enveloppe ouverte, puis un cachet portant AG rejoint sa façade. Les moyens de contact restent accessibles ci-dessous.',
-  'plaque.aigen.name': 'Le révélateur',
-  'plaque.aigen.note':
-    'Du navigateur au calcul : une interprétation, pas une mesure.',
-  'plaque.siteguardian.name': 'La vigie',
-  'plaque.siteguardian.note':
-    'La loupe revient sur la page signalée pour vérifier son rétablissement.',
-  'plaque.studies.name': 'Œil et lentille',
-  'plaque.studies.note': 'Observer, vérifier, corriger.',
-  'plaque.signature.name': 'La lettre',
-  'plaque.signature.note':
-    'La lettre se replie et le monogramme AG illumine le rabat.',
-  'plaque.contact.name': 'Correspondance',
-  'plaque.contact.note': 'Bleu nuit · signature lumineuse AG',
   'boot.skip': 'Voir le portfolio',
-  'github.loading': 'GitHub · chargement…',
-  'github.fallback': 'Voir le profil GitHub',
-  'github.repo.one': 'dépôt public',
-  'github.repo.other': 'dépôts publics',
-  'github.follower.one': 'abonné',
-  'github.follower.other': 'abonnés',
-  'github.latest': 'Dernière activité',
   'hero.tag.1': 'Développeur full-stack',
   'hero.tag.2': 'Ingénierie produit assistée par IA',
   'hero.cta.projects': 'Découvrir mes projets',
-  'hero.projects': 'Accès direct aux projets',
   'hero.cue': 'Approche',
   'hero.cue.aria': 'Défiler vers l’approche',
   'hero.cta.contact': 'Me contacter',
@@ -225,17 +148,13 @@ const fr: Dict = {
   'intro.kicker': 'Développeur autodidacte',
   'intro.title': 'J’ai appris à coder en créant mes propres outils.',
   'intro.facts.aria': 'Ce qui me distingue',
-  'intro.fact.1.title': 'Apprendre en construisant',
   'intro.fact.1.text':
     'Je pars du besoin et du parcours de l’utilisateur, puis je choisis la technologie, pas l’inverse.',
-  'intro.fact.2.title': 'Orchestrer les agents',
   'intro.fact.2.text':
     'Je pilote des agents IA avec des missions écrites, des critères d’acceptation et une revue séparée. Les décisions restent les miennes.',
-  'intro.fact.3.title': 'Mettre en ligne',
   'intro.fact.3.text':
-    'Ce site passe plus de 750 tests automatisés. Ses parcours sont rejoués sur Chromium et WebKit, au clavier et en mouvement réduit.',
+    'Chaque version de ce site repasse ses tests et ses parcours complets sur Chromium et WebKit, au clavier et en mouvement réduit.',
   'intro.link': 'Voir mes projets',
-  'project.label': 'Étude de cas',
   'project.capture': 'Aperçu',
   'project.problem': 'Contexte',
   'project.role': 'Contribution',
@@ -249,17 +168,18 @@ const fr: Dict = {
   'studies.kicker': 'Projet personnel en IA',
   'studies.title': 'Un studio d’IA sur votre PC',
   'studies.lead': 'Comment créer sa première image sans ouvrir un terminal ?',
-  'studies.architecture': 'Architecture · schéma de principe',
-  'studies.more': 'Voir le contexte, les preuves et les limites',
+  'opensource.kicker': 'Contributions open source',
+  'opensource.title': 'Je remonte les bugs jusqu’à leur cause',
+  'opensource.lead':
+    'Quand un outil que j’utilise se trompe, j’isole le cas et je le documente. Voici ce que chaque projet en a fait.',
+  'opensource.note':
+    'Recherches menées avec des agents IA, puis relues et vérifiées par mes soins avant publication.',
   'stack.kicker': 'Technologies',
   'stack.title': 'De l’interface à la mise en ligne',
-  'stack.lead': 'Du navigateur au moteur de calcul.',
   'stack.part.interface': 'Interfaces',
   'stack.part.realtime': '3D et interaction',
   'stack.part.data': 'Services et données',
   'stack.part.deploy': 'Tests et déploiement',
-  'stack.proof': 'Voir ces stacks en action :',
-  'stack.studies': 'études complémentaires',
   'stack.family.interface':
     'Avec React et TypeScript, j’affiche les mêmes notes sur un tableau libre, dans un agenda ou en colonnes.',
   'stack.family.realtime':
@@ -292,8 +212,6 @@ const fr: Dict = {
     'Je connecte vos outils par API et j’automatise les tests et la mise en ligne.',
   'projects.threshold.kicker': 'Sélection',
   'projects.threshold.title': 'Trois projets à essayer.',
-  'projects.threshold.lead':
-    'Parcourez le système solaire, jouez à plusieurs ou organisez vos notes.',
   'projects.threshold.aria': 'Explorer les produits',
   'contact.title': 'Parlons de votre projet',
   'contact.lead':
@@ -323,11 +241,7 @@ const fr: Dict = {
   'contact.copied': 'Adresse copiée',
   'contact.copy.manual': 'Copiez le texte sélectionné',
   'lang.toggle': 'EN',
-  'lang.toggle.aria': 'Passer le site en anglais',
-  'arch.interface': 'Interface',
-  'arch.realtime': '3D & interaction',
-  'arch.data': 'Services & données',
-  'arch.deploy': 'Livraison & qualité',
+  'lang.toggle.aria': 'EN, passer le site en anglais',
   'rail.aria': 'Navigation par section',
   'rail.open': 'Sommaire',
   'rail.act.intention': 'I · Profil',
@@ -336,11 +250,12 @@ const fr: Dict = {
   'rail.act.correspondence': 'IV · Contact',
   'rail.stack': 'Compétences',
   'rail.top': 'Accueil',
+  'rail.opensource': 'Open source',
   'rail.studies': 'AIGen',
   'stack.techs': 'Technologies utilisées',
   'palette.hint': 'Commandes',
   'palette.aria': 'Ouvrir la palette de commandes',
-  'palette.placeholder': 'Aller à une section, un projet, un lien…',
+  'palette.placeholder': 'Section, projet, technologie…',
   'palette.empty': 'Aucun résultat.',
   'palette.group.nav': 'Navigation',
   'palette.group.projects': 'Projets',
@@ -350,7 +265,6 @@ const fr: Dict = {
   'controls.bg': 'Décor 3D',
   'controls.mouse': 'Relief réactif',
   'controls.ambiance': 'Mouvement 3D',
-  'controls.intensity': 'Intensité du fond',
   'controls.transition': 'Transition de scroll',
   'controls.transition.story': 'Récit (par défaut)',
   'controls.transition.random': 'Aléatoire',
@@ -383,15 +297,15 @@ const fr: Dict = {
   'colophon.clock.title': 'Une seule horloge',
   'colophon.clock.text':
     'Défilement, animations et rendu partagent la même boucle GSAP, qui pilote aussi le défilement doux de Lenis.',
-  'colophon.blender.title': 'Sculptures générées dans Blender',
-  'colophon.blender.text':
-    'Les objets du récit sont construits par des scripts Python pour Blender, puis exportés en glTF.',
+  'colophon.sculptures.title': 'Sculptures écrites en code',
+  'colophon.sculptures.text':
+    'Les onze sculptures du récit sont construites pièce par pièce dans le navigateur. Aucun modèle 3D n’est téléchargé.',
   'colophon.access.title': 'Lisible sans WebGL',
   'colophon.access.text':
     'Sans 3D disponible, le contenu reste un document HTML complet. Le mouvement réduit est respecté partout, et tout se parcourt au clavier.',
   'colophon.tests.title': 'Vérifié avant chaque version',
   'colophon.tests.text':
-    'Plus de 750 tests unitaires, puis des parcours Playwright sur Chromium et WebKit, sur ordinateur et mobile émulé.',
+    'Des tests unitaires, puis des parcours complets avec Playwright sur Chromium et WebKit : ordinateur, mobiles émulés, clavier et mouvement réduit.',
   'colophon.agents.title': 'Construit avec des agents IA',
   'colophon.agents.text':
     'Je rédige les missions et les critères d’acceptation. Des agents implémentent, puis je relis, je vérifie et je décide.',
@@ -403,29 +317,15 @@ const fr: Dict = {
   'action.github': 'Ouvrir GitHub',
   'action.linkedin': 'Ouvrir LinkedIn',
   'action.email': 'Envoyer un email',
-  'action.share': 'Partager l’étude',
-  'action.shared': 'Lien copié',
-  'freelance.card.product.note': 'Contenu → design → mise en ligne.',
-  'freelance.card.system.note': 'Besoin → interface → API → données.',
-  'freelance.card.automation.note': 'Données → scène → interaction.',
-  'freelance.card.delivery.note': 'Passation documentée, sans astreinte.',
-  'solutions.shape.label': 'La matière prend la forme de chaque prestation',
+  'action.print': 'Imprimer ou enregistrer en PDF',
   'solutions.shape.0': 'Interfaces',
   'solutions.shape.1': 'Full-stack',
   'solutions.shape.2': '3D',
   'solutions.shape.3': 'Backend',
-  'solutions.shape.status': 'Forme affichée :',
-  'solutions.shape.skip': 'Voir le résultat',
-  'solutions.shape.replay': 'Rejouer la construction',
 };
 
 const en: Dict = {
   'inspect.parts.product': 'Choose a component',
-  'inspect.launch.galaxy': 'Explore the spiral',
-  'inspect.describe.galaxy':
-    'A marker on a spiral arm opens the planetary orbits of the Solar System. Sizes are schematic.',
-  'inspect.describe.stack':
-    'Four faces group technologies by field. Select a face to explore its six tools.',
   'inspect.title.galaxy': 'From galaxy to Sun',
   'inspect.hint.galaxy': 'Choose a scale and drag to move closer.',
   'inspect.amount.galaxy': 'Move closer',
@@ -438,7 +338,6 @@ const en: Dict = {
     'The central bulge is denser and thicker than the disk.',
   'inspect.galaxy.reading.2':
     'A different scale · Earth, Jupiter and Neptune orbit the Sun. Simplified orbits, enlarged bodies and accelerated time.',
-  'inspect.launch.ludora': 'Explore three games',
   'inspect.title.ludora': 'Ludora',
   'inspect.hint.ludora': 'Select a game and rotate the mechanism.',
   'inspect.amount.ludora': 'Zoom',
@@ -451,7 +350,6 @@ const en: Dict = {
     'Take one or more objects from a single pile. Take the last one to win.',
   'inspect.ludora.reading.2':
     'Each press flips a tile and its direct neighbours. Switch all lights off.',
-  'inspect.launch.magnotes': 'Explore the views',
   'inspect.title.magnotes': 'MagNotes',
   'inspect.hint.magnotes': 'Choose a view to follow the same notes.',
   'inspect.amount.magnotes': 'Zoom',
@@ -462,12 +360,9 @@ const en: Dict = {
     'Observe in turquoise, Connect in pink and Share in amber stay linked.',
   'inspect.magnotes.reading.1': 'Notes group by status.',
   'inspect.magnotes.reading.2': 'Each note moves to its day of the week.',
-  'inspect.launch.stack': 'Explore the modules',
-  'inspect.launch.contact': 'Open the 3D letter',
   'inspect.fallback':
     'The cabinet becomes available in its chapter with the scenery enabled. All content remains accessible here.',
   'inspect.stage': 'Object to examine, horizontal drag or keyboard arrows',
-  'inspect.gesture': 'Choose a piece · drag ↔',
   'inspect.close': 'Exit',
   'inspect.techs': 'Choose a technology in the family',
   'inspect.light': 'Light',
@@ -481,20 +376,56 @@ const en: Dict = {
   'inspect.part.2': '03 Data',
   'inspect.part.3': '04 Delivery',
   'inspect.title.stack': 'Anatomy of a system',
-  'inspect.title.contact': 'Open correspondence',
   'inspect.hint.stack':
     'Choose a technology or project. Drag the cube to rotate it.',
-  'inspect.hint.contact':
-    'Pull horizontally on the letter: the flap opens. Scrolling stays available.',
   'inspect.amount.stack': 'Bring module forward',
-  'inspect.amount.contact': 'Open the flap',
   'inspect.turn': 'Orient the piece',
-  'inspect.letter.open':
-    'The next exchange could be yours. The letter is an invitation: no message is sent here.',
-  'inspect.letter.closed': 'Open the letter gradually, or return to the story.',
-  'folio.approach.build': '01 / Design ↗',
-  'folio.approach.connect': '02 / Orchestrate ↗',
-  'folio.approach.deliver': '03 / Test ↗',
+  'sculpture.open': 'Explore in 3D',
+  'sculpture.close': 'Close',
+  'sculpture.reset': 'Reset',
+  'sculpture.hint': 'Drag the sculpture to turn or tilt it.',
+  'sculpture.turn': 'Rotation',
+  'sculpture.zoom': 'Zoom',
+  'sculpture.fabrication': 'Progress',
+  'sculpture.unfold': 'Letter',
+  'sculpture.tools': '3D control',
+  'sculpture.tool.freelance': 'Service',
+  'sculpture.tool.stack': 'Family',
+  'sculpture.tool.technology': 'Technology',
+  'sculpture.tool.product': 'Project',
+  'sculpture.tool.depth': 'Depth',
+  'sculpture.tool.galaxy': 'Scale',
+  'sculpture.tool.ludora': 'Game',
+  'sculpture.tool.magnotes': 'View',
+  'sculpture.tool.turn': 'Rotation',
+  'sculpture.name.top': 'AG',
+  'sculpture.name.intro': 'Clock',
+  'sculpture.name.stack': 'Technology stack',
+  'sculpture.name.freelance': 'Assembly gantry',
+  'sculpture.name.projects-intro': 'Loom',
+  'sculpture.name.galaxy': 'Galaxy',
+  'sculpture.name.ludora': 'Ludora',
+  'sculpture.name.magnotes': 'MagNotes',
+  'sculpture.name.imagegeneratorlocal': 'AIGen',
+  'sculpture.name.opensource': 'Inspection lens',
+  'sculpture.name.contact': 'Letter',
+  'sculpture.alt.top': 'AG formed from interlocking silver and copper blades.',
+  'sculpture.alt.intro': 'Local time',
+  'sculpture.alt.freelance':
+    'A twin-rail light gantry builds a screen, application layers, a relief or a server rack.',
+  'sculpture.alt.projects-intro':
+    'Focus a project to change the loom. Galaxy synchronizes threads, Ludora alternates groups and MagNotes weaves branching links.',
+  'sculpture.alt.ludora':
+    'Three games share a rotating frame. Four connected discs win, taking the last object wins Nim and each Lights Out press flips a cross until all lights are off.',
+  'sculpture.alt.magnotes':
+    'Signals rise from suspended roots. Three branches carry the notes Observe, Connect and Share. They stay linked across the canvas, status columns and timeline.',
+  'sculpture.alt.imagegeneratorlocal':
+    'A cloud of pixels gathers into a landscape of cut layers, then shifts through three variants.',
+  'sculpture.alt.opensource':
+    'A mounted lens moves from page to page, spots a broken link, then confirms its repair.',
+  'folio.approach.build': '01 / Design',
+  'folio.approach.connect': '02 / Orchestrate',
+  'folio.approach.deliver': '03 / Test',
   'folio.stack.lens': 'Read the skills through a product',
   'folio.stack.all': 'The whole system',
   'folio.stack.status': 'families connected to',
@@ -503,114 +434,11 @@ const en: Dict = {
   'folio.contact.edition': 'AG / Correspondence',
   'folio.contact.context': 'Starting point',
   'folio.contact.clear': 'Clear this choice',
-  'resilience.open': 'Experiment with resilience diagnosis',
-  'resilience.loading': 'Opening the instrument…',
-  'resilience.error':
-    'Instrument unavailable. The diagram and evidence remain accessible.',
-  'execution.open': 'Operate the execution chain',
-  'execution.loading': 'Setting up the instrument…',
-  'execution.error':
-    'Instrument unavailable. The diagram and evidence remain accessible.',
-  'knowledge.open': 'Connect ideas, change perspective',
-  'knowledge.loading': 'Opening the workshop…',
-  'knowledge.error':
-    'Workshop unavailable. The diagram and evidence remain accessible.',
-  'syncLab.open': 'Experiment with multiplayer',
-  'syncLab.loading': 'Setting up the board…',
-  'syncLab.error':
-    'Simulation unavailable. The diagram and evidence remain accessible.',
-  'observatory.open': 'Experiment with scale',
-  'observatory.loading': 'Opening the instrument…',
-  'observatory.error':
-    'Instrument unavailable. The diagram and evidence remain accessible.',
-  'observatory.intro':
-    'Neptune stays fixed. Unfold the distances: Earth moves closer to the Sun. The dashed line marks its proportional position.',
-  'observatory.formula': 'Displayed radius ∝ distance raised to',
-  'observatory.exponent': 'exponent',
-  'observatory.control': 'Unfold the distances',
-  'observatory.compressed': 'Compressed scale',
-  'observatory.proportional': 'Proportional scale',
-  'observatory.table': 'The same data, two ways of seeing',
-  'observatory.body': 'Reference',
-  'observatory.distance': 'a (AU)',
-  'observatory.display': 'Displayed radius',
-  'observatory.earth': 'Earth',
-  'observatory.jupiter': 'Jupiter',
-  'observatory.neptune': 'Neptune',
-  'observatory.reading': 'Earth · displayed radius',
-  'observatory.reference': 'proportional',
-  'observatory.note':
-    'Rounded J2000 semi-major axes; Earth ≈ Earth–Moon barycentre. Alignment and sizes are symbolic, not current positions. This compression law illustrates the trade-off; it does not reproduce the Galaxy engine.',
-  'observatory.source': 'Data: NASA / JPL, table 1',
   'contact.subject': 'Project',
-  'plaque.identity.name': 'AG medallion',
-  'plaque.identity.note': 'A clock that becomes a signature.',
-  'plaque.stack.name': 'Modular cube',
-  'plaque.stack.note': 'Four modules, one system.',
-  'plaque.solutions.name': 'Monolith',
-  'plaque.solutions.note': 'Four blocks, four ways to step in.',
-  'plaque.selection.name': 'Three seals',
-  'plaque.selection.note': 'Three products to explore.',
-  'plaque.rack.name': 'Dispenser',
-  'plaque.rack.note': 'Three bays, three products to explore.',
-  'plaque.galaxy.name': 'Astrolabe',
-  'plaque.galaxy.note': 'The scale of the solar system.',
-  'plaque.orbits.name': 'Three orbits',
-  'plaque.orbits.note':
-    'Earth, Jupiter and Neptune. Accelerated time, enlarged bodies and stylised distances.',
-  'plaque.spiral.name': 'Spiral galaxy',
-  'plaque.spiral.note':
-    'From star clusters to dust lanes. Explore the spiral to change scale.',
-  'plaque.table.name': 'Scale table',
-  'plaque.table.note':
-    'From a world to a system, from a system to a star: a graphic reading of scale.',
-  'plaque.salle0.name': 'Rules room',
-  'plaque.salle0.note':
-    'A replayed Connect 4 game: one module per game, one shared layer.',
-  'plaque.salle1.name': 'Rules room',
-  'plaque.salle1.note':
-    'A replayed Nim game: one module per game, one shared layer.',
-  'plaque.salle2.name': 'Rules room',
-  'plaque.salle2.note':
-    'A solved Lights Out grid: one module per game, one shared layer.',
-  'plaque.ludora.name': 'Die and board',
-  'plaque.ludora.note': 'One shared engine, distinct games.',
-  'plaque.moteur.name': 'Projection engine',
-  'plaque.moteur.note':
-    'One model, three readings: canvas, Kanban, timeline. Fictional data.',
-  'plaque.magnotes.name': 'Grimoire and notes',
-  'plaque.magnotes.note': 'Free-form notes, one shared structure.',
-  'review007.aigen':
-    'Demonstration sculpture: a request enters a task register, then reaches a local agent and a computing area. The relief illustrates processing, not an actual generated result.',
-  'review007.siteguardian':
-    'Demonstration sculpture: nine fictional pages retain their states and evidence, while a register shows successive observations. Acknowledgment is not resolution. In lab mode, only the monitored service receives its state.',
-  'review007.contact':
-    'A hinged sheet slides into an open envelope, then an AG seal approaches its front. Contact options remain available below.',
-  'plaque.aigen.name': 'The reveal',
-  'plaque.aigen.note':
-    'From browser to compute: an interpretation, not a measurement.',
-  'plaque.siteguardian.name': 'The lookout',
-  'plaque.siteguardian.note':
-    'The lens checks the flagged page again to confirm recovery.',
-  'plaque.studies.name': 'Eye and lens',
-  'plaque.studies.note': 'Observe, verify, correct.',
-  'plaque.signature.name': 'The letter',
-  'plaque.signature.note':
-    'The letter folds away and the AG initials light up on the flap.',
-  'plaque.contact.name': 'Correspondence',
-  'plaque.contact.note': 'Midnight blue · illuminated AG signature',
   'boot.skip': 'View the portfolio',
-  'github.loading': 'GitHub · loading…',
-  'github.fallback': 'View GitHub profile',
-  'github.repo.one': 'public repo',
-  'github.repo.other': 'public repos',
-  'github.follower.one': 'follower',
-  'github.follower.other': 'followers',
-  'github.latest': 'Latest activity',
   'hero.tag.1': 'Full-stack developer',
   'hero.tag.2': 'AI-assisted product engineering',
   'hero.cta.projects': 'Explore my projects',
-  'hero.projects': 'Jump to a project',
   'hero.cue': 'Approach',
   'hero.cue.aria': 'Scroll to the approach',
   'hero.cta.contact': 'Contact me',
@@ -626,17 +454,13 @@ const en: Dict = {
   'intro.kicker': 'Self-taught developer',
   'intro.title': 'I learned to code by building my own tools.',
   'intro.facts.aria': 'What sets me apart',
-  'intro.fact.1.title': 'Learning by building',
   'intro.fact.1.text':
     'I start from the need and the user journey, then pick the technology, not the other way round.',
-  'intro.fact.2.title': 'Directing agents',
   'intro.fact.2.text':
     'I direct AI agents with written briefs, acceptance criteria and a separate review. The decisions stay mine.',
-  'intro.fact.3.title': 'Going live',
   'intro.fact.3.text':
-    'This site runs more than 750 automated tests. Its journeys are replayed on Chromium and WebKit, by keyboard and with reduced motion.',
+    'Every version of this site goes back through its tests and full journeys on Chromium and WebKit, by keyboard and with reduced motion.',
   'intro.link': 'View my projects',
-  'project.label': 'Case study',
   'project.capture': 'Preview',
   'project.problem': 'Context',
   'project.role': 'Contribution',
@@ -651,17 +475,18 @@ const en: Dict = {
   'studies.title': 'An AI studio on your PC',
   'studies.lead':
     'How do you generate your first image without opening a terminal?',
-  'studies.architecture': 'Architecture · conceptual flow',
-  'studies.more': 'View context, evidence and limitations',
+  'opensource.kicker': 'Open source contributions',
+  'opensource.title': 'I trace bugs to their cause',
+  'opensource.lead':
+    'When a tool I use gets something wrong, I isolate the case and document it. Here is what each project did with it.',
+  'opensource.note':
+    'Investigated with AI agents, then reviewed and verified by me before publishing.',
   'stack.kicker': 'Technologies',
   'stack.title': 'From interface to deployment',
-  'stack.lead': 'From browser to compute engine.',
   'stack.part.interface': 'Interfaces',
   'stack.part.realtime': '3D and interaction',
   'stack.part.data': 'Services and data',
   'stack.part.deploy': 'Testing and deployment',
-  'stack.proof': 'See these stacks in action:',
-  'stack.studies': 'additional studies',
   'stack.family.interface':
     'I use React and TypeScript to display the same notes on a freeform board, in a calendar or in columns.',
   'stack.family.realtime':
@@ -694,8 +519,6 @@ const en: Dict = {
     'I connect your tools through APIs and automate testing and deployment.',
   'projects.threshold.kicker': 'Selected work',
   'projects.threshold.title': 'Three projects to try.',
-  'projects.threshold.lead':
-    'Explore the solar system, play together or organise your notes.',
   'projects.threshold.aria': 'Explore the products',
   'contact.title': 'Let’s discuss your project',
   'contact.lead':
@@ -725,11 +548,7 @@ const en: Dict = {
   'contact.copied': 'Address copied',
   'contact.copy.manual': 'Copy the selected text',
   'lang.toggle': 'FR',
-  'lang.toggle.aria': 'Switch the site to French',
-  'arch.interface': 'Interface',
-  'arch.realtime': '3D & interaction',
-  'arch.data': 'Services & data',
-  'arch.deploy': 'Delivery & quality',
+  'lang.toggle.aria': 'FR, switch the site to French',
   'rail.aria': 'Section navigation',
   'rail.open': 'Contents',
   'rail.act.intention': 'I · Profile',
@@ -738,11 +557,12 @@ const en: Dict = {
   'rail.act.correspondence': 'IV · Contact',
   'rail.stack': 'Skills',
   'rail.top': 'Home',
+  'rail.opensource': 'Open source',
   'rail.studies': 'AIGen',
   'stack.techs': 'Technologies used',
   'palette.hint': 'Commands',
   'palette.aria': 'Open command palette',
-  'palette.placeholder': 'Jump to a section, a project, a link…',
+  'palette.placeholder': 'Section, project, technology…',
   'palette.empty': 'No results.',
   'palette.group.nav': 'Navigation',
   'palette.group.projects': 'Projects',
@@ -752,7 +572,6 @@ const en: Dict = {
   'controls.bg': '3D scene',
   'controls.mouse': 'Reactive relief',
   'controls.ambiance': '3D motion',
-  'controls.intensity': 'Background intensity',
   'controls.transition': 'Scroll transition',
   'controls.transition.story': 'Story (default)',
   'controls.transition.random': 'Random',
@@ -785,15 +604,15 @@ const en: Dict = {
   'colophon.clock.title': 'A single clock',
   'colophon.clock.text':
     'Scrolling, animation and rendering share one GSAP loop, which also drives Lenis smooth scrolling.',
-  'colophon.blender.title': 'Sculptures generated in Blender',
-  'colophon.blender.text':
-    'The objects in the story are built by Python scripts for Blender, then exported as glTF.',
+  'colophon.sculptures.title': 'Sculptures written in code',
+  'colophon.sculptures.text':
+    'The eleven sculptures in the story are assembled piece by piece in the browser. No 3D model is downloaded.',
   'colophon.access.title': 'Readable without WebGL',
   'colophon.access.text':
     'Without 3D, the content remains a complete HTML document. Reduced motion is respected throughout, and everything works by keyboard.',
   'colophon.tests.title': 'Checked before every release',
   'colophon.tests.text':
-    'More than 750 unit tests, then Playwright journeys on Chromium and WebKit, on desktop and emulated mobile.',
+    'Unit tests, then full Playwright journeys on Chromium and WebKit: desktop, emulated phones, keyboard and reduced motion.',
   'colophon.agents.title': 'Built with AI agents',
   'colophon.agents.text':
     'I write the briefs and acceptance criteria. Agents implement, then I review, verify and decide.',
@@ -805,20 +624,11 @@ const en: Dict = {
   'action.github': 'Open GitHub',
   'action.linkedin': 'Open LinkedIn',
   'action.email': 'Send an email',
-  'action.share': 'Share this case study',
-  'action.shared': 'Link copied',
-  'freelance.card.product.note': 'Content → design → go live.',
-  'freelance.card.system.note': 'Need → interface → API → data.',
-  'freelance.card.automation.note': 'Data → scene → interaction.',
-  'freelance.card.delivery.note': 'Documented handover, no on-call support.',
-  'solutions.shape.label': 'The material takes the shape of each service',
+  'action.print': 'Print or save as PDF',
   'solutions.shape.0': 'Interfaces',
   'solutions.shape.1': 'Full-stack',
   'solutions.shape.2': '3D',
   'solutions.shape.3': 'Backend',
-  'solutions.shape.status': 'Shape shown:',
-  'solutions.shape.skip': 'Skip to result',
-  'solutions.shape.replay': 'Replay the build',
 };
 
 export const DICTIONARIES: Record<Locale, Dict> = { fr, en };

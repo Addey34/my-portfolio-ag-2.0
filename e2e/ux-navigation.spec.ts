@@ -1,5 +1,5 @@
-﻿import { expect, test } from '@playwright/test';
-import { openRail } from './scroll-settle';
+import { expect, test } from '@playwright/test';
+import { openRail, waitForScrollEnd } from './scroll-settle';
 
 for (const [width, height] of [
   [360, 800],
@@ -19,7 +19,7 @@ for (const [width, height] of [
       await page.goto('/');
       await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
       const rail = page.locator('.rail');
-      if (width <= 860) {
+      if (width <= 980) {
         const box = await rail.boundingBox();
         expect(box).not.toBeNull();
         expect(box!.height).toBeLessThanOrEqual(57);
@@ -55,7 +55,7 @@ for (const [width, height] of [
       await page.evaluate(() => window.scrollTo(0, 0));
       const chapter = page.locator('.rail__dot[data-rail="stack"]');
       await openRail(page);
-      if (isMobile && width <= 860) {
+      if (isMobile && width <= 980) {
         await chapter.tap();
       } else {
         await chapter.click();
@@ -131,6 +131,96 @@ test('barre de navigation, sommaire et raccourcis', async ({
   await activate('#lang-toggle');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.rail')).toHaveAccessibleName(/navigation/i);
+});
+
+test('un lien interne emmène aussi le focus à destination', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  const press = async (selector: string) => {
+    await page.locator(selector).first().focus();
+    await page.keyboard.press('Enter');
+  };
+  const rail = async () => {
+    await openRail(page);
+    await press('[data-rail="ludora"]');
+  };
+  const palette = async () => {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('magnotes');
+    await page.keyboard.press('Enter');
+  };
+  for (const [go, id] of [
+    [() => press('.hero__cta--primary'), 'projects-intro'],
+    [() => press('.hud__btn--link[href="#contact"]'), 'contact'],
+    [rail, 'ludora'],
+    [palette, 'magnotes'],
+    [() => press('.wordmark'), 'top'],
+  ] as const) {
+    await go();
+    const title = page.locator(`#${id}`).locator('h1, h2, h3').first();
+    await expect(title, id).toBeFocused();
+    await waitForScrollEnd(page);
+    await expect(title, id).toBeInViewport();
+    // Tab continue dans le chapitre ; Safari n'y mène que par Option+Tab.
+    if (browserName !== 'chromium') continue;
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(
+        (chapter) =>
+          document.getElementById(chapter)!.contains(document.activeElement),
+        id
+      ),
+      id
+    ).toBe(true);
+  }
+});
+
+test('l’aimantation des chapitres ne sort jamais le focus de l’écran', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(120_000);
+  // Sur ce format, plusieurs liens de bas de carte tombent dans la zone d'aimantation.
+  if (!isMobile) await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  // Une première touche : le navigateur sait que la visite se fait au clavier.
+  await page.keyboard.press('Tab');
+  for (const link of await page
+    .locator('.approach-route, .offer-card a, .chapter__exhibit')
+    .all()) {
+    await link.focus();
+    await waitForScrollEnd(page);
+    // L'aimantation se décide après 180 ms d'immobilité.
+    await page.waitForTimeout(300);
+    await waitForScrollEnd(page);
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 0.95 });
+  }
+});
+
+test('palette : trouve sans accent et par technologie', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  await page.locator('#palette-open').click();
+  const input = page.locator('.palette__input');
+  const items = page.locator('.palette__item');
+  await input.fill('competences');
+  await expect(items).toHaveText([/^Compétences/]);
+  // Une technologie mène aux compétences et aux projets qui l'emploient.
+  await input.fill('mongodb');
+  await expect(items).toHaveText(['Compétences MongoDB', 'MagNotes MongoDB']);
+  await input.fill('cobol');
+  await expect(items).toHaveCount(0);
+  await expect(page.locator('.palette__empty')).toHaveText('Aucun résultat.');
+  await input.fill('nakama');
+  await items.filter({ hasText: 'Ludora' }).click();
+  await expect(page).toHaveURL(/#ludora$/);
+  await expect(page.locator('.palette')).toBeHidden();
 });
 
 test('colophon : contact, palette, fermeture et retour du focus', async ({

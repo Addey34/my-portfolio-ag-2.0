@@ -1,10 +1,11 @@
-﻿import {
+import {
   PUBLIC_STUDIES,
   PROJECTS,
   type Project,
   type CaseStudy,
 } from '../src/content/projects';
 import { catalogText } from '../src/content/catalogText';
+import { CONTRIBUTIONS } from '../src/content/contributions';
 import type { Locale } from '../src/i18n/dictionary';
 
 export const escape = (value: string): string =>
@@ -23,14 +24,9 @@ export function catalogHtml(
 ) {
   const ui = (key: string) =>
     `data-i18n="${escape(key)}">${escape(translate(key))}`;
-  const copy = (entry: Project | CaseStudy, key: string) => {
+  const copy = (entry: { id: string }, key: string) => {
     const ref = entry.id + '.' + key;
     return `data-catalog="${escape(ref)}">${escape(catalogText(ref, locale))}`;
-  };
-  const inspection = (kind: string) => {
-    const describe = kind === 'galaxy' || kind === 'stack';
-    const id = 'description-' + kind;
-    return `<span class="inspection-entry"><button type="button" class="inspection-launch" disabled data-explore="${kind}" ${describe ? `aria-describedby="${id}"` : ''} aria-expanded="false" aria-controls="inspection-panel" ${ui('inspect.launch.' + kind)}</button>${describe ? `<span hidden id="${id}" ${ui('inspect.describe.' + kind)}</span>` : ''}<span class="inspection-availability" hidden ${ui('inspect.fallback')}</span></span>`;
   };
   const href = (value: string) =>
     `href="${escape(value)}"${value.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
@@ -57,7 +53,7 @@ export function catalogHtml(
       p
     ) => `<article id="${p.id}" class="chapter" data-layout="${p.id}" style="--chapter-accent:${escape(p.accent)}"><div class="chapter__inner"><div class="chapter__panel-shell"><div class="chapter__panel" data-reveal-panel>
     <div class="chapter__beat chapter__beat--context"><header class="chapter__head"><div class="chapter__meta"><span class="chapter__status" ${copy(p, 'status')}</span></div>
-    <h3 class="chapter__name">${escape(p.name)}</h3><p class="chapter__tagline" ${copy(p, 'tagline')}</p>${inspection(p.id)}</header>${exhibit(p)}</div>
+    <h3 class="chapter__name">${escape(p.name)}</h3><p class="chapter__tagline" ${copy(p, 'tagline')}</p></header>${exhibit(p)}</div>
     <div class="chapter__beat chapter__beat--outcome">${ledger(p, ['problem', 'role', 'challenge', 'decision', 'result', 'evidence'], 'proof.')}
     ${stack(p)}
     <div class="chapter__links">${links(p)}${p.linkNote ? `<p class="chapter__link-note" ${copy(p, 'linkNote')}</p>` : ''}</div></div></div></div></div></article>`
@@ -77,5 +73,12 @@ export function catalogHtml(
     <p class="study__summary" ${copy(s, 'summary')}</p><p class="study__highlight" ${copy(s, 'highlight')}</p>${ledger(s, ['problem', 'role', 'decision', 'evidence'])}
     <p class="study__limit"><span ${ui('project.limit')}</span> — <span ${copy(s, 'limit')}</span></p>${stack(s)}<p class="chapter__link-note" ${copy(s, 'note')}</p><nav class="study__links" aria-label="${escape(s.name)}">${links(s)}</nav></article>`
   ).join('');
-  return { projects: threshold + chapters, studies, inspection, lenses };
+  const contributions = CONTRIBUTIONS.map(
+    (
+      c
+    ) => `<li class="finding" data-outcome="${c.outcome}" data-reveal><p class="finding__source"><strong>${escape(c.project)}</strong><span class="finding__status" ${copy(c, 'status')}</span></p>
+    <h3 class="finding__title" ${copy(c, 'title')}</h3><p class="finding__text" ${copy(c, 'text')}</p>
+    <p class="finding__links">${c.links.map((link, i) => `<a ${href(link.href)} ${copy(c, 'links.' + i + '.label')}</a>`).join(' ')}</p></li>`
+  ).join('');
+  return { projects: threshold + chapters, studies, lenses, contributions };
 }

@@ -1,16 +1,9 @@
 import { openRail, waitForScrollEnd } from './scroll-settle';
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { requireDevSources } from './dev-sources';
 
 interface ArtWorld {
-  state: {
-    scene: string;
-    transition: number;
-    clockAgProgress: number;
-    identityStackProgress: number;
-  };
-  world: { position: { y: number }; scale: { x: number } };
+  state: { scene: string };
   getRenderDiagnostics(): {
     calls: number;
     triangles: number;
@@ -68,18 +61,6 @@ test('trois passages : composition, retour et navigation tactile', async ({
       window.mobileArt.readyMs = performance.now();
     });
   });
-  // Référence visuelle reproductible, sans réécrire les fichiers de travail.
-  if (process.env.MOBILE_ART_REFERENCE === '1') {
-    const css = execFileSync(
-      'git',
-      ['show', 'd0b67ae90091f0de39381329c32ed9594cd088a2:src/style.css'],
-      { encoding: 'utf8' }
-    );
-    await page.route('**/src/style.css*', async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: css, contentType: 'text/css' });
-    });
-  }
   await page.route('**/src/visual/StoryWorld3D.ts*', async (route) => {
     const response = await route.fetch();
     const body = await response.text();
@@ -134,13 +115,7 @@ test('trois passages : composition, retour et navigation tactile', async ({
       );
     }, position);
     // L'aimantation peut ajuster le repère : on observe sa pose finale réelle.
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => window.mobileArt.world?.state.transition ?? 1),
-        { timeout: 15000 }
-      )
-      .toBeGreaterThan(0.98);
+    await waitForScrollEnd(page, 15000);
     await page.screenshot({
       path: testInfo.outputPath(`${label}.png`),
       scale: 'css',
@@ -152,10 +127,7 @@ test('trois passages : composition, retour et navigation tactile', async ({
           name,
           scrollY,
           scene: world.state.scene,
-          clock: world.state.clockAgProgress,
-          stack: world.state.identityStackProgress,
-          objectY: world.world.position.y,
-          scale: world.world.scale.x,
+          story: window.__journey!.state(),
           render: world.getRenderDiagnostics(),
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
@@ -191,13 +163,6 @@ test('trois passages : composition, retour et navigation tactile', async ({
           timeout: 15000,
         })
         .toBe(id);
-      await expect
-        .poll(
-          () =>
-            page.evaluate(() => window.mobileArt.world?.state.transition ?? 0),
-          { timeout: 15000 }
-        )
-        .toBeGreaterThan(0.98);
       // Lenis peut rester sur « native » après un recalcul de ScrollTrigger
       // (défilement natif de vitesse nulle) : seule l'immobilité réelle compte.
       await expect

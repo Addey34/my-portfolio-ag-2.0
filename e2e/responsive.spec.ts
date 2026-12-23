@@ -1,10 +1,7 @@
 import { expect, test as base } from '@playwright/test';
+import { journey, letterFormed } from './journey';
 import { openRail, waitForScrollEnd } from './scroll-settle';
 import { SKILL_FAMILIES } from '../src/content/skills';
-
-/** Modèles .glb du parcours historique : le parcours modulaire publié construit ses sculptures en code. */
-const LEGACY_GLB =
-  'Parcours historique (horloge, lampe, suspension, lettre en .glb) : le parcours modulaire publié ne charge plus ces modèles.';
 
 /**
  * Les parcours mesurent des positions 3D : l'écran d'attente, qui couvre la page
@@ -34,6 +31,7 @@ const sections = [
   'ludora',
   'magnotes',
   'studies',
+  'opensource',
   'contact',
 ];
 
@@ -395,37 +393,22 @@ test('le rail marque les étapes traversées et suit le retour', async ({
   await expect(page.locator('.rail__dot.is-complete')).toHaveCount(0);
 });
 
-test('la lettre 3D reste visible lorsque le formulaire de contact est ouvert', async ({
+test('la lettre 3D reste visible à côté du formulaire de contact ouvert', async ({
   page,
   isMobile,
 }, testInfo) => {
-  test.skip(true, LEGACY_GLB);
-  test.setTimeout(60000);
-  const letter = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/contact_letter.glb')
-  );
-  await page.goto('/?capture=contact#contact');
-  expect((await letter).ok()).toBe(true);
-  await expect(page.locator('.contact__form-toggle')).toBeVisible();
-  await page.waitForTimeout(5000);
+  test.skip(isMobile, 'Sculpture au-dessus du texte : elle défile avec lui.');
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?trace#contact');
+  await expect.poll(() => letterFormed(page), { timeout: 60_000 }).toBe(true);
   await page.locator('.contact__form-toggle').click();
   await expect(page.locator('#contact-form')).toBeVisible();
-  await page.waitForTimeout(700);
-  const size = page.viewportSize();
-  if (!size) throw new Error('Taille du navigateur indisponible');
-  const clip = isMobile
-    ? {
-        x: Math.round(size.width * 0.64),
-        y: Math.round(size.height * 0.24),
-        width: Math.round(size.width * 0.36),
-        height: Math.round(size.height * 0.25),
-      }
-    : {
-        x: Math.round(size.width * 0.64),
-        y: Math.round(size.height * 0.32),
-        width: Math.round(size.width * 0.3),
-        height: Math.round(size.height * 0.42),
-      };
+  await waitForScrollEnd(page);
+  const story = await journey(page);
+  if (!story) throw new Error('Récit indisponible');
+  const { left, right, top, bottom } = story.box;
+  const clip = { x: left, y: top, width: right - left, height: bottom - top };
   await page.screenshot({ path: testInfo.outputPath('contact-form-3d.png') });
   const visible = await page.screenshot({ clip });
   await page.locator('#world-3d').evaluate((canvas: HTMLElement) => {
@@ -462,7 +445,7 @@ test('la lettre 3D reste visible lorsque le formulaire de contact est ouvert', a
     },
     [visible.toString('base64'), hidden.toString('base64')]
   );
-  expect(changedPixels).toBeGreaterThan(100);
+  expect(changedPixels).toBeGreaterThan(5000);
 });
 
 test('le fil de progression est centré sur les repères du rail', async ({
@@ -491,26 +474,22 @@ test('le fil de progression est centré sur les repères du rail', async ({
   expect(Math.max(...alignment.distances)).toBeLessThan(1);
 });
 
-test('le contenu reste lisible si un objet 3D ne charge pas', async ({
+test('le contenu reste lisible si la scène 3D ne se télécharge pas', async ({
   page,
 }, testInfo) => {
-  await page.route('**/models/galaxy_astrolabe.glb{,.gz}', (route) =>
-    route.abort()
-  );
+  await page.route(/\/StoryWorld3D[.-]/, (route) => route.abort());
   await page.goto('/');
   await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
-  await expect(page.locator('.rail__dot[data-rail="galaxy"]')).toBeAttached();
-  await page.evaluate(() => {
-    const link = document.querySelector<HTMLAnchorElement>(
-      '.rail__dot[data-rail="galaxy"]'
-    );
-    if (!link) throw new Error('Navigation Galaxy introuvable');
-    link.click();
+  // La page reprend sa mise en page sans sculpture : plus de place réservée.
+  await expect(page.locator('html')).not.toHaveAttribute('data-journey');
+  await openRail(page);
+  await page.locator('.rail__dot[data-rail="galaxy"]').click();
+  await expect(page.locator('#galaxy .chapter__name')).toBeInViewport({
+    timeout: 15000,
   });
-  await expect(page.locator('#galaxy')).toBeInViewport({ timeout: 15000 });
-  await page.waitForTimeout(1000);
+  await waitForScrollEnd(page);
   await page.screenshot({
-    path: testInfo.outputPath('galaxy-sans-modele.png'),
+    path: testInfo.outputPath('galaxy-sans-scene.png'),
   });
 });
 
@@ -539,137 +518,111 @@ test('passage Ludora vers MagNotes et retour', async ({ page }, testInfo) => {
   }
 });
 
-test('l’horloge se déploie en stacks et se reforme au retour', async ({
-  page,
-}, testInfo) => {
-  test.skip(true, LEGACY_GLB);
+test('aucun débordement du petit mobile au grand bureau', async ({ page }) => {
   test.setTimeout(120_000);
-  const assemblyResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/clock_breakup.glb')
-  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  expect((await assemblyResponse).ok()).toBe(true);
-  await expect(page.locator('#stack')).toBeAttached();
-  for (const [step, viewportPosition] of [
-    0.82, 0.5, 0.35, 0.18, 0.35, 0.5, 0.82,
-  ].entries()) {
-    await page.evaluate((position) => {
-      const section = document.querySelector('#stack');
-      if (!section) throw new Error('Section Système introuvable');
-      const top = section.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top - innerHeight * position);
-    }, viewportPosition);
-    await page.waitForTimeout(450);
-    await page.screenshot({
-      path: testInfo.outputPath(`ag-systeme-${step}.png`),
-    });
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    ).toBeLessThanOrEqual(1);
-  }
-});
-
-test('médaillon AG devient horloge et retrouve AG au retour', async ({
-  page,
-}, testInfo) => {
-  test.skip(true, LEGACY_GLB);
-  test.setTimeout(180_000);
-  const modelResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
-  );
-  const lampResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
-  );
-  const pendantResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/pendant.glb')
-  );
-  await page.goto('/');
-  expect((await modelResponse).ok()).toBe(true);
-  expect((await lampResponse).ok()).toBe(true);
-  expect((await pendantResponse).ok()).toBe(true);
-  await expect(page.locator('#world-3d')).toBeVisible();
-  await page.waitForTimeout(1400);
-  await page.screenshot({ path: testInfo.outputPath('horloge-hero.png') });
-  if (page.viewportSize()!.width <= 980) {
-    await expect(page.locator('.hero__inner')).toBeVisible();
-  }
-  for (const [step, position] of [0.92, 0.62, 0.32, 0.62, 0.92].entries()) {
-    await page.evaluate((viewportPosition) => {
-      const section = document.querySelector('#intro');
-      if (!section) throw new Error('Introduction introuvable');
-      const top = section.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top - innerHeight * viewportPosition);
-    }, position);
-    await page.waitForTimeout(500);
-    await page.screenshot({
-      path: testInfo.outputPath(`horloge-ag-${step}.png`),
-    });
-    if (
-      page.viewportSize()!.width <= 980 &&
-      page.viewportSize()!.height > 740
-    ) {
-      await expect(page.locator('.hero__inner')).toBeHidden();
-    }
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    ).toBeLessThanOrEqual(1);
-  }
-  if (page.viewportSize()!.width <= 860 && page.viewportSize()!.height <= 740) {
-    await page.evaluate(() => {
-      const top = document.querySelector('#top')!;
-      window.scrollTo(0, top.getBoundingClientRect().bottom + scrollY + 80);
-    });
-    await expect(page.locator('.hero__inner')).toBeHidden();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.hero__inner')).toBeVisible();
-  }
-});
-
-test('suspension alignée du petit mobile au bureau', async ({
-  page,
-}, testInfo) => {
-  test.skip(true, LEGACY_GLB);
-  test.setTimeout(180_000);
-  const lampResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/lamp.glb')
-  );
-  await page.goto('/');
-  expect((await lampResponse).ok()).toBe(true);
-  await expect(page.locator('#world-3d')).toBeVisible();
+  await expect(page.locator('.rail__dot[data-rail="top"]')).toBeAttached();
   for (const [width, height] of [
-    [320, 720],
+    [320, 568],
     [390, 844],
+    [667, 375],
     [768, 1024],
-    [860, 800],
-    [900, 800],
     [980, 800],
     [981, 800],
-    [1100, 800],
-    [1101, 800],
-    [1280, 720],
+    [1200, 800],
+    [1440, 900],
+    [2560, 1440],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(500);
-    await page.screenshot({
-      path: testInfo.outputPath(`suspension-${width}.png`),
-    });
+    await page.waitForTimeout(250);
+    const wide = await page.evaluate(() =>
+      [...document.querySelectorAll('main section, main section *')]
+        .filter((element) => {
+          const { left, right, width } = element.getBoundingClientRect();
+          return (
+            width > 0 &&
+            (right > innerWidth + 1 || left < -1) &&
+            !element.closest('.visually-hidden, dialog, [aria-hidden="true"]')
+          );
+        })
+        .map((element) => element.id || element.className)
+    );
+    expect(wide, `${width} × ${height}`).toEqual([]);
     expect(
       await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
+        () => document.documentElement.scrollWidth - innerWidth
+      ),
+      `${width} × ${height}`
     ).toBeLessThanOrEqual(1);
   }
 });
+
+for (const path of ['/', '/en/'])
+  test(`aucun texte n’en recouvre un autre : ${path}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    await expect(page.locator('.rail__dot[data-rail="top"]')).toBeAttached();
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [640, 420],
+      [768, 1024],
+      [981, 720],
+      [1100, 800],
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const crossed = await page.evaluate(() => {
+        const found: string[] = [];
+        for (const section of document.querySelectorAll(
+          'main > .section, .chapter, .project-threshold'
+        )) {
+          const lines: { box: DOMRect; owner: Element; text: string }[] = [];
+          const texts = document.createTreeWalker(
+            section,
+            NodeFilter.SHOW_TEXT
+          );
+          while (texts.nextNode()) {
+            const text = texts.currentNode.textContent?.trim();
+            const owner = texts.currentNode.parentElement;
+            if (!text || !owner?.checkVisibility()) continue;
+            // Les lettres du nom se touchent ; une ellipse coupe sans recouvrir.
+            if (
+              owner.closest(
+                '.hero__title, .visually-hidden, dialog, details'
+              ) ||
+              getComputedStyle(owner).textOverflow === 'ellipsis'
+            )
+              continue;
+            const range = document.createRange();
+            range.selectNodeContents(texts.currentNode);
+            for (const box of range.getClientRects())
+              lines.push({ box, owner, text: text.slice(0, 24) });
+          }
+          lines.forEach((a, index) => {
+            for (const b of lines.slice(index + 1)) {
+              const across =
+                Math.min(a.box.right, b.box.right) -
+                Math.max(a.box.left, b.box.left);
+              const down =
+                Math.min(a.box.bottom, b.box.bottom) -
+                Math.max(a.box.top, b.box.top);
+              // Deux lignes voisines se frôlent ; un vrai recouvrement mord.
+              const bite = 0.42 * Math.min(a.box.height, b.box.height);
+              if (a.owner !== b.owner && across > 1.5 && down > bite)
+                found.push(`#${section.id} : ${a.text} × ${b.text}`);
+            }
+          });
+        }
+        return found;
+      });
+      expect(crossed, `${width} × ${height}`).toEqual([]);
+    }
+  });
 
 test('récit complet au seuil tablette', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
@@ -712,133 +665,20 @@ test('récit complet au seuil tablette', async ({ page }, testInfo) => {
   }
 });
 
-test('captures des trois aiguilles aux repères réels du cadran', async ({
-  page,
-}, testInfo) => {
-  test.skip(true, LEGACY_GLB);
-  test.setTimeout(180_000);
-  const modelResponse = page.waitForResponse((response) =>
-    response.url().replace(/\.gz$/, '').endsWith('/models/clock.glb')
-  );
-  await page.goto('/');
-  expect((await modelResponse).ok()).toBe(true);
-  await expect(page.locator('#world-3d')).toBeVisible();
-  await page.clock.setFixedTime(new Date(2026, 9, 19, 12, 0, 0));
-  await page.waitForTimeout(1400);
-  for (const [label, hour, minute, second] of [
-    ['12-00-00', 12, 0, 0],
-    ['03-15-00', 3, 15, 0],
-    ['06-30-30', 6, 30, 30],
-    ['09-45-45', 9, 45, 45],
-    ['10-20-00', 10, 20, 0],
-    ['10-20-20', 10, 20, 20],
-    ['10-20-40', 10, 20, 40],
-    ['10-20-59', 10, 20, 59],
-    ['10-21-00', 10, 21, 0],
-  ] as const) {
-    await page.clock.setFixedTime(new Date(2026, 9, 19, hour, minute, second));
-    await page.waitForTimeout(450);
-    await page.screenshot({ path: testInfo.outputPath(`cadran-${label}.png`) });
-  }
-});
-
-test('atelier 3D local : repères précis et retour', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    Boolean(process.env.E2E_BASE_URL),
-    'Atelier scene-lab : outil du serveur de développement, absent d’un build.'
-  );
-  test.setTimeout(180_000);
-  await page.goto('/comparateur?scene-lab=1');
-  const lab = page.locator('.scene-lab');
-  await expect(lab).toBeVisible();
-  await expect(lab.locator('#scene-lab-metrics')).not.toHaveText(
-    'Chargement WebGL…',
-    { timeout: 30_000 }
-  );
-  const currentPercent = async () =>
-    Number(
-      (await lab.locator('#scene-lab-phase').textContent())?.replace(/\D/g, '')
-    );
-  for (const [step, percent] of [0, 25, 50, 75, 100, 75, 50, 25, 0].entries()) {
-    await lab
-      .getByRole('button', { name: String(percent), exact: true })
-      .click();
-    await expect.poll(currentPercent).toBeGreaterThanOrEqual(percent - 2);
-    await expect.poll(currentPercent).toBeLessThanOrEqual(percent + 2);
-    await page.waitForTimeout(350);
-    await page.screenshot({
-      path: testInfo.outputPath(`atelier-horloge-ag-${step}-${percent}.png`),
-    });
-  }
-  await lab.getByRole('button', { name: '50', exact: true }).click();
-  await page.waitForTimeout(350);
-  await lab.getByRole('button', { name: 'Réduire' }).click();
-  await page.screenshot({ path: testInfo.outputPath('atelier-apercu-50.png') });
-});
-
-test('comparaison des deux ouvertures avec retour au cadran', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    Boolean(process.env.E2E_BASE_URL),
-    'Atelier scene-lab : outil du serveur de développement, absent d’un build.'
-  );
-  test.setTimeout(240_000);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/comparateur?scene-lab=1');
-  const lab = page.locator('.scene-lab');
-  await expect(page.locator('#world-3d')).toBeVisible();
-  for (const variant of ['ag', 'direct'] as const) {
-    await lab.locator(`[data-opening="${variant}"]`).click();
-    await expect(lab.locator(`[data-opening="${variant}"]`)).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    for (const percent of [0, 25, 50, 75, 100, 0]) {
-      await lab.locator('#scene-lab-opening').fill(String(percent));
-      await expect
-        .poll(() =>
-          lab
-            .locator('#scene-lab-opening-phase')
-            .textContent()
-            .then((value) => Number(value?.replace(/\D/g, '')))
-        )
-        .toBeGreaterThanOrEqual(percent - 2);
-      await page.waitForTimeout(250);
-      await lab.locator('#scene-lab-collapse').evaluate((button) => {
-        (button as HTMLButtonElement).click();
-      });
-      if (percent !== 0 || variant === 'direct') {
-        await page.screenshot({
-          path: testInfo.outputPath(`ouverture-${variant}-${percent}.png`),
-        });
-      }
-      await lab.locator('#scene-lab-collapse').evaluate((button) => {
-        (button as HTMLButtonElement).click();
-      });
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth -
-            document.documentElement.clientWidth
-        )
-      ).toBeLessThanOrEqual(1);
-    }
-  }
-  expect(errors).toEqual([]);
-});
-
-test('les quatre passages complémentaires suivent le scroll dans les deux sens', async ({
+test('les passages complémentaires suivent le scroll dans les deux sens', async ({
   page,
 }, testInfo) => {
   test.setTimeout(180_000);
   await page.goto('/');
   await expect(page.locator('#contact')).toBeAttached();
   await page.waitForLoadState('networkidle');
-  for (const section of ['freelance', 'projects-intro', 'studies', 'contact']) {
+  for (const section of [
+    'freelance',
+    'projects-intro',
+    'studies',
+    'opensource',
+    'contact',
+  ]) {
     for (const [step, position] of [0.82, 0.5, 0.18, 0.5, 0.82].entries()) {
       await page.evaluate(
         ({ target, viewportPosition }) => {
@@ -916,21 +756,11 @@ test('tableau MagNotes placé entre les panneaux', async ({
 
 test('contenu utilisable avec mouvement réduit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  if (page.viewportSize()!.width <= 980) {
-    await page.goto('/');
-    await expect(page.locator('.hero__inner')).toBeVisible();
-    await page.evaluate(() => {
-      const top = document.querySelector('#top')!;
-      const lowScreen = innerWidth <= 860 && innerHeight <= 740;
-      window.scrollTo(
-        0,
-        lowScreen ? top.getBoundingClientRect().bottom + scrollY + 80 : 100
-      );
-    });
-    await expect(page.locator('.hero__inner')).toBeHidden();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.hero__inner')).toBeVisible();
-  }
+  await page.goto('/');
+  await expect(page.locator('.hero__inner')).toBeVisible();
+  // Rien ne s'efface pendant la lecture : le texte défile, simplement.
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(page.locator('.hero__inner')).toBeVisible();
   await page.goto('/#magnotes');
   await expect(page.locator('#magnotes')).toBeAttached();
   await expect(page.locator('#magnotes h3')).toBeVisible();
@@ -1023,6 +853,7 @@ test('captures de finition des scènes principales', async ({
     'ludora',
     'magnotes',
     'studies',
+    'opensource',
     'contact',
   ]) {
     await page.goto(`/?capture=${section}#${section}`);
@@ -1073,351 +904,8 @@ test('captures des projets après installation de la scène sur WebKit', async (
   }
 });
 
-test('prototype mobile compact : parcours et captures des projets', async ({
-  page,
-  isMobile,
-}, testInfo) => {
-  test.skip(
-    !process.env.RUN_STARTUP_EXPERIMENTS || !isMobile,
-    'Prototype mobile lancé à la demande.'
-  );
-  test.setTimeout(120_000);
-  await page.addInitScript(() =>
-    window.addEventListener(
-      'world-settled',
-      () => {
-        document.documentElement.dataset.worldSettled = 'true';
-      },
-      { once: true }
-    )
-  );
-  for (const id of ['galaxy', 'ludora', 'magnotes']) {
-    await page.goto(`/?compact-mobile&capture=${id}#${id}`);
-    await expect(page.locator('html')).toHaveClass(/compact-mobile/);
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-world-settled',
-      'true',
-      { timeout: 45_000 }
-    );
-    await expect(page.locator(`#${id} h3`)).toBeVisible();
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    ).toBeLessThanOrEqual(1);
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: testInfo.outputPath(`compact-${id}.png`) });
-    const exhibit = page.locator(`#${id} .chapter__exhibit`);
-    await exhibit.evaluate((node) =>
-      node.scrollIntoView({ block: 'center', behavior: 'instant' })
-    );
-    await page.waitForTimeout(1200);
-    await expect(exhibit.locator('img')).toBeVisible();
-  }
-});
-
 test.describe('écran d’attente', () => {
   test.use({ keepLoader: true });
-
-  test('capture de la première image du prototype anticipé', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !process.env.RUN_STARTUP_EXPERIMENTS,
-      'Diagnostic lancé à la demande.'
-    );
-    await page.goto('/?early-boot');
-    await expect(page.locator('#boot-loader')).toHaveClass(/is-done/, {
-      timeout: 30_000,
-    });
-    await page.waitForTimeout(700);
-    await page.screenshot({ path: testInfo.outputPath('prototype-hero.png') });
-  });
-
-  test('profil CPU du premier défilement anticipé', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !process.env.RUN_STARTUP_EXPERIMENTS,
-      'Diagnostic lancé à la demande.'
-    );
-    test.skip(
-      testInfo.project.name !== 'desktop-chromium',
-      'Profil CDP Chromium uniquement.'
-    );
-    test.setTimeout(60_000);
-    await page.goto('/?early-boot');
-    await expect(page.locator('#boot-loader')).toHaveClass(/is-done/, {
-      timeout: 30_000,
-    });
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Profiler.enable');
-    await cdp.send('Profiler.start');
-    await page.evaluate(async () => {
-      await new Promise<void>((resolve) => {
-        let start = 0;
-        const step = (now: number): void => {
-          if (!start) start = now;
-          const progress = Math.min((now - start) / 6000, 1);
-          window.scrollTo(0, progress * 1300);
-          if (progress < 1) requestAnimationFrame(step);
-          else resolve();
-        };
-        requestAnimationFrame(step);
-      });
-    });
-    const { profile } = await cdp.send('Profiler.stop');
-    await cdp.detach();
-    const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
-    const totals = new Map<string, number>();
-    profile.samples?.forEach((id, index) => {
-      const node = nodes.get(id);
-      if (!node) return;
-      const label = `${node.callFrame.functionName || '(anonyme)'} ${node.callFrame.url.split('/').pop() || ''}`;
-      totals.set(
-        label,
-        (totals.get(label) ?? 0) + (profile.timeDeltas?.[index] ?? 0)
-      );
-    });
-    console.log(
-      'Profil CPU, temps propre estimé (ms) :',
-      [...totals]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
-        .map(([name, time]) => ({ name, ms: Math.round(time / 1000) }))
-    );
-  });
-
-  test('la préparation différée reprend après le défilement', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !process.env.RUN_STARTUP_EXPERIMENTS,
-      'Diagnostic lancé à la demande.'
-    );
-    test.setTimeout(120_000);
-    await page.addInitScript(() => {
-      window.addEventListener(
-        'world-settled',
-        () => {
-          document.documentElement.dataset.worldSettled = 'true';
-        },
-        { once: true }
-      );
-    });
-    await page.goto('/?early-boot&idle-warmup&no-shader-log');
-    await expect(page.locator('#boot-loader')).toHaveClass(/is-done/, {
-      timeout: 30_000,
-    });
-    await page.evaluate(async () => {
-      await new Promise<void>((resolve) => {
-        let start = 0;
-        const step = (now: number): void => {
-          if (!start) start = now;
-          const progress = Math.min((now - start) / 6000, 1);
-          window.scrollTo(0, progress * 1300);
-          if (progress < 1) requestAnimationFrame(step);
-          else resolve();
-        };
-        requestAnimationFrame(step);
-      });
-    });
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-world-settled',
-      'true',
-      { timeout: 60_000 }
-    );
-    for (const id of ['galaxy', 'ludora', 'magnotes']) {
-      await page
-        .locator(`.rail__dot[data-rail="${id}"]`)
-        .evaluate((link: HTMLElement) => link.click());
-      await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 0.01 });
-      await page.waitForTimeout(2000);
-      await page.screenshot({ path: testInfo.outputPath(`idle-${id}.png`) });
-    }
-  });
-
-  test('comparaison expérimentale du démarrage et du premier défilement', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !process.env.RUN_STARTUP_EXPERIMENTS,
-      'Diagnostic lancé à la demande.'
-    );
-    test.setTimeout(240_000);
-    for (const mode of [
-      'baseline',
-      'early-boot&idle-warmup',
-      'early-boot&idle-warmup',
-      'baseline',
-    ]) {
-      const query =
-        mode === 'baseline' ? 'warmup-trace' : `${mode}&warmup-trace`;
-      await page.goto(`/?${query}`);
-      await page.waitForFunction(
-        () => {
-          const loader = document.getElementById('boot-loader');
-          return !loader || loader.classList.contains('is-done');
-        },
-        undefined,
-        { timeout: 30_000 }
-      );
-      const result = await page.evaluate(async () => {
-        const visibleAt = performance.now();
-        const gaps: number[] = [];
-        await new Promise<void>((resolve) => {
-          let start = 0;
-          let previous = 0;
-          const step = (now: number): void => {
-            if (!start) start = now;
-            if (previous) gaps.push(now - previous);
-            previous = now;
-            const progress = Math.min((now - start) / 6000, 1);
-            window.scrollTo(0, progress * 1300);
-            if (progress < 1) requestAnimationFrame(step);
-            else resolve();
-          };
-          requestAnimationFrame(step);
-        });
-        return {
-          visibleMs: Math.round(visibleAt),
-          frames: gaps.length,
-          over50: gaps.filter((gap) => gap > 50).length,
-          over100: gaps.filter((gap) => gap > 100).length,
-          maxMs: Math.round(Math.max(0, ...gaps)),
-          warmup: ['warmup-texture', 'warmup-draw'].map((name) => {
-            const entries = performance
-              .getEntriesByName(name)
-              .filter((entry) => entry.startTime >= visibleAt);
-            return {
-              name,
-              count: entries.length,
-              totalMs: Math.round(
-                entries.reduce((sum, entry) => sum + entry.duration, 0)
-              ),
-              maxMs: Math.round(
-                Math.max(0, ...entries.map((entry) => entry.duration))
-              ),
-            };
-          }),
-        };
-      });
-      console.log(`${testInfo.project.name} ${mode} ${JSON.stringify(result)}`);
-    }
-  });
-
-  test('prototype : défilement rapide, pauses et liens directs', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !process.env.RUN_STARTUP_EXPERIMENTS,
-      'Diagnostic lancé à la demande.'
-    );
-    test.setTimeout(240_000);
-    await page.addInitScript(() =>
-      window.addEventListener(
-        'world-ready',
-        () => performance.mark('diagnostic-world-ready'),
-        { once: true }
-      )
-    );
-    for (const mode of ['baseline', 'early-boot&idle-warmup']) {
-      const query = mode === 'baseline' ? '' : `?${mode}`;
-      await page.goto(`/${query}`);
-      await page.waitForFunction(
-        () => {
-          const loader = document.getElementById('boot-loader');
-          return !loader || loader.classList.contains('is-done');
-        },
-        undefined,
-        { timeout: 30_000 }
-      );
-      const phases = await page.evaluate(async () => {
-        const measure = async (target: number | null, duration: number) => {
-          const gaps: number[] = [];
-          const from = scrollY;
-          await new Promise<void>((resolve) => {
-            let start = 0;
-            let previous = 0;
-            const step = (now: number): void => {
-              if (!start) start = now;
-              if (previous) gaps.push(now - previous);
-              previous = now;
-              const progress = Math.min((now - start) / duration, 1);
-              if (target !== null)
-                scrollTo(0, from + (target - from) * progress);
-              if (progress < 1) requestAnimationFrame(step);
-              else resolve();
-            };
-            requestAnimationFrame(step);
-          });
-          return {
-            frames: gaps.length,
-            over100: gaps.filter((gap) => gap > 100).length,
-            maxMs: Math.round(Math.max(0, ...gaps)),
-          };
-        };
-        return [
-          await measure(1400, 1000),
-          await measure(null, 2500),
-          await measure(4000, 1000),
-          await measure(null, 2500),
-        ];
-      });
-      console.log(
-        `${testInfo.project.name} ${mode} geste/pause/geste/pause ${JSON.stringify(phases)}`
-      );
-      for (const id of ['galaxy', 'ludora', 'magnotes']) {
-        const directQuery =
-          mode === 'baseline' ? `?capture=${id}` : `?${mode}&capture=${id}`;
-        await page.goto(`/${directQuery}#${id}`);
-        await page.waitForFunction(
-          (scene) =>
-            performance.getEntriesByName(`scene-loaded-${scene}`).length > 0,
-          id,
-          { timeout: 45_000 }
-        );
-        await page.waitForFunction(
-          () =>
-            performance.getEntriesByName('diagnostic-world-ready').length > 0,
-          undefined,
-          { timeout: 45_000 }
-        );
-        await page.waitForFunction(
-          () => {
-            const loader = document.getElementById('boot-loader');
-            return !loader || loader.classList.contains('is-done');
-          },
-          undefined,
-          { timeout: 30_000 }
-        );
-        const loaded = await page.evaluate(
-          (scene) => ({
-            modelMs: Math.round(
-              performance.getEntriesByName(`scene-loaded-${scene}`)[0].startTime
-            ),
-            renderReadyMs: Math.round(
-              performance.getEntriesByName('diagnostic-world-ready')[0]
-                .startTime
-            ),
-            contentReadyMs: Math.round(performance.now()),
-          }),
-          id
-        );
-        await page.waitForTimeout(2000);
-        await page.screenshot({
-          path: testInfo.outputPath(
-            `${mode === 'baseline' ? 'actuel' : 'differe'}-${id}.png`
-          ),
-        });
-        console.log(
-          `${testInfo.project.name} ${mode} ${id} ${JSON.stringify(loaded)} ms depuis navigation`
-        );
-      }
-    }
-  });
 
   test('couvre la page puis disparaît quand la 3D est installée', async ({
     page,

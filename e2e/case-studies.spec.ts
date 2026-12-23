@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('volets latéraux au clavier et retour au bouton après redimensionnement', async ({
   page,
@@ -81,8 +81,9 @@ test('dossiers bilingues : décisions, preuves, limites et détails accessibles'
     .evaluate((node) =>
       node.scrollIntoView({ block: 'center', behavior: 'instant' })
     );
-  await expect(page.locator('#scroll-root')).not.toHaveClass(
-    /is-reading-studies/
+  await expect(page.locator('[data-rail="contact"]')).toHaveAttribute(
+    'aria-current',
+    'location'
   );
 });
 
@@ -134,8 +135,9 @@ test('petit écran sans WebGL : liens et fiches utilisables sans collision avec 
         const box = await control.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(44);
       }
-      await expect(page.locator('#scroll-root')).toHaveClass(
-        /is-reading-studies/
+      await expect(page.locator('[data-rail="studies"]')).toHaveAttribute(
+        'aria-current',
+        'location'
       );
     }
     expect(

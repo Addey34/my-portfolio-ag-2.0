@@ -1,5 +1,5 @@
-﻿<!doctype html>
-<html lang="fr" class="no-js">
+<!doctype html>
+<html lang="fr" class="no-js" data-journey>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,16 +7,17 @@
     <link rel="stylesheet" href="/src/styles/stacks-solutions.css" />
     <link rel="stylesheet" href="/src/styles/editorial.css" />
     <link rel="stylesheet" href="/src/styles/cinematic.css" />
-    <link rel="stylesheet" href="/src/styles/museum.css" />
     <link rel="stylesheet" href="/src/styles/folio.css" />
     <link rel="stylesheet" href="/src/styles/exploration.css" />
+    <link rel="stylesheet" href="/src/styles/journey.css" />
+    <link rel="stylesheet" href="/src/styles/print.css" />
     <title>Adrian Guichard — Développeur full-stack, 3D et IA locale</title>
     <meta
       name="description"
       content="Adrian Guichard, développeur full-stack à Montpellier : produits web TypeScript et Python, 3D temps réel, IA locale et automatisation. Missions à distance."
     />
     <meta name="theme-color" content="#03050a" />
-    <meta name="robots" content="index,follow" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
@@ -31,53 +32,25 @@
     <meta property="og:url" content="https://www.adrianguichard.dev/" />
     <meta
       property="og:image"
-      content="https://www.adrianguichard.dev/og-image.png"
+      content="https://www.adrianguichard.dev/og-image.jpg"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Monogramme AG éclairé par une lampe sur fond sombre."
+      content="Monogramme AG en acier et or, à côté du nom Adrian Guichard."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:image"
-      content="https://www.adrianguichard.dev/og-image.png"
+      content="https://www.adrianguichard.dev/og-image.jpg"
     />
     <link rel="canonical" href="https://www.adrianguichard.dev/" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "url": "https://www.adrianguichard.dev/",
-        "name": "Adrian Guichard",
-        "jobTitle": "Développeur full-stack TypeScript et Python",
-        "sameAs": [
-          "https://github.com/Addey34",
-          "https://www.linkedin.com/in/adrianguichard/"
-        ],
-        "knowsAbout": [
-          "TypeScript",
-          "Python",
-          "FastAPI",
-          "WebGL",
-          "full-stack development",
-          "real-time systems",
-          "Three.js",
-          "React",
-          "Node.js",
-          "Docker",
-          "GLSL",
-          "Blender",
-          "PyTorch",
-          "Playwright",
-          "local AI",
-          "automation",
-          "AI-assisted software engineering"
-        ]
-      }
-    </script>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Rempli pour chaque langue par tools/structuredData.ts. -->
+    <script type="application/ld+json">{}</script>
   </head>
   <body>
     <!-- Écran d'attente : visible dès le premier octet, retiré quand la 3D est prête. -->
@@ -103,11 +76,8 @@
     <a class="skip-link" href="#scroll-root" data-i18n="nav.content"
       >Aller au contenu</a
     >
-    <!-- Fond topographique du hero/contact ; les chapitres passent au-dessus. -->
-    <div id="story-background" class="story-background" aria-hidden="true">
-      <canvas id="world-3d" aria-hidden="true"></canvas>
-      <div class="story-vignette"></div>
-    </div>
+    <!-- Une seule scène 3D pour tout le récit ; le texte passe au-dessus. -->
+    <canvas id="world-3d" aria-hidden="true"></canvas>
 
     <!-- Progression du scroll : ligne horizontale en bas de page. -->
     <div class="scroll-progress" aria-hidden="true">
@@ -172,7 +142,7 @@
           href="/en/"
           hreflang="en"
           lang="en"
-          aria-label="Passer le site en anglais"
+          aria-label="EN, passer le site en anglais"
           >EN</a
         >
         <button
@@ -183,9 +153,8 @@
           aria-keyshortcuts="Control+k Meta+k"
           class="hud__btn hud__btn--cmd"
           type="button"
-          data-i18n-aria="palette.aria"
-          aria-label="Ouvrir la palette de commandes"
         >
+          <span class="visually-hidden" data-i18n="palette.aria">Ouvrir la palette de commandes</span>
           <svg
             class="hud__cmd-icon"
             viewBox="0 0 24 24"
@@ -271,21 +240,21 @@
           aria-label="Ce qui me distingue"
         >
           <li data-story-focus>
-            <a class="approach-route" href="#projects" data-i18n="folio.approach.build">01 / Concevoir ↗</a>
+            <a class="approach-route" href="#projects" data-i18n="folio.approach.build">01 / Concevoir</a>
             <span data-i18n="intro.fact.1.text"
               >Je pars du besoin et du parcours de l’utilisateur, puis je choisis la technologie, pas l’inverse.</span
             >
           </li>
           <li data-story-focus>
-            <a class="approach-route" href="#stack" data-i18n="folio.approach.connect">02 / Orchestrer ↗</a>
+            <a class="approach-route" href="#stack" data-i18n="folio.approach.connect">02 / Orchestrer</a>
             <span data-i18n="intro.fact.2.text"
               >Je pilote des agents IA avec des missions écrites, des critères d’acceptation et une revue séparée. Les décisions restent les miennes.</span
             >
           </li>
           <li data-story-focus>
-            <a class="approach-route" href="#freelance" data-i18n="folio.approach.deliver">03 / Fiabiliser ↗</a>
+            <a class="approach-route" href="#freelance" data-i18n="folio.approach.deliver">03 / Fiabiliser</a>
             <span data-i18n="intro.fact.3.text"
-              >Ce site passe plus de 750 tests automatisés. Ses parcours sont rejoués sur Chromium et WebKit, au clavier et en mouvement réduit.</span
+              >Chaque version de ce site repasse ses tests et ses parcours complets sur Chromium et WebKit, au clavier et en mouvement réduit.</span
             >
           </li>
         </ul>
@@ -432,6 +401,15 @@
           <!-- ÉTUDES STATIQUES -->
         </div>
       </section>
+      <section id="opensource" class="section section--opensource">
+        <p class="opensource__kicker" data-i18n="opensource.kicker">Contributions open source</p>
+        <h2 class="opensource__title" data-i18n="opensource.title">Je remonte les bugs jusqu’à leur cause</h2>
+        <p class="opensource__lead" data-i18n="opensource.lead">Quand un outil que j’utilise se trompe, j’isole le cas et je le documente. Voici ce que chaque projet en a fait.</p>
+        <ol id="opensource-list" class="opensource__list">
+          <!-- CONTRIBUTIONS STATIQUES -->
+        </ol>
+        <p class="opensource__note" data-i18n="opensource.note">Recherches menées avec des agents IA, puis relues et vérifiées par mes soins avant publication.</p>
+      </section>
 
       <!-- CONTACT -->
       <section id="contact" class="section section--contact">
@@ -542,7 +520,6 @@
               data-i18n="contact.copy" aria-live="polite">Copier l’adresse</button>
           </div>
         </div>
-        <div class="contact__exhibit"></div>
         <div class="contact__links">
           <p class="contact__availability" data-i18n="contact.availability">Ouvert aux opportunités · Montpellier, France</p>
           <a href="https://github.com/Addey34" rel="noopener" target="_blank"
@@ -592,8 +569,8 @@
           <p data-i18n="colophon.clock.text">Défilement, animations et rendu partagent la même boucle GSAP, qui pilote aussi le défilement doux de Lenis.</p>
         </li>
         <li>
-          <h3 data-i18n="colophon.blender.title">Sculptures générées dans Blender</h3>
-          <p data-i18n="colophon.blender.text">Les objets du récit sont construits par des scripts Python pour Blender, puis exportés en glTF.</p>
+          <h3 data-i18n="colophon.sculptures.title">Sculptures écrites en code</h3>
+          <p data-i18n="colophon.sculptures.text">Les onze sculptures du récit sont construites pièce par pièce dans le navigateur. Aucun modèle 3D n’est téléchargé.</p>
         </li>
         <li>
           <h3 data-i18n="colophon.access.title">Lisible sans WebGL</h3>
@@ -601,7 +578,7 @@
         </li>
         <li>
           <h3 data-i18n="colophon.tests.title">Vérifié avant chaque version</h3>
-          <p data-i18n="colophon.tests.text">Plus de 750 tests unitaires, puis des parcours Playwright sur Chromium et WebKit, sur ordinateur et mobile émulé.</p>
+          <p data-i18n="colophon.tests.text">Des tests unitaires, puis des parcours complets avec Playwright sur Chromium et WebKit : ordinateur, mobiles émulés, clavier et mouvement réduit.</p>
         </li>
         <li>
           <h3 data-i18n="colophon.agents.title">Construit avec des agents IA</h3>

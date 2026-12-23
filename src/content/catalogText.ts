@@ -1,4 +1,5 @@
-import { CASE_STUDIES, PROJECTS } from './projects';
+import { CONTRIBUTIONS } from './contributions';
+import { PROJECTS, PUBLIC_STUDIES } from './projects';
 import type { Locale } from '../i18n/dictionary';
 
 /** Les références viennent du HTML généré depuis le catalogue. */
@@ -6,7 +7,8 @@ export function catalogText(reference: string, locale: Locale): string {
   const [id, ...path] = reference.split('.');
   let value: unknown =
     PROJECTS.find((entry) => entry.id === id) ??
-    CASE_STUDIES.find((entry) => entry.id === id);
+    PUBLIC_STUDIES.find((entry) => entry.id === id) ??
+    CONTRIBUTIONS.find((entry) => entry.id === id);
   for (const key of [...path, locale]) {
     if (
       !value ||

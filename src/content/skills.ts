@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Compétences — SOURCE UNIQUE de la section Compétences et du serveur 3D.
  *
  * Ajouter une technologie = ajouter une ligne dans `skills`. La page la liste

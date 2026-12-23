@@ -1,4 +1,4 @@
-﻿import { t } from '@/i18n';
+import { t } from '@/i18n';
 import type { VisualDirector } from '@/visual/VisualDirector';
 import {
   TRANSITION_MODES,
@@ -16,10 +16,9 @@ import {
  * (applyI18n balaie le document à chaque changement de langue).
  */
 interface Deps {
-  hero: VisualDirector;
-  onBackgroundChange: (enabled: boolean) => void;
-  chapters: Pick<VisualDirector, 'setAnimated'>;
+  visual: VisualDirector;
   transitions: SectionTransitions;
+  onBackgroundChange: (enabled: boolean) => void;
 }
 
 interface Toggle {
@@ -44,19 +43,19 @@ export class ControlPanel {
         key: 'bg',
         i18n: 'controls.bg',
         apply: (on) => {
-          this.deps.hero.setPaused(!on);
+          this.deps.visual.setPaused(!on);
           this.deps.onBackgroundChange(on);
         },
       },
       {
         key: 'mouse',
         i18n: 'controls.mouse',
-        apply: (on) => this.deps.hero.setInteractive(on),
+        apply: (on) => this.deps.visual.setInteractive(on),
       },
       {
         key: 'ambiance',
         i18n: 'controls.ambiance',
-        apply: (on) => this.deps.chapters.setAnimated(on),
+        apply: (on) => this.deps.visual.setAnimated(on),
       },
     ];
     this.root = this.build();

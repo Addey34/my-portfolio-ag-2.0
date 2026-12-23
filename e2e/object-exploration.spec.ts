@@ -3,481 +3,409 @@ import {
   test,
   type Locator,
   type Page,
-  type Route,
+  type TestInfo,
 } from '@playwright/test';
+import { journey } from './journey';
 import { openRail, waitForScrollEnd } from './scroll-settle';
 
 interface Pose {
-  kind: 'stack' | 'contact' | null;
-  scene: string;
+  kind: string | null;
+  piece: string;
   weight: number;
   selected: number;
-  hinge: number;
-  paperVisible: boolean;
-  frontEmission: number[];
-  paperMatrix: number[];
-  parts: {
-    position: number[];
-    rotation: number[];
-    matrix: number[];
-    screen: number[];
-  }[];
 }
 
-async function pose(page: Page): Promise<Pose> {
-  return JSON.parse(
+const pose = async (page: Page): Promise<Pose> =>
+  JSON.parse(
     (await page.locator('#world-3d').getAttribute('data-exploration-pose')) ??
       '{}'
   ) as Pose;
+
+async function enter(page: Page, path: string): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(path);
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90_000 });
+  await waitForScrollEnd(page);
+  return errors;
 }
 
-test.use({ video: 'on' });
-test.afterEach(async ({ page }, info) => {
-  if (info.status !== info.expectedStatus)
-    await info.attach('dom-inputs', {
-      body: JSON.stringify(
-        await page.evaluate(() => Reflect.get(window, '__inspectionInputs'))
-      ),
-      contentType: 'application/json',
+/** Ouvre la vue par le bouton posé près de la sculpture, comme un visiteur. */
+async function open(page: Page, piece: string, isMobile: boolean) {
+  const lens = page.locator(`.ag-lens[data-piece="${piece}"]`);
+  await expect(lens).toBeEnabled({ timeout: 60_000 });
+  if (isMobile) await lens.tap();
+  else await lens.click();
+  // La boîte de dialogue n'a pas de surface propre : c'est la zone à tourner
+  // et sa barre, posées en position fixe, qui se voient.
+  const view = page.locator('.ag-view[open]');
+  await expect(
+    view.locator('.ag-surface, .inspection-stage').first()
+  ).toBeVisible();
+  await expect(view.locator('.inspection-panel')).toBeVisible();
+  await expect(lens).toHaveAttribute('aria-expanded', 'true');
+  return { lens, view };
+}
+
+/** Glissement réel : événements tactiles sur Android, souris ailleurs. */
+async function drag(
+  page: Page,
+  info: TestInfo,
+  from: { x: number; y: number },
+  dx: number,
+  dy = 0
+): Promise<void> {
+  const { x, y } = from;
+  if (info.project.name !== 'android-chromium') {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await page.mouse.up();
+    return;
+  }
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y, id: 0 }],
+  });
+  for (let i = 1; i <= 8; i++) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8, id: 0 }],
     });
+    await page.waitForTimeout(30);
+  }
+  // Relâchement au repos : sinon CDP lance un élan qui absorbe le toucher suivant.
+  await page.waitForTimeout(180);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await session.detach();
+}
+
+const centre = async (page: Page, selector: string) => {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`Surface absente : ${selector}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+/** Textes de la page dont une ligne passe sous un élément, à 3 px près. */
+const textUnder = (element: Locator): Promise<string[]> =>
+  element.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const texts = document.createTreeWalker(
+      document.querySelector('main')!,
+      NodeFilter.SHOW_TEXT
+    );
+    const hits: string[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      for (const line of range.getClientRects())
+        if (
+          text.data.trim() &&
+          line.width > 1 &&
+          line.left < box.right &&
+          line.right > box.left &&
+          line.top < box.bottom - 3 &&
+          line.bottom > box.top + 3
+        )
+          hits.push(text.data.trim());
+    }
+    return hits;
+  });
+
+test('la baie se tourne au doigt et au clavier, technologie par technologie', async ({
+  page,
+  isMobile,
+}, info) => {
+  test.setTimeout(120_000);
+  const errors = await enter(page, '/?trace#stack');
+  const { lens, view } = await open(page, 'stack', isMobile);
+  await expect(page.locator('[data-explore-close]')).toBeFocused();
+  await expect.poll(async () => (await pose(page)).weight).toBe(1);
+
+  // Glisser tourne la baie sans faire défiler la page.
+  const turn = page.locator('[data-explore-turn]');
+  const y = await page.evaluate(() => scrollY);
+  const middle = await centre(page, '.inspection-stage');
+  await drag(page, info, middle, 70);
+  await expect(turn).not.toHaveValue('0');
+  expect(await page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+  await page.locator('[data-explore-reset]').click();
+  await expect(turn).toHaveValue('0');
+
+  // Au clavier : flèches pour tourner, Origine pour revenir.
+  await page.locator('.inspection-stage').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(turn).not.toHaveValue('0');
+  await page.keyboard.press('Home');
+  await expect(turn).toHaveValue('0');
+
+  // Famille puis technologie : le choix se lit, un second clic le relâche.
+  await page.locator('[data-explore-part="2"]').evaluate(click);
+  await expect.poll(async () => (await pose(page)).selected).toBe(2);
+  const tech = page.locator('[data-explore-tech="1"]');
+  const name = (await tech.textContent())!;
+  await tech.evaluate(click);
+  await expect(tech).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-explore-reading]')).toContainText(name);
+  await tech.evaluate(click);
+  await expect(tech).toHaveAttribute('aria-pressed', 'false');
+
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0);
+  await expect(lens).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(async () => (await pose(page)).weight).toBe(0);
+  expect((await pose(page)).kind).toBeNull();
+  expect(errors).toEqual([]);
 });
-for (const mode of ['normal', 'reduced', 'fallback'] as const) {
-  test(`cabinet tridimensionnel : ${mode}`, async ({
+
+test('toute façon de quitter le chapitre referme la vue', async ({
+  page,
+  isMobile,
+}, info) => {
+  test.setTimeout(180_000);
+  const errors = await enter(page, '/?trace#stack');
+  const size = page.viewportSize()!;
+  const back = async () => {
+    await openRail(page);
+    await page.locator('.rail__dot[data-rail="stack"]').click();
+    await waitForScrollEnd(page);
+  };
+  const exits: [string, () => Promise<void>][] = [
+    [
+      'défilement',
+      async () => {
+        const middle = await centre(page, '.inspection-stage');
+        if (info.project.name === 'android-chromium')
+          await drag(page, info, middle, 0, -160);
+        else if (isMobile)
+          // WebKit mobile n'expose ni molette ni glissement natif.
+          await page
+            .locator('.inspection-stage')
+            .dispatchEvent('wheel', { deltaY: 180 });
+        else {
+          await page.mouse.move(middle.x, middle.y);
+          await page.mouse.wheel(0, 180);
+        }
+      },
+    ],
+    ['langue', () => page.locator('#lang-toggle').click()],
+    [
+      'taille de fenêtre',
+      () =>
+        page.setViewportSize({ width: size.width, height: size.height - 40 }),
+    ],
+    [
+      'autre chapitre',
+      () => page.locator('.hud__btn--link[href="#contact"]').click(),
+    ],
+  ];
+  for (const [name, leave] of exits) {
+    await back();
+    await open(page, 'stack', isMobile);
+    await leave();
+    await expect(page.locator('.ag-view[open]'), name).toHaveCount(0);
+    await expect.poll(async () => (await pose(page)).kind, name).toBeNull();
+    await waitForScrollEnd(page);
+  }
+
+  // Décor coupé : plus de vue ni de bouton ; rallumé, tout revient.
+  await back();
+  await open(page, 'stack', isMobile);
+  await page.locator('#controls-open').click();
+  const decor = page.locator('[role=switch][data-i18n-aria="controls.bg"]');
+  await decor.click();
+  await expect(page.locator('.ag-view[open]')).toHaveCount(0);
+  await expect(page.locator('#world-3d')).toHaveAttribute('data-paused', '');
+  await decor.click();
+  await page.keyboard.press('Escape');
+  await open(page, 'stack', isMobile);
+  await expect(page.locator('canvas')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+for (const piece of ['stack', 'opensource'])
+  test(`au clavier, la vue de ${piece} attend la palette et se ferme en quittant le chapitre`, async ({
     page,
     isMobile,
-  }, info) => {
-    test.skip(
-      mode !== 'fallback',
-      'Ancien panneau d’inspection (bouton [data-explore], lettre .glb et son papier) : le parcours modulaire ouvre l’exploration par .ag-lens, couverte par product-exploration.spec.ts.'
-    );
-    test.setTimeout(240000);
-    page.setDefaultTimeout(25000);
-    const errors: string[] = [];
-    let heldLetter: Route | undefined;
-    if (mode === 'normal')
-      await page.route('**/models/contact_letter.glb{,.gz}', (route) => {
-        heldLetter = route;
-      });
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(() => {
-      const inputs: unknown[] = [];
-      Reflect.set(window, '__inspectionInputs', inputs);
-      for (const name of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
-        document.addEventListener(
-          name,
-          (event) => {
-            const target = event.target as HTMLElement;
-            inputs.push({
-              type: event.type,
-              time: performance.now(),
-              target: target.outerHTML?.slice(0, 180),
-              y: scrollY,
-              amount: document.querySelector<HTMLInputElement>(
-                '[data-explore-amount]'
-              )?.value,
-            });
-            if (inputs.length > 50) inputs.shift();
-          },
-          true
-        );
-    });
-    if (mode !== 'normal') await page.emulateMedia({ reducedMotion: 'reduce' });
-    if (mode === 'fallback')
-      await page.addInitScript(() => {
-        const original = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (
-          type: string,
-          ...args: unknown[]
-        ) {
-          return type.includes('webgl')
-            ? null
-            : Reflect.apply(original, this, [type, ...args]);
-        } as typeof original;
-      });
-    const navigate = async (id: string) => {
-      if (id === 'stack') {
-        await openRail(page);
-        await page.locator('.rail a[href="#stack"]').click();
-      } else if (id === 'contact') {
-        await page.locator('.hud__btn--link').click();
-        await expect(page).toHaveURL(/#contact$/);
-      } else {
-        await page.locator('#palette-open').click();
-        await page
-          .locator('.palette__input')
-          .fill(id === 'stack' ? 'Stacks' : 'Galaxy');
-        await page.locator('.palette__item').first().click();
-      }
-      await waitForScrollEnd(page);
-    };
-    const act = async (node: Locator) => {
-      if (!(await node.evaluate((el) => el.closest('.inspection-panel')))) {
-        await node.evaluate((el) => {
-          const top = el.getBoundingClientRect().top - 300;
-          if (document.documentElement.classList.contains('lenis'))
-            window.dispatchEvent(
-              new WheelEvent('wheel', {
-                deltaY: top,
-                bubbles: true,
-                cancelable: true,
-              })
-            );
-          else window.scrollBy({ top, behavior: 'instant' });
-        });
-        await waitForScrollEnd(page);
-        await page.waitForTimeout(250);
-      }
-      // Le défilement de mise en vue peut suspendre momentanément l'examen.
-      await expect(node).toBeEnabled({ timeout: 40000 });
-      if (isMobile) await node.tap();
-      else {
-        await page.keyboard.press('Tab');
-        await node.focus();
-        await expect(node).toBeFocused();
-        await page.keyboard.press('Enter');
-      }
-    };
-    const opened = async (kind: 'stack' | 'contact') => {
-      const launch = page.locator(`[data-explore="${kind}"]`);
-      await expect(launch).toBeEnabled({ timeout: 40000 });
-      await act(launch);
-      await expect(page.locator('.inspection-panel')).toBeVisible();
-      await expect
-        .poll(async () => {
-          const value = await pose(page);
-          return value.kind === kind && value.weight === 1;
-        })
-        .toBe(true);
-    };
-    const rangeEnd = async (selector: string) => {
-      await page.locator(selector).focus();
-      await page.keyboard.press('End');
-      await expect(page.locator(selector)).toHaveValue(
-        selector.includes('amount') ? '100' : '140'
-      );
-    };
-    const drag = async (x: number, y: number, dx: number, dy = 0) => {
-      if (info.project.name === 'android-chromium') {
-        const session = await page.context().newCDPSession(page);
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchStart',
-          touchPoints: [{ x, y, id: 0 }],
-        });
-        for (let i = 1; i <= 8; i++) {
-          await session.send('Input.dispatchTouchEvent', {
-            type: 'touchMove',
-            touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8, id: 0 }],
-          });
-          await page.waitForTimeout(30);
-        }
-        // Relâchement au repos : CDP peut sinon lancer un fling qui absorbe le tap suivant,
-        // reproduit aussi sur une page sans application, sans Lenis et sans capture.
-        await page.waitForTimeout(180);
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchEnd',
-          touchPoints: [],
-        });
-        await session.detach();
-      } else {
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x + dx, y + dy, { steps: 8 });
-        await page.mouse.up();
-      }
-    };
-    await page.goto('/');
-    await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 90000 });
-    await navigate('stack');
-    if (mode === 'fallback') {
-      await expect(page.locator('[data-explore=stack]')).toBeDisabled();
-      await expect(
-        page.locator('#stack .inspection-availability')
-      ).toBeVisible();
-      await expect(page.locator('.stack-family:visible')).toHaveCount(4);
-      await page
-        .locator('.stack-lens button')
-        .nth(1)
-        .evaluate((el: HTMLButtonElement) => el.click());
-      await expect(page.locator('.stack-lens__status')).toContainText('Galaxy');
-      await navigate('contact');
-      await expect(page.locator('[data-explore=contact]')).toBeDisabled();
-      await expect(page.locator('[data-contact-email]')).toHaveAttribute(
-        'href',
-        /^mailto:/
-      );
-      expect(errors).toEqual([]);
-      return;
-    }
-    await opened('stack');
-    await expect(page.locator('[data-explore-close]')).toBeFocused();
-    const assembled = await page
-      .locator('.inspection-stage')
-      .screenshot({ path: info.outputPath('cube-assembled.png') });
-    await rangeEnd('[data-explore-amount]');
-    await expect
-      .poll(async () => (await pose(page)).parts[0]?.position[2])
-      .toBeGreaterThan(1);
-    const expanded = await page
-      .locator('.inspection-stage')
-      .screenshot({ path: info.outputPath('cube-expanded.png') });
-    expect(expanded.equals(assembled)).toBe(false);
-    let value = await pose(page);
-    const target = value.parts[2].screen;
-    if (isMobile) await page.touchscreen.tap(target[0], target[1]);
-    else await page.mouse.click(target[0], target[1]);
-    await expect.poll(async () => (await pose(page)).selected).toBe(2);
-    await expect
-      .poll(async () => (await pose(page)).parts[2].position[2])
-      .toBeGreaterThan(1);
-    expect((await pose(page)).frontEmission).toContain(1.55);
-    value = await pose(page);
-    const yBefore = await page.evaluate(() => scrollY);
-    await drag(value.parts[2].screen[0], value.parts[2].screen[1], 60);
-    await expect
-      .poll(async () => (await pose(page)).parts[2].rotation[1])
-      .toBeGreaterThan(0.4);
-    expect(
-      Math.abs((await page.evaluate(() => scrollY)) - yBefore)
-    ).toBeLessThan(2);
-    await page.screenshot({
-      path: info.outputPath('cube-direct-manipulation.png'),
-    });
-    // Un geste réellement commencé est annulé ; Android conserve une source tactile unique.
-    const committed = await pose(page);
-    if (info.project.name === 'android-chromium') {
-      const cdp = await page.context().newCDPSession(page);
-      const [x, y] = committed.parts[2].screen;
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x, y }],
-      });
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: x + 25, y }],
-      });
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchCancel',
-        touchPoints: [],
-      });
-      await cdp.detach();
-    } else {
-      await page.mouse.move(...(committed.parts[2].screen as [number, number]));
-      await page.mouse.down();
-      await page.mouse.move(
-        committed.parts[2].screen[0] + 25,
-        committed.parts[2].screen[1],
-        { steps: 3 }
-      );
-      await page
-        .locator('.inspection-stage')
-        .dispatchEvent('pointercancel', { pointerId: 1 });
-      await page.mouse.up();
-    }
-    await expect
-      .poll(async () => (await pose(page)).parts[2].rotation[1])
-      .toBeCloseTo(committed.parts[2].rotation[1], 5);
-    await act(page.locator('[data-explore-reset]'));
-    await expect(page.locator('[data-explore-amount]')).toHaveValue('0');
-    await expect
-      .poll(async () => (await pose(page)).parts[0].position[0])
-      .toBeCloseTo(-0.525, 4);
-    await page.locator('[data-explore-close]').press('Escape');
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    await expect(page.locator('[data-explore=stack]')).toBeFocused();
-    await expect.poll(async () => (await pose(page)).weight).toBe(0);
-    value = await pose(page);
-    expect(value.kind).toBeNull();
-    expect(value.parts[0].position[0]).toBeCloseTo(-0.81, 3);
-    expect(value.parts[0].rotation[1]).toBeCloseTo(0, 6);
-    await page.screenshot({
-      path: info.outputPath('cube-return-narrative.png'),
-    });
-    await opened('stack');
-    await page.locator('.inspection-stage').focus();
-    await page.keyboard.press('ArrowRight');
-    await expect
-      .poll(async () => (await pose(page)).parts[0].rotation[1])
-      .toBeCloseTo(0.15, 4);
-    await page.keyboard.press('Home');
-    await expect
-      .poll(async () => (await pose(page)).parts[0].rotation[1])
-      .toBeCloseTo(0, 6);
-    const beforePan = await page.evaluate(() => scrollY);
-    const [panX, panY] = (await pose(page)).parts[2].screen;
-    let observedPan = 0;
-    if (info.project.name === 'android-chromium') {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: panX, y: panY }],
-      });
-      for (let step = 1; step <= 10; step++) {
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: panX, y: Math.max(5, panY - step * 30) }],
-        });
-        await page.waitForTimeout(20);
-        observedPan = Math.max(
-          observedPan,
-          (await page.evaluate(() => scrollY)) - beforePan
-        );
-      }
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd',
-        touchPoints: [],
-      });
-      await cdp.detach();
-    } else if (info.project.name === 'iphone-webkit') {
-      // WebKit mobile n'expose pas de glissement natif via Playwright.
-      await page.locator('.inspection-stage').evaluate((stage) => {
-        stage.dispatchEvent(
-          new WheelEvent('wheel', {
-            deltaY: 180,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-        if (document.documentElement.classList.contains('lenis'))
-          window.dispatchEvent(
-            new WheelEvent('wheel', {
-              deltaY: 180,
-              bubbles: true,
-              cancelable: true,
-            })
-          );
-        else window.scrollBy(0, 180);
-      });
-    } else {
-      await page.mouse.move(panX, panY);
-      await page.mouse.wheel(0, 180);
-    }
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    // Observer le déplacement pendant le geste : l'aimantation narrative existante
-    // peut ensuite ramener un petit pan près du début du chapitre.
-    await expect
-      .poll(async () =>
-        Math.max(observedPan, (await page.evaluate(() => scrollY)) - beforePan)
-      )
-      .toBeGreaterThan(60);
-    await waitForScrollEnd(page);
-    await navigate('stack');
-    await opened('stack');
-    await page.locator('#lang-toggle').click();
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    await expect(page.locator('[data-explore=stack]')).toHaveText(
-      'Unfold the cube · 3D'
-    );
-    await page.locator('#lang-toggle').click();
-    await opened('stack');
-    await page.locator('#controls-open').click();
-    const background = page.locator('.controls [role=switch]').first();
-    await background.click();
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    await expect(page.locator('canvas')).toHaveAttribute('data-paused', '');
-    await background.click();
+  }) => {
+    test.setTimeout(120_000);
+    const errors = await enter(page, `/#${piece}`);
+    const { view } = await open(page, piece, isMobile);
+    const close = view.locator('.inspection-panel__head button');
+    await expect(close).toBeFocused();
+
+    // Échap ferme la palette seule, et le focus revient dans la vue.
+    const palette = page.locator('.palette');
+    await page.keyboard.press('Control+k');
+    await expect(palette).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await pose(page)).weight).toBe(0);
-    await opened('stack');
-    await rangeEnd('[data-explore-amount]');
-    await navigate('galaxy');
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    await expect(page.locator('#galaxy .chapter__name')).toBeInViewport();
-    await navigate('stack');
-    await expect.poll(async () => (await pose(page)).kind).toBeNull();
-    await navigate('contact');
-    if (mode === 'normal') {
-      // La transition finit avant l'arrivée du modèle : aucune navigation/locale/resize
-      // ne doit être nécessaire pour rendre le bouton disponible après son analyse.
-      await page.waitForTimeout(3000);
-      await expect(page.locator('[data-explore=contact]')).toBeDisabled();
-      expect(heldLetter).toBeDefined();
-      await heldLetter!.continue();
-      await expect(page.locator('[data-explore=contact]')).toBeEnabled({
-        timeout: 30000,
-      });
-    }
-    await opened('contact');
-    const captureLetter = async (name: string) => {
-      const stage = page.locator('.inspection-stage');
-      await expect(stage).toBeVisible();
-      await expect(stage).toBeInViewport({ ratio: 0.99 });
-      // Montrer la lettre, le cartel d'examen et les commandes dans leur cadrage réel.
-      const shot = await page.screenshot({ path: info.outputPath(name) });
-      await expect(stage).toBeVisible();
-      expect((await pose(page)).kind).toBe('contact');
-      return shot;
-    };
-    const letterClosed = await captureLetter('letter-sealed.png');
-    value = await pose(page);
-    await drag(value.parts[0].screen[0], value.parts[0].screen[1], 155);
-    await expect.poll(async () => (await pose(page)).hinge).toBeLessThan(-2.5);
-    await expect.poll(async () => (await pose(page)).paperVisible).toBe(true);
-    const letterOpen = await captureLetter('letter-open.png');
-    expect(letterOpen.equals(letterClosed)).toBe(false);
-    await page.screenshot({
-      path: info.outputPath('letter-open-composition.png'),
-    });
-    await act(page.locator('[data-explore-reset]'));
-    await expect.poll(async () => (await pose(page)).hinge).toBeCloseTo(0, 6);
-    await rangeEnd('[data-explore-amount]');
-    await expect.poll(async () => (await pose(page)).paperVisible).toBe(true);
-    await act(page.locator('[data-explore-close]'));
-    await expect.poll(async () => (await pose(page)).weight).toBe(0);
-    value = await pose(page);
-    expect(value.hinge).toBeCloseTo(0, 6);
-    expect(value.paperVisible).toBe(false);
-    await expect(page.locator('[data-explore=contact]')).toBeFocused();
-    await page.screenshot({
-      path: info.outputPath('letter-return-narrative.png'),
-    });
-    await opened('contact');
-    if (isMobile) {
-      await page.setViewportSize({ width: 360, height: 640 });
-      await expect(page.locator('.inspection-panel')).toBeHidden();
-      await navigate('contact');
-      await opened('contact');
-      await rangeEnd('[data-explore-amount]');
-      await expect.poll(async () => (await pose(page)).paperVisible).toBe(true);
-      await page.screenshot({
-        path: info.outputPath('letter-small-360x640.png'),
-      });
-      await act(page.locator('[data-explore-close]'));
-      await expect(page.locator('.inspection-panel')).toBeHidden();
-      await opened('contact');
-      await page.setViewportSize({ width: 640, height: 360 });
-      await expect(page.locator('.inspection-panel')).toBeHidden();
-      await navigate('contact');
-      await opened('contact');
-      await expect(page.locator('[data-explore-close]')).toBeInViewport({
-        ratio: 1,
-      });
-      expect(
-        (await page.locator('.inspection-panel').boundingBox())!.height
-      ).toBeGreaterThan(100);
-      value = await pose(page);
-      await drag(value.parts[0].screen[0], value.parts[0].screen[1], 155);
-      await expect
-        .poll(async () => (await pose(page)).hinge)
-        .toBeLessThan(-2.5);
-      await page.screenshot({
-        path: info.outputPath('letter-landscape-640x360.png'),
-      });
-      await act(page.locator('[data-explore-close]'));
-      await expect(page.locator('.inspection-panel')).toBeHidden();
-      await expect
-        .poll(async () => (await pose(page)).paperVisible)
-        .toBe(false);
-      await opened('contact');
-    }
-    await page.locator('.wordmark').click();
+    await expect(palette).toBeHidden();
+    await expect(view).toHaveCount(1);
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('ludora');
+    await page.keyboard.press('Enter');
     await waitForScrollEnd(page);
-    await expect(page.locator('.inspection-panel')).toBeHidden();
-    await expect(page.locator('canvas')).toHaveCount(1);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - innerWidth
-      )
-    ).toBeLessThanOrEqual(1);
+    await expect(view).toHaveCount(0);
+    await expect(page.locator('.ag-lens')).toHaveAttribute(
+      'data-piece',
+      'ludora'
+    );
+    // La vue refermée ne reprend pas le focus à la destination.
+    await expect(page.locator('#ludora .chapter__name')).toBeFocused();
     expect(errors).toEqual([]);
   });
-}
+
+for (const piece of ['stack', 'contact'])
+  test(`barre d’adresse repliée : la vue de ${piece} reste ouverte et rien n’est réalloué`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = await enter(page, `/#${piece}`);
+    const { view } = await open(page, piece, isMobile);
+    // Un téléphone annonce un redimensionnement, l'écran de référence ne bouge pas.
+    const reallocations = await page.evaluate(() => {
+      const observer = new MutationObserver(() => {});
+      observer.observe(document.getElementById('world-3d')!, {
+        attributeFilter: ['width', 'height'],
+      });
+      for (let i = 0; i < 4; i++) window.dispatchEvent(new Event('resize'));
+      return observer.takeRecords().length;
+    });
+    expect(reallocations).toBe(0);
+    await expect(view).toHaveCount(1);
+    await expect.poll(async () => (await pose(page)).weight).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+test('le bouton de la vue 3D ne recouvre aucun texte, formulaire ouvert compris', async ({
+  page,
+  isMobile,
+}) => {
+  const errors = await enter(page, '/#contact');
+  const lens = page.locator('.ag-lens');
+  await expect(lens).toBeEnabled({ timeout: 60_000 });
+  const covered = () => textUnder(lens);
+  await expect.poll(covered).toEqual([]);
+
+  const toggle = page.locator('.contact__form-toggle');
+  if (isMobile) await toggle.tap();
+  else await toggle.click();
+  await expect(page.locator('.contact__disclosure')).toHaveAttribute(
+    'open',
+    ''
+  );
+  await waitForScrollEnd(page);
+  await expect.poll(covered).toEqual([]);
+
+  for (const id of ['intro', 'stack', 'freelance', 'galaxy', 'opensource']) {
+    await page.evaluate(
+      (target) => document.getElementById(target)!.scrollIntoView(),
+      id
+    );
+    await waitForScrollEnd(page);
+    await expect.poll(covered, { message: id }).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('la vue 3D garde la pièce à une taille utile et sa barre évite le texte', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(180_000);
+  const errors = await enter(page, '/?trace#stack');
+  for (const piece of ['stack', 'galaxy', 'opensource', 'contact']) {
+    await page.evaluate(
+      (id) => document.getElementById(id)!.scrollIntoView(),
+      piece
+    );
+    await waitForScrollEnd(page);
+    await expect(
+      page.locator(`.ag-lens[data-piece="${piece}"]:not([aria-disabled])`)
+    ).toBeVisible({ timeout: 60_000 });
+    const width = async () => {
+      const { left, right } = (await journey(page))!.box;
+      return right - left;
+    };
+    const rest = await width();
+    const { view } = await open(page, piece, isMobile);
+    await expect.poll(async () => (await pose(page)).weight).toBe(1);
+    // Ouvrir la vue ne doit pas éloigner ce que l'on vient regarder.
+    expect(await width(), piece).toBeGreaterThan(rest * 0.6);
+    expect(await textUnder(view.locator('.inspection-panel')), piece).toEqual(
+      []
+    );
+    await page.keyboard.press('Escape');
+    await expect(view).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('la lettre tourne, s’ouvre et se referme', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await enter(page, '/?trace#contact');
+  await expect
+    .poll(async () => (await journey(page))?.ready, { timeout: 60_000 })
+    .toContain('contact');
+  const { lens, view } = await open(page, 'contact', isMobile);
+  const stage = view.locator('.ag-surface');
+  const ranges = view.locator('.inspection-range:not([hidden]) input');
+  await expect(ranges).toHaveCount(3);
+  const closed = await stage.screenshot();
+  const [yaw, , letter] = await ranges.all();
+  await letter.evaluate(setMax);
+  await expect
+    .poll(async () => (await stage.screenshot()).equals(closed))
+    .toBe(false);
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(yaw).toHaveValue('10');
+  await page.keyboard.press('Home');
+  await expect(yaw).toHaveValue('0');
+  await expect(letter).toHaveValue('0');
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0);
+  await expect(lens).toHaveAttribute('aria-expanded', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('sans WebGL, aucun bouton 3D et des compétences toujours filtrables', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      type: string,
+      ...args: unknown[]
+    ) {
+      return type.includes('webgl')
+        ? null
+        : Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  const errors = await enter(page, '/#stack');
+  await expect(page.locator('html')).not.toHaveAttribute('data-journey');
+  await expect(page.locator('.ag-lens:visible')).toHaveCount(0);
+  await expect(page.locator('.stack-family:visible')).toHaveCount(4);
+  await page.locator('.stack-lens [data-lens]').nth(1).evaluate(click);
+  await expect(page.locator('.stack-lens__status')).toContainText('Galaxy');
+  expect(errors).toEqual([]);
+});
+
+/** Commandes repliées derrière la barre d'outils : même action, sans les déplier. */
+const click = (element: Element): void => (element as HTMLElement).click();
+const setMax = (element: Element): void => {
+  const range = element as HTMLInputElement;
+  range.value = range.max;
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+};

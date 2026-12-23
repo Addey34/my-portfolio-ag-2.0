@@ -1,0 +1,157 @@
+/* =========================================================================
+   Page 404 : autonome, sans JavaScript ni feuille du récit. Mêmes polices et
+   mêmes couleurs que le portfolio (jetons de style.css).
+   ========================================================================= */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('../assets/fonts/space-grotesk-latin.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --fg: #f5eee2;
+  --muted: #aeb6c2;
+  --brass: #e8c27c;
+  --display: 'Space Grotesk', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  display: grid;
+  min-height: 100svh;
+  padding: 2rem max(1.25rem, 5vw);
+  color: var(--fg);
+  background: radial-gradient(60rem 34rem at 50% 24%, #161a24, #03050a 72%)
+    #03050a;
+  font:
+    400 1rem/1.6 'Inter',
+    system-ui,
+    sans-serif;
+}
+
+main {
+  width: min(100%, 46rem);
+  margin: auto;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04em;
+  margin-bottom: 2.5rem;
+  font: 700 clamp(6rem, min(30vw, 38svh), 15rem) / 0.8 var(--display);
+  letter-spacing: -0.04em;
+}
+
+h1 span:last-child {
+  color: #d9b46f;
+}
+
+svg {
+  width: 0.78em;
+  height: 0.78em;
+  fill: none;
+  stroke: var(--brass);
+  stroke-linecap: round;
+}
+
+.case {
+  fill: #0a0e17;
+  stroke-width: 7;
+}
+
+/* Soixante graduations et douze heures : un tiret par division du cercle. */
+.ticks {
+  stroke: #7d879a;
+  stroke-width: 3;
+  stroke-linecap: butt;
+  stroke-dasharray: 0.16 0.84;
+}
+
+.hours {
+  stroke-width: 6;
+  stroke-linecap: butt;
+  stroke-dasharray: 0.06 0.94;
+}
+
+.hand {
+  stroke: var(--fg);
+  stroke-width: 3.2;
+}
+
+.seconds {
+  stroke: #ff9d5c;
+  stroke-width: 1.4;
+  transform-origin: 50px 50px;
+}
+
+.axis {
+  fill: var(--brass);
+  stroke: none;
+}
+
+.languages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 2rem 3rem;
+}
+
+h2 {
+  font: 600 1.3rem/1.3 var(--display);
+}
+
+p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration-color: var(--brass);
+  text-underline-offset: 0.35em;
+}
+
+a:hover {
+  color: var(--brass);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seconds {
+    animation: tick 60s steps(60) infinite;
+  }
+}
+
+@keyframes tick {
+  to {
+    transform: rotate(1turn);
+  }
+}

@@ -1,6 +1,7 @@
-﻿import { gsap } from 'gsap';
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '@/core/motion';
+import { COLUMN_MIN_WIDTH } from '@/visual/journey/layout';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,14 +16,13 @@ const CONFIG = {
  */
 export function initScrollScenes(): void {
   initScrollProgress();
-  initStoryProgress();
-  initIntroExit();
 
   if (prefersReducedMotion()) return;
 
   const heroInner = document.querySelector<HTMLElement>('.hero__inner');
   if (heroInner) {
-    gsap.matchMedia().add('(min-width: 861px), (min-height: 741px)', () => {
+    // En bande, la sculpture précède le texte : les deux défilent ensemble.
+    gsap.matchMedia().add(`(min-width: ${COLUMN_MIN_WIDTH}px)`, () => {
       const prepare = () => {
         heroInner.style.willChange = 'transform, opacity';
       };
@@ -47,50 +47,6 @@ export function initScrollScenes(): void {
     });
   }
   // Entrées et sorties des autres actes : voir SectionTransitions.
-}
-
-/** Le texte de l'introduction libère le médaillon pendant son second pivot. */
-function initIntroExit(): void {
-  const intro = document.querySelector<HTMLElement>('#intro');
-  if (!intro) return;
-  const reduced = prefersReducedMotion();
-  ScrollTrigger.create({
-    trigger: '#stack',
-    start: 'top 82%',
-    end: 'top 55%',
-    onUpdate: (self) => {
-      const opacity = reduced ? Number(self.progress < 0.5) : 1 - self.progress;
-      intro.style.setProperty('--intro-exit-opacity', opacity.toFixed(3));
-    },
-    onLeaveBack: () => intro.style.setProperty('--intro-exit-opacity', '1'),
-    onLeave: () => intro.style.setProperty('--intro-exit-opacity', '0'),
-  });
-}
-
-/** Une micro-ligne près du kicker rend la progression de chaque acte tangible. */
-function initStoryProgress(): void {
-  const sections = gsap.utils.toArray<HTMLElement>(
-    '#intro, #stack, #freelance, #projects-intro, .chapter, #studies, #contact'
-  );
-  const reduced = prefersReducedMotion();
-
-  sections.forEach((section) => {
-    section.dataset.storySequence = '';
-    if (reduced) {
-      section.style.setProperty('--story-progress', '1');
-      return;
-    }
-
-    ScrollTrigger.create({
-      trigger: section,
-      start: 'top 72%',
-      end: 'bottom 28%',
-      onToggle: (self) =>
-        section.classList.toggle('is-story-active', self.isActive),
-      onUpdate: (self) =>
-        section.style.setProperty('--story-progress', self.progress.toFixed(3)),
-    });
-  });
 }
 
 /** Barre de progression du bas de page : `transform` seul, piloté par ScrollTrigger. */

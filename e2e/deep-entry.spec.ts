@@ -1,44 +1,44 @@
 import { expect, test } from '@playwright/test';
+import { journey } from './journey';
 
-const LEGACY_GLB =
-  'Modèles .glb du parcours historique : le parcours modulaire publié construit ses sculptures en code et n’en télécharge aucun.';
-
-test('l’accès direct et le changement de cible précèdent les ressources graphiques', async ({
+test('un lien profond prépare d’abord sa propre sculpture, puis suit un changement de cible', async ({
   page,
 }) => {
-  test.skip(true, LEGACY_GLB);
-  const models: string[] = [];
-  let release = (): void => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
+  test.setTimeout(90_000);
+  await page.goto('/?trace#galaxy');
+  // Pas d'écran d'attente sur un lien profond : le texte est là tout de suite,
+  // la sculpture le rejoint quand elle est prête.
+  await expect(page.locator('#galaxy')).toBeInViewport();
+  await expect
+    .poll(async () => (await journey(page))?.ready[0], { timeout: 60_000 })
+    .toBe('galaxy');
+  await page.locator('.hud__btn--link[href="#contact"]').click();
+  await expect(page.locator('.ag-lens[data-piece="contact"]')).toBeEnabled({
+    timeout: 35_000,
   });
-  await page.route(/\/models\/[^/]+\.glb(?:\.gz)?$/, async (route) => {
-    models.push(
-      new URL(route.request().url()).pathname
-        .split('/')
-        .pop()!
-        .replace(/\.gz$/, '')
+  await expect(page.locator('#contact')).toBeInViewport();
+});
+
+test('l’accueil ne bouge pas pendant que la page s’installe', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    addEventListener(
+      'scroll',
+      () => {
+        document.documentElement.dataset.moved = String(scrollY);
+      },
+      { passive: true }
     );
-    await gate;
-    await route.continue();
   });
-  try {
-    await page.goto('/#galaxy', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#boot-loader')).toHaveCount(0);
-    await expect.poll(() => models.includes('galaxy_astrolabe.glb')).toBe(true);
-    expect(models).not.toContain('clock.glb');
-    await page.locator('.hud__btn--link[href="#contact"]').click();
-    await expect.poll(() => models.includes('contact_letter.glb')).toBe(true);
-    await expect(page.locator('#contact')).toBeInViewport();
-    await expect(page.locator('[data-explore=contact]')).toBeDisabled();
-    release();
-    await expect(page.locator('[data-explore=contact]')).toBeEnabled({
-      timeout: 35000,
-    });
-    await expect(page.locator('#contact')).toBeInViewport();
-  } finally {
-    release();
-  }
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-moved', /[1-9]/);
 });
 
 test('le décor désactivé conserve les ressources jusqu’à sa réactivation volontaire', async ({
@@ -79,27 +79,19 @@ test('le décor désactivé conserve les ressources jusqu’à sa réactivation 
   });
 });
 
-test('en économie de données, la lettre se prépare sans télécharger les autres pièces', async ({
+test('en économie de données, seule la sculpture affichée est préparée', async ({
   page,
 }) => {
-  test.skip(true, LEGACY_GLB);
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'connection', {
       configurable: true,
       value: { saveData: true },
     })
   );
-  const files: string[] = [];
-  page.on('request', (r) => {
-    if (r.url().includes('/models/')) files.push(r.url().split('/').pop()!);
+  await page.goto('/?trace#contact');
+  await expect(page.locator('.ag-lens[data-piece="contact"]')).toBeEnabled({
+    timeout: 35_000,
   });
-  await page.goto('/#contact');
-  await expect(page.locator('[data-explore=contact]')).toBeEnabled({
-    timeout: 35000,
-  });
-  const suffix = files.some((name) => name.endsWith('.gz')) ? '.gz' : '';
-  expect(files.sort()).toEqual([
-    'contact_letter.glb' + suffix,
-    'lamp.glb' + suffix,
-  ]);
+  await page.waitForTimeout(3000);
+  expect((await journey(page))?.ready).toEqual(['contact']);
 });
