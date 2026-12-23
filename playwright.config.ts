@@ -6,8 +6,6 @@ const reportDirectory = process.env.E2E_REPORT_DIR;
 
 export default defineConfig({
   testDir: './e2e',
-  // Scénarios des laboratoires et scènes retirés : conservés, hors de la suite.
-  testIgnore: '**/archive/**',
   preserveOutput: 'always',
   timeout: 45_000,
   fullyParallel: true,

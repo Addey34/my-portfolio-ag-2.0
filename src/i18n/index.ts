@@ -20,10 +20,6 @@ function detectLocale(): Locale {
   return localeFromPath(window.location.pathname);
 }
 
-export function getLocale(): Locale {
-  return current;
-}
-
 /** Traduction d'une clé d'UI (fallback = la clé elle-même, visible en dev). */
 export function t(key: string): string {
   return DICTIONARIES[current][key] ?? key;

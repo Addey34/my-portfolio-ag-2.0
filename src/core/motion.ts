@@ -7,8 +7,3 @@ const query = window.matchMedia('(prefers-reduced-motion: reduce)');
 export function prefersReducedMotion(): boolean {
   return query.matches;
 }
-
-/** S'abonner aux changements de préférence (utile si l'OS bascule en cours de session). */
-export function onReducedMotionChange(cb: (reduced: boolean) => void): void {
-  query.addEventListener('change', (e) => cb(e.matches));
-}
