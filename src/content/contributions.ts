@@ -6,7 +6,7 @@ import type { Localized } from '@/i18n/dictionary';
  * Chaque entrée dit ce qui a été trouvé, ce que le projet en a fait, et mène à
  * la discussion publique. Un correctif écrit par un mainteneur est présenté
  * comme tel : aucun commit amont ne nous est attribué. Statuts relus sur GitHub
- * le 23/12/2026. Pour les revoir, chercher `involves:Addey34` et pas seulement
+ * le 24/12/2026. Pour les revoir, chercher `involves:Addey34` et pas seulement
  * `author:` (une enquête peut répondre au signalement d'un autre), puis lire les
  * notes des versions publiées.
  */
@@ -91,6 +91,7 @@ export const CONTRIBUTIONS: Contribution[] = [
         label: report,
         href: 'https://github.com/microsoft/playwright/issues/44578',
       },
+      // Le ticket annonce la 1.67 ; les notes de la 1.66.1 citent bien r2410.
       { label: fix, href: 'https://bugs.webkit.org/show_bug.cgi?id=334792' },
     ],
   },
@@ -108,13 +109,14 @@ export const CONTRIBUTIONS: Contribution[] = [
       en: 'One symmetry name was no longer recognized in some crystal files. I found the cause and tested a fix; the team picked it up and thanks me in its release notes.',
     },
     links: [
-      {
-        label: { fr: 'Mon analyse', en: 'My analysis' },
-        href: 'https://github.com/molstar/molstar/issues/2090',
-      },
+      // D'abord les notes, qui prouvent la publication : le ticket reste ouvert.
       {
         label: { fr: 'Notes de version', en: 'Release notes' },
         href: 'https://github.com/molstar/molstar/releases/tag/v5.14.0',
+      },
+      {
+        label: { fr: 'Mon analyse', en: 'My analysis' },
+        href: 'https://github.com/molstar/molstar/issues/2090',
       },
     ],
   },

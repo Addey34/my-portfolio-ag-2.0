@@ -183,7 +183,7 @@ const fr: Dict = {
   'opensource.kicker': 'Contributions open source',
   'opensource.title': 'Je remonte les bugs jusqu’à leur cause',
   'opensource.lead':
-    'Quand un outil que j’utilise se trompe, j’isole le cas et je le documente. Voici ce que chaque projet en a fait.',
+    'Quand un outil se trompe, j’isole le cas et je le documente. Voici ce que chaque projet en a fait.',
   'opensource.note':
     'Recherches menées avec des agents IA, puis relues et vérifiées par mes soins avant publication.',
   'stack.kicker': 'Technologies',
@@ -498,7 +498,7 @@ const en: Dict = {
   'opensource.kicker': 'Open source contributions',
   'opensource.title': 'I trace bugs to their cause',
   'opensource.lead':
-    'When a tool I use gets something wrong, I isolate the case and document it. Here is what each project did with it.',
+    'When a tool gets something wrong, I isolate the case and document it. Here is what each project did with it.',
   'opensource.note':
     'Investigated with AI agents, then reviewed and verified by me before publishing.',
   'stack.kicker': 'Technologies',

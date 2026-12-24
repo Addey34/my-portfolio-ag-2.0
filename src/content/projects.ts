@@ -129,15 +129,18 @@ export const PROJECTS: Project[] = [
       text: { fr: 'Depuis avril 2025', en: 'Since April 2025' },
     },
     figures: [
-      // Page « Méthodologie » de Galaxy : moyenne de 1900 à 2100.
+      // Page « Méthodologie » de Galaxy, tableau « Ce que montre l'application » :
+      // 48 dates de 1900 à 2100, positions JPL embarquées (une tous les 4 jours),
+      // interpolées puis comparées au JPL. Ne pas prendre les 3,55 km du tableau
+      // détaillé : c'est une autre série de dates, plus flatteuse.
       {
-        value: { fr: '3,55 km', en: '3.55 km' },
+        value: { fr: '3,92 km', en: '3.92 km' },
         label: {
-          fr: 'd’écart moyen avec la NASA pour Saturne',
-          en: 'average gap with NASA data for Saturn',
+          fr: 'd’écart moyen pour Saturne, positions NASA interpolées',
+          en: 'average error for Saturn, interpolated from NASA data',
         },
       },
-      // 106 fiches dans son plan du site.
+      // 107 fiches dans son plan du site.
       {
         value: '100+',
         label: {
@@ -145,7 +148,7 @@ export const PROJECTS: Project[] = [
           en: 'worlds and spacecraft to explore',
         },
       },
-      // 29 récits dans son registre.
+      // 30 récits dans son registre.
       { value: '25+', label: { fr: 'visites guidées', en: 'guided tours' } },
     ],
   },
@@ -213,23 +216,27 @@ export const PROJECTS: Project[] = [
       text: { fr: 'Depuis juin 2026', en: 'Since June 2026' },
     },
     figures: [
-      // 152 jeux sur la page d'accueil, chacun marqué « Solo · Multi ».
+      // 152 jeux sur la page d'accueil, chacun avec un mode en ligne : 56 au tour
+      // par tour, 51 défis de score, 30 courses, 14 quiz et un duel en direct.
       {
         value: '150+',
         label: {
-          fr: 'jeux, tous en solo et à plusieurs',
-          en: 'games, all solo and multiplayer',
+          fr: 'jeux en solo, tous avec un mode en ligne',
+          en: 'solo games, each with an online mode',
         },
       },
-      // 8 673 tests Vitest à la dernière campagne complète.
+      // 11 911 tests Vitest réussis, rejoués le 24/12/2026.
       {
-        value: { fr: '8 000+', en: '8,000+' },
+        value: { fr: '11 000+', en: '11,000+' },
         label: { fr: 'tests automatisés', en: 'automated tests' },
       },
       // 316 adresses dans son plan du site, la moitié en français.
       {
         value: '300+',
-        label: { fr: 'pages, en deux langues', en: 'pages, in two languages' },
+        label: {
+          fr: 'pages au total, en deux langues',
+          en: 'pages in total, in two languages',
+        },
       },
     ],
   },
@@ -309,7 +316,8 @@ export const PROJECTS: Project[] = [
           en: 'imports: Trello, Notion, Markdown',
         },
       },
-      // 884 tests dans l'interface et 188 dans l'API.
+      // 749 tests Jest dans l'interface et 220 dans l'API, rejoués le 24/12/2026,
+      // et 236 scénarios de navigateur (Playwright), comptés sans être rejoués.
       {
         value: { fr: '1 000+', en: '1,000+' },
         label: { fr: 'tests automatisés', en: 'automated tests' },
@@ -439,8 +447,10 @@ const AIGEN: CaseStudy = {
     en: 'Private source code.',
   },
   start: {
-    month: '2026-09',
-    text: { fr: 'Depuis septembre 2026', en: 'Since September 2026' },
+    // Premiers fichiers du projet : 19/12/2025. Le premier commit conservé
+    // (05/09/2026) ne date que la remise sous Git, après un changement de PC.
+    month: '2025-12',
+    text: { fr: 'Depuis décembre 2025', en: 'Since December 2025' },
   },
 };
 

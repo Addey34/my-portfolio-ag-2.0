@@ -32,6 +32,10 @@ describe('CV', () => {
       expect(text(page)).not.toMatch(/(?:\+33|\b0[1-9])(?:[ .-]?\d{2}){4}/);
       expect(page).not.toMatch(/siteguardian/i);
     });
+
+    it(`lisible par un logiciel de tri : ${locale}`, () => {
+      expect(text(cvHtml(locale))).not.toMatch(/[\u00a0\u202f\u00ad\u2019]/);
+    });
   }
 
   it('reprend chaque projet public et chaque contribution du site', () => {
@@ -47,8 +51,11 @@ describe('CV', () => {
       RESUME.title,
       RESUME.profile,
       RESUME.openSource,
+      RESUME.other.text,
+      ...Object.values(RESUME.contributions),
+      ...RESUME.skills.flatMap(({ label, items }) => [label, items]),
       ...RESUME.projects.flatMap(({ subject, points }) => [subject, ...points]),
-      ...RESUME.education.map((entry) => entry.text),
+      ...RESUME.education.flatMap(({ period, text }) => [period, text]),
     ];
     for (const value of texts)
       for (const locale of LOCALES) expect(value[locale].trim()).not.toBe('');
