@@ -1,6 +1,6 @@
 import type { SmoothScroll } from '@/core/SmoothScroll';
 import { travel } from '@/core/travel';
-import { CONTACT_EMAIL } from '@/content/contact';
+import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL } from '@/content/contact';
 import { PROJECTS, PUBLIC_STUDIES } from '@/content/projects';
 import { SKILL_FAMILIES } from '@/content/skills';
 import { onLocaleChange, t, toggleLocale } from '@/i18n';
@@ -174,19 +174,13 @@ export class CommandPalette {
         group: 'actions',
         label: () => t('action.github'),
         alias: 'git remote',
-        run: () =>
-          window.open('https://github.com/Addey34', '_blank', 'noopener'),
+        run: () => window.open(GITHUB_URL, '_blank', 'noopener'),
       },
       {
         id: 'linkedin',
         group: 'actions',
         label: () => t('action.linkedin'),
-        run: () =>
-          window.open(
-            'https://www.linkedin.com/in/adrianguichard/',
-            '_blank',
-            'noopener'
-          ),
+        run: () => window.open(LINKEDIN_URL, '_blank', 'noopener'),
       },
       {
         id: 'email',
