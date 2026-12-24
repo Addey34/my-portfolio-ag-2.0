@@ -23,11 +23,18 @@ export function initScrollScenes(): void {
   if (heroInner) {
     // En bande, la sculpture précède le texte : les deux défilent ensemble.
     gsap.matchMedia().add(`(min-width: ${COLUMN_MIN_WIDTH}px)`, () => {
+      // Une couche par bouton et pour le statut : sinon, survoler un bouton fait
+      // redessiner ses voisins le temps de la transition, et le statut saute.
+      const neighbours = heroInner.querySelectorAll<HTMLElement>(
+        '.hero__cta, .hero__status'
+      );
       const prepare = () => {
         heroInner.style.willChange = 'transform, opacity';
+        for (const item of neighbours) item.style.willChange = 'transform';
       };
       const release = () => {
         heroInner.style.removeProperty('will-change');
+        for (const item of neighbours) item.style.removeProperty('will-change');
       };
       gsap.to(heroInner, {
         yPercent: -CONFIG.heroParallax,
