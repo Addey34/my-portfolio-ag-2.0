@@ -38,7 +38,8 @@ export interface Project {
   start: Start;
   /**
    * Trois chiffres vérifiables, relevés le 24/12/2026. Un minimum plutôt qu'un
-   * compte exact : la phrase reste vraie quand le produit grandit.
+   * compte exact : la phrase reste vraie quand le produit grandit. Un écart, lui,
+   * se reprend tel que publié : l'arrondir vers le bas le flatterait.
    */
   figures: { value: string | Localized; label: Localized }[];
   /** Precision honnete lorsque le code ou une demo ne sont pas publics. */
@@ -124,9 +125,9 @@ export const PROJECTS: Project[] = [
       text: { fr: 'Depuis avril 2025', en: 'Since April 2025' },
     },
     figures: [
-      // Page « Méthodologie » de Galaxy : 3,55 km de moyenne entre 1900 et 2100.
+      // Page « Méthodologie » de Galaxy : moyenne de 1900 à 2100.
       {
-        value: { fr: '3,5 km', en: '3.5 km' },
+        value: { fr: '3,55 km', en: '3.55 km' },
         label: {
           fr: 'd’écart moyen avec la NASA pour Saturne',
           en: 'average gap with NASA data for Saturn',

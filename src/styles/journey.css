@@ -126,7 +126,7 @@ body::before {
   /* L'aperçu laisse voir les actions du dossier sans défiler, et une marge à sa
      droite pour les trois chiffres. */
   .chapter__beat--context {
-    grid-template-columns: min(100% - 8.5rem, 30rem, 55svh) minmax(0, 1fr);
+    grid-template-columns: min(100% - 9rem, 30rem, 55svh) minmax(0, 1fr);
     column-gap: 1.25rem;
   }
   .chapter__beat--context > .chapter__head {

@@ -543,6 +543,13 @@ test('aucun débordement du petit mobile au grand bureau', async ({ page }) => {
         .map((element) => element.id || element.className)
     );
     expect(wide, `${width} × ${height}`).toEqual([]);
+    // Un chiffre de projet ne se coupe pas : il tient dans sa colonne.
+    const cramped = await page.evaluate(() =>
+      [...document.querySelectorAll('.figures li')]
+        .filter((figure) => figure.scrollWidth > figure.clientWidth)
+        .map((figure) => figure.textContent)
+    );
+    expect(cramped, `${width} × ${height}`).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth

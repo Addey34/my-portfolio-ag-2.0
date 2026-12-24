@@ -45,8 +45,8 @@ export const RESUME: Resume = {
       },
       points: [
         {
-          fr: 'Scène Three.js, navigation et calcul des positions à la date choisie : 3,5 km d’écart moyen avec les données de la NASA pour Saturne, de 1900 à 2100.',
-          en: 'Three.js scene, navigation and positions computed for any date: an average gap of 3.5 km with NASA data for Saturn, from 1900 to 2100.',
+          fr: 'Scène Three.js, navigation et calcul des positions à la date choisie : 3,55 km d’écart moyen avec les données de la NASA pour Saturne, de 1900 à 2100.',
+          en: 'Three.js scene, navigation and positions computed for any date: an average gap of 3.55 km with NASA data for Saturn, from 1900 to 2100.',
         },
         {
           fr: 'Plus de 100 astres et sondes, plus de 25 visites guidées, quatre langues.',
