@@ -46,6 +46,10 @@ export function applyI18n(root: ParentNode = document): void {
     if (el.getAttribute('aria-label') !== label)
       el.setAttribute('aria-label', label);
   });
+  root.querySelectorAll<HTMLElement>('[data-i18n-href]').forEach((el) => {
+    const key = el.dataset.i18nHref;
+    if (key) el.setAttribute('href', t(key));
+  });
 }
 
 /** Change la langue et l'adresse, puis prévient les composants. */

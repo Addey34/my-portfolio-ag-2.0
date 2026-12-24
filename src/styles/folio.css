@@ -90,6 +90,65 @@
 #intro .intro__facts li::after {
   content: none;
 }
+/* Parcours daté : trois repères laiton sur un même filet, vertical puis horizontal. */
+.intro__path {
+  display: grid;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.intro__path li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0 0 0.9rem 1.1rem;
+  color: var(--fg-muted);
+  font-size: var(--t-note);
+  line-height: 1.5;
+  border-left: 1px solid var(--editorial-rule);
+}
+.intro__path li:last-child {
+  padding-bottom: 0;
+}
+.intro__path li::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--brass);
+  transform: rotate(45deg);
+}
+.intro__path time {
+  color: var(--fg);
+  font: 500 var(--t-subtitle) / 1.3 var(--font-display);
+}
+@media (min-width: 981px) {
+  /* Le texte commence sous le bandeau, comme dans les autres chapitres. */
+  #intro.section--intro {
+    padding-block: clamp(4.5rem, 11svh, 7.5rem) 3rem;
+  }
+  .intro__path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(1.2rem, 2.4vw, 2.2rem);
+    margin-top: 0.8rem;
+  }
+  .intro__path li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    align-content: start;
+    padding: 0.9rem 0 0;
+    font-size: var(--t-label);
+    border-top: 1px solid var(--editorial-rule);
+    border-left: 0;
+  }
+  .intro__path li::before {
+    top: -4px;
+    left: 0;
+  }
+}
 .approach-route {
   display: flex;
   align-items: center;
@@ -169,8 +228,16 @@
 .section--offers .offer-card:is(.is-addressed, :target) {
   border-color: var(--brass);
 }
+/* Un lien vers un service le pose au milieu de l'écran : en haut, la seconde
+   rangée laissait plus de la moitié de la vue au chapitre suivant. */
 .offer-card[id] {
-  scroll-margin-block-start: 5rem;
+  scroll-margin-block-start: max(5rem, 50svh - 9rem);
+}
+@media (max-width: 980px) {
+  /* La place du bandeau fixe est déjà dans « scroll-padding-top ». */
+  .offer-card[id] {
+    scroll-margin-block-start: max(1rem, 50svh - 13rem);
+  }
 }
 .offer-card h3 a {
   color: inherit;
@@ -390,6 +457,9 @@
   #intro .intro__facts {
     grid-template-columns: minmax(0, 1fr);
     border-bottom: 1px solid var(--brass-line);
+  }
+  .intro__path {
+    margin-top: 1.8rem;
   }
   #intro .intro__facts li {
     grid-template-columns: 9.4rem minmax(0, 1fr);

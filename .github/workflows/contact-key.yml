@@ -1,0 +1,23 @@
+name: Clé du formulaire de contact
+
+# Brevo désactive une clé après 90 jours sans appel réussi. Cette question posée
+# chaque lundi la garde active ; si elle n'est plus acceptée, la tâche échoue et
+# GitHub prévient par courriel. Aucun message n'est envoyé.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  contact-key:
+    name: Envoi du formulaire
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Demander au site si la clé est acceptée
+        run: >
+          curl --fail --silent --show-error --max-time 30
+          --retry 4 --retry-delay 90 --retry-all-errors
+          https://www.adrianguichard.dev/api/health

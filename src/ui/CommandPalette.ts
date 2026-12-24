@@ -163,6 +163,13 @@ export class CommandPalette {
         run: toggleLocale,
       },
       {
+        id: 'cv',
+        group: 'actions',
+        label: () => t('action.cv'),
+        alias: 'open cv.pdf',
+        run: () => window.open(t('cv.href'), '_blank', 'noopener'),
+      },
+      {
         id: 'github',
         group: 'actions',
         label: () => t('action.github'),

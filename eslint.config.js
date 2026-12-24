@@ -32,6 +32,7 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         AbortSignal: 'readonly',
+        caches: 'readonly',
         fetch: 'readonly',
         Request: 'readonly',
         Response: 'readonly',

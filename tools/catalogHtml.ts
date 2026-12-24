@@ -6,7 +6,7 @@ import {
 } from '../src/content/projects';
 import { catalogText } from '../src/content/catalogText';
 import { CONTRIBUTIONS } from '../src/content/contributions';
-import type { Locale } from '../src/i18n/dictionary';
+import { inLocale, type Locale, type Localized } from '../src/i18n/dictionary';
 
 export const escape = (value: string): string =>
   value.replace(
@@ -28,8 +28,15 @@ export function catalogHtml(
     const ref = entry.id + '.' + key;
     return `data-catalog="${escape(ref)}">${escape(catalogText(ref, locale))}`;
   };
-  const href = (value: string) =>
-    `href="${escape(value)}"${value.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
+  /** Attribut du catalogue ; sa référence n'est écrite que s'il change avec la langue. */
+  const attribute = (
+    name: 'href' | 'src' | 'alt',
+    value: string | Localized,
+    ref: string
+  ) =>
+    `${name}="${escape(inLocale(value, locale))}"${typeof value === 'string' ? '' : ` data-catalog-${name}="${escape(ref)}"`}`;
+  const href = (value: string | Localized, ref: string) =>
+    `${attribute('href', value, ref)} target="_blank" rel="noopener noreferrer"`;
   const stack = (entry: Project | CaseStudy) =>
     `<ul class="chapter__stack">${entry.stack.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
   /** Le détail se lit après l'action principale ; Folio.ts relie ce bouton à sa fiche. */
@@ -37,7 +44,7 @@ export function catalogHtml(
   const links = (entry: Project | CaseStudy) => {
     const [main, ...others] = entry.links.map(
       (link, i) =>
-        `<a ${href(link.href)}${i === 0 && 'preview' in entry ? ' class="chapter__link--primary"' : ''} ${copy(entry, 'links.' + i + '.label')}</a>`
+        `<a ${href(link.href, `${entry.id}.links.${i}.href`)}${i === 0 && 'preview' in entry ? ' class="chapter__link--primary"' : ''} ${copy(entry, 'links.' + i + '.label')}</a>`
     );
     return [main, details, ...others].join('');
   };
@@ -47,15 +54,21 @@ export function catalogHtml(
     const i = p.links.findIndex((l) => l.kind === 'demo');
     if (i < 0) return '';
     const link = p.links[i];
-    return `<a class="chapter__exhibit" ${href(link.href)}><small class="chapter__exhibit-bar"><span class="chapter__exhibit-host">${escape(new URL(link.href).host)}</span><span class="chapter__exhibit-badge" ${ui('project.capture')}</span></small>
-      <img src="${escape(p.preview.src)}" width="1280" height="${p.preview.height}" loading="lazy" decoding="async" data-catalog-alt="${p.id}.preview.alt" alt="${escape(p.preview.alt[locale])}"></a>`;
+    return `<a class="chapter__exhibit" ${href(link.href, `${p.id}.links.${i}.href`)}><small class="chapter__exhibit-bar"><span class="chapter__exhibit-host">${escape(new URL(inLocale(link.href, locale)).host)}</span><span class="chapter__exhibit-badge" ${ui('project.capture')}</span></small>
+      <img ${attribute('src', p.preview.src, `${p.id}.preview.src`)} width="1280" height="800" loading="lazy" decoding="async" ${attribute('alt', p.preview.alt, `${p.id}.preview.alt`)}></a>`;
   };
+  const start = (entry: Project | CaseStudy) =>
+    entry.start
+      ? `<time class="chapter__start" datetime="${entry.start.month}" ${copy(entry, 'start.text')}</time>`
+      : '';
+  const figures = (p: Project) =>
+    `<ul class="figures">${p.figures.map((_, i) => `<li><strong ${copy(p, `figures.${i}.value`)}</strong> <span ${copy(p, `figures.${i}.label`)}</span></li>`).join('')}</ul>`;
   const chapters = PROJECTS.map(
     (
       p
     ) => `<article id="${p.id}" class="chapter" data-layout="${p.id}" style="--chapter-accent:${escape(p.accent)}"><div class="chapter__inner"><div class="chapter__panel-shell"><div class="chapter__panel" data-reveal-panel>
-    <div class="chapter__beat chapter__beat--context"><header class="chapter__head"><div class="chapter__meta"><span class="chapter__status" ${copy(p, 'status')}</span></div>
-    <h3 class="chapter__name">${escape(p.name)}</h3><p class="chapter__tagline" ${copy(p, 'tagline')}</p></header>${exhibit(p)}</div>
+    <div class="chapter__beat chapter__beat--context"><header class="chapter__head"><div class="chapter__meta"><span class="chapter__status" ${copy(p, 'status')}</span>${start(p)}</div>
+    <h3 class="chapter__name">${escape(p.name)}</h3><p class="chapter__tagline" ${copy(p, 'tagline')}</p></header>${exhibit(p)}${figures(p)}</div>
     <div class="chapter__beat chapter__beat--outcome">${ledger(p, ['problem', 'role', 'challenge', 'decision', 'result', 'evidence'], 'proof.')}
     ${stack(p)}
     <div class="chapter__links">${links(p)}${p.linkNote ? `<p class="chapter__link-note" ${copy(p, 'linkNote')}</p>` : ''}</div></div></div></div></div></article>`
@@ -71,7 +84,7 @@ export function catalogHtml(
   const studies = PUBLIC_STUDIES.map(
     (
       s
-    ) => `<article class="study" id="${s.id}" aria-labelledby="${s.id}-title" style="--chapter-accent:${escape(s.accent)}"><header class="study__head"><h3 class="study__name" id="${s.id}-title">${escape(s.name)}</h3><span class="study__status" ${copy(s, 'status')}</span></header>
+    ) => `<article class="study" id="${s.id}" aria-labelledby="${s.id}-title" style="--chapter-accent:${escape(s.accent)}"><header class="study__head"><h3 class="study__name" id="${s.id}-title">${escape(s.name)}</h3><span class="study__status" ${copy(s, 'status')}</span>${start(s)}</header>
     <p class="study__summary" ${copy(s, 'summary')}</p><p class="study__highlight" ${copy(s, 'highlight')}</p>${ledger(s, ['problem', 'role', 'decision', 'evidence'])}
     <p class="study__limit"><span ${ui('project.limit')}</span> — <span ${copy(s, 'limit')}</span></p>${stack(s)}<p class="chapter__link-note" ${copy(s, 'note')}</p><nav class="study__links" aria-label="${escape(s.name)}">${links(s)}</nav></article>`
   ).join('');
@@ -80,7 +93,7 @@ export function catalogHtml(
       c
     ) => `<li class="finding" data-outcome="${c.outcome}" data-reveal><p class="finding__source"><strong>${escape(c.project)}</strong><span class="finding__status" ${copy(c, 'status')}</span></p>
     <h3 class="finding__title" ${copy(c, 'title')}</h3><p class="finding__text" ${copy(c, 'text')}</p>
-    <p class="finding__links">${c.links.map((link, i) => `<a ${href(link.href)} ${copy(c, 'links.' + i + '.label')}</a>`).join(' ')}</p></li>`
+    <p class="finding__links">${c.links.map((link, i) => `<a ${href(link.href, `${c.id}.links.${i}.href`)} ${copy(c, 'links.' + i + '.label')}</a>`).join(' ')}</p></li>`
   ).join('');
   return { projects: threshold + chapters, studies, lenses, contributions };
 }

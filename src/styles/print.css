@@ -62,6 +62,7 @@
       .stack-lens,
       .offer-card__cta,
       .offer-aside,
+      a[href^='/cv/'],
       .project-threshold__list,
       .chapter__status,
       .chapter__exhibit-bar,
@@ -126,12 +127,24 @@
   }
   /* Listes courtes mises à la suite. */
   main
-    :is(.hero__domains, .stack-family__chips, .chapter__stack, .hero__tags)
+    :is(
+      .hero__domains,
+      .stack-family__chips,
+      .chapter__stack,
+      .figures,
+      .hero__tags
+    )
     > * {
     display: inline !important;
   }
   main
-    :is(.hero__domains, .stack-family__chips, .chapter__stack, .hero__tags)
+    :is(
+      .hero__domains,
+      .stack-family__chips,
+      .chapter__stack,
+      .figures,
+      .hero__tags
+    )
     > *
     + *::before {
     content: ' · ' !important;
@@ -143,6 +156,7 @@
       .offer-card__foot,
       .chapter__stack,
       .chapter__link-note,
+      .chapter__start,
       .study__status,
       .study__limit,
       .opensource__note
@@ -184,14 +198,24 @@
   main .hero__status {
     font-weight: 600 !important;
   }
-  main :is(.intro__facts, .stack-graph, .offer-grid, .opensource__list) {
+  main
+    :is(
+      .intro__facts,
+      .intro__path,
+      .stack-graph,
+      .offer-grid,
+      .opensource__list
+    ) {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     gap: 3.5mm 7mm !important;
     margin-top: 3mm !important;
   }
-  main .intro__facts {
+  main :is(.intro__facts, .intro__path) {
     grid-template-columns: repeat(3, 1fr) !important;
+  }
+  main .intro__path time {
+    font-weight: 600 !important;
   }
   main .approach-route {
     display: block !important;
@@ -213,6 +237,7 @@
     display: grid !important;
     grid-template:
       'nom image' auto
+      'chiffres image' auto
       'outils image' auto
       'liens image' 1fr
       'dossier dossier' auto / 1fr 44mm !important;
@@ -231,6 +256,10 @@
     display: block !important;
     width: 44mm !important;
     height: auto !important;
+  }
+  main .figures {
+    grid-area: chiffres !important;
+    margin-top: 1mm !important;
   }
   main .chapter__panel .chapter__stack {
     grid-area: outils !important;
@@ -275,6 +304,9 @@
   main .study {
     margin-top: 3mm !important;
   }
+  main .study__status + .chapter__start::before {
+    content: ' · ' !important;
+  }
   main .finding__source > * + *::before {
     content: ' · ' !important;
   }
@@ -289,7 +321,7 @@
     margin-top: 2mm !important;
     font-weight: 600 !important;
   }
-  main .contact__links a {
+  main .contact__links a:not([href^='/cv/']) {
     display: block !important;
   }
 }

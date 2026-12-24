@@ -15,12 +15,12 @@ test('aperçu Galaxy visible, accessible, traduit et lié au produit', async ({
   await expect(exhibit).toBeVisible();
   await expect(exhibit).toHaveAttribute(
     'href',
-    'https://galaxy.adrianguichard.dev/'
+    'https://galaxy.adrianguichard.dev/fr/?tour=cassini-saturn-titan'
   );
   const image = exhibit.locator('img');
   await expect(image).toHaveAttribute(
     'alt',
-    'Vue du système solaire interactif Galaxy.'
+    'Saturne et ses anneaux dans Galaxy, avec la fiche de la planète.'
   );
   await expect
     .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
@@ -57,7 +57,7 @@ test('aperçu Galaxy visible, accessible, traduit et lié au produit', async ({
   await page.locator('#lang-toggle').click();
   await expect(image).toHaveAttribute(
     'alt',
-    'View of the interactive Galaxy solar system.'
+    'Saturn and its rings in Galaxy, next to the planet’s data sheet.'
   );
   await expect(exhibit.locator('.chapter__exhibit-badge')).toHaveText(
     'Preview'

@@ -6,9 +6,11 @@ export function bindCatalog(): void {
   onLocaleChange((locale) => {
     for (const node of document.querySelectorAll<HTMLElement>('[data-catalog]'))
       node.textContent = catalogText(node.dataset.catalog!, locale);
-    for (const image of document.querySelectorAll<HTMLImageElement>(
-      '[data-catalog-alt]'
-    ))
-      image.alt = catalogText(image.dataset.catalogAlt!, locale);
+    for (const name of ['href', 'src', 'alt'])
+      for (const node of document.querySelectorAll(`[data-catalog-${name}]`))
+        node.setAttribute(
+          name,
+          catalogText(node.getAttribute(`data-catalog-${name}`)!, locale)
+        );
   });
 }

@@ -34,7 +34,7 @@ test('Ludora : liens actionnables et transformations voisines réversibles', asy
   const demo = page.locator('#ludora .chapter__links a').first();
   await expect(demo).toHaveAttribute(
     'href',
-    'https://ludora.adrianguichard.dev/'
+    'https://ludora.adrianguichard.dev/fr/'
   );
   await expect(
     page.locator('#ludora a[href="https://github.com/Addey34/ludora-showcase"]')
@@ -53,6 +53,10 @@ test('Ludora : liens actionnables et transformations voisines réversibles', asy
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#ludora .chapter__tagline')).toHaveText(
     tagline.en
+  );
+  await expect(demo).toHaveAttribute(
+    'href',
+    'https://ludora.adrianguichard.dev/'
   );
   await demo.focus();
   await expect(demo).toBeFocused();

@@ -52,7 +52,7 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
     page.locator(
-      '#galaxy .chapter__links a[href="https://galaxy.adrianguichard.dev/"]'
+      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/"]'
     )
   ).toBeVisible();
   await context.close();
@@ -194,14 +194,14 @@ test('les aperçus des produits sont visibles, accessibles et traduits', async (
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#galaxy .chapter__exhibit img')).toHaveAttribute(
     'alt',
-    'View of the interactive Galaxy solar system.'
+    'Saturn and its rings in Galaxy, next to the planet’s data sheet.'
   );
   await expect(page.locator('#galaxy .chapter__exhibit-badge')).toHaveText(
     'Preview'
   );
   await expect(page.locator('#galaxy .chapter__exhibit')).toHaveAttribute(
     'href',
-    'https://galaxy.adrianguichard.dev/'
+    'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan'
   );
   expect(
     await page.evaluate(

@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CASE_STUDIES, PROJECTS } from './projects';
+import { inLocale, LOCALES } from '../i18n/dictionary';
+import { CASE_STUDIES, PROJECTS, PUBLIC_STUDIES } from './projects';
 
 describe('project catalogue', () => {
   it('keeps project identifiers unique and linkable', () => {
@@ -8,8 +10,55 @@ describe('project catalogue', () => {
     PROJECTS.forEach((project) => {
       expect(project.id).toMatch(/^[a-z0-9-]+$/);
       if (project.links.length === 0) expect(project.linkNote).toBeDefined();
-      project.links.forEach((link) => expect(link.href).toMatch(/^https:\/\//));
+      for (const { href } of project.links)
+        for (const locale of LOCALES)
+          expect(inLocale(href, locale)).toMatch(/^https:\/\//);
     });
+  });
+
+  it('ouvre chaque démo dans la langue du visiteur, avec son aperçu', () => {
+    const demos = PROJECTS.map(
+      ({ links }) => links.find((link) => link.kind === 'demo')!.href
+    );
+    expect(demos.map((href) => inLocale(href, 'fr'))).toEqual([
+      'https://galaxy.adrianguichard.dev/fr/?tour=cassini-saturn-titan',
+      'https://ludora.adrianguichard.dev/fr/',
+      'https://magnotes.adrianguichard.dev/app/?demo=1&lang=fr',
+    ]);
+    expect(demos.map((href) => inLocale(href, 'en'))).toEqual([
+      'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan',
+      'https://ludora.adrianguichard.dev/',
+      'https://magnotes.adrianguichard.dev/app/?demo=1&lang=en',
+    ]);
+    for (const { id, preview } of PROJECTS)
+      for (const locale of LOCALES) {
+        expect(preview.src[locale]).toBe(`/previews/${id}-${locale}.webp`);
+        const file = new URL(
+          `../../public${preview.src[locale]}`,
+          import.meta.url
+        );
+        expect(existsSync(file)).toBe(true);
+      }
+  });
+
+  it('donne trois chiffres par projet et une date lisible dans les deux langues', () => {
+    for (const { figures } of PROJECTS) {
+      expect(figures).toHaveLength(3);
+      for (const { value, label } of figures)
+        for (const locale of LOCALES) {
+          expect(inLocale(value, locale)).toMatch(/\d/);
+          expect(label[locale].trim()).not.toBe('');
+        }
+    }
+    for (const { start } of [...PROJECTS, ...PUBLIC_STUDIES])
+      for (const locale of LOCALES) {
+        const month = new Intl.DateTimeFormat(locale, {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }).format(new Date(`${start!.month}-01T00:00:00Z`));
+        expect(start!.text[locale]).toContain(month);
+      }
   });
 
   it('provides complete bilingual case-study content', () => {
