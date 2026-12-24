@@ -6,7 +6,7 @@ import { CASE_STUDIES, PROJECTS } from './projects';
 
 /** Seuls lieux où un lecteur peut vérifier une contribution. */
 const PUBLIC_SOURCES =
-  /^https:\/\/(github\.com\/(mrdoob\/three\.js|microsoft\/playwright|molstar\/molstar)\/(issues|pull)\/\d+|bugs\.webkit\.org\/show_bug\.cgi\?id=\d+)$/;
+  /^https:\/\/(github\.com\/(mrdoob\/three\.js|microsoft\/playwright|molstar\/molstar)\/((issues|pull)\/\d+|releases\/tag\/v[\d.]+)|bugs\.webkit\.org\/show_bug\.cgi\?id=\d+)$/;
 
 describe('contributions open source', () => {
   it('mènent toutes à une discussion publique', () => {

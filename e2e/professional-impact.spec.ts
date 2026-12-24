@@ -1,7 +1,7 @@
 import { captureContact } from './entry-module';
 import { expect, test } from '@playwright/test';
 import { openPortfolioUI, uiTest } from './entry-module';
-import { waitForScrollEnd } from './scroll-settle';
+import { appStarted, waitForScrollEnd } from './scroll-settle';
 import { SKILL_FAMILIES } from '../src/content/skills';
 
 const PROJECT_IDS = ['galaxy', 'ludora', 'magnotes', 'studies'];
@@ -307,7 +307,7 @@ test('imprimée, la page devient un dossier complet, sans déplacer le lecteur',
   browserName,
 }) => {
   await page.goto('/#ludora');
-  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  await appStarted(page);
   await waitForScrollEnd(page);
 
   await page.evaluate(() => {

@@ -32,13 +32,15 @@ export function catalogHtml(
     `href="${escape(value)}"${value.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''}`;
   const stack = (entry: Project | CaseStudy) =>
     `<ul class="chapter__stack">${entry.stack.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
-  const links = (entry: Project | CaseStudy) =>
-    entry.links
-      .map(
-        (link, i) =>
-          `<a ${href(link.href)}${i === 0 && 'preview' in entry ? ' class="chapter__link--primary"' : ''} ${copy(entry, 'links.' + i + '.label')}</a>`
-      )
-      .join('');
+  /** Le détail se lit après l'action principale ; Folio.ts relie ce bouton à sa fiche. */
+  const details = `<button type="button" class="case-open" aria-haspopup="dialog" ${ui('project.more')}</button>`;
+  const links = (entry: Project | CaseStudy) => {
+    const [main, ...others] = entry.links.map(
+      (link, i) =>
+        `<a ${href(link.href)}${i === 0 && 'preview' in entry ? ' class="chapter__link--primary"' : ''} ${copy(entry, 'links.' + i + '.label')}</a>`
+    );
+    return [main, details, ...others].join('');
+  };
   const ledger = (entry: Project | CaseStudy, keys: string[], prefix = '') =>
     `<dl class="ledger">${keys.map((key) => `<div class="ledger__row ledger__row--${key}"><dt class="ledger__label" ${ui('project.' + key)}</dt><dd class="ledger__value" ${copy(entry, prefix + key)}</dd></div>`).join('')}</dl>`;
   const exhibit = (p: Project) => {

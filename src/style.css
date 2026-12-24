@@ -29,6 +29,14 @@
   src: url('./assets/fonts/inter-arrows.woff2') format('woff2');
   unicode-range: U+2192, U+2197-2198, U+21BA;
 }
+/* En attendant ce fichier, une police nommée : sans elle, le navigateur en
+   essaie une dizaine à la recherche de ces signes avant d'afficher la page. */
+@font-face {
+  font-family: 'AG fleches secours';
+  font-weight: 400 700;
+  src: local('Segoe UI Symbol'), local('Apple Symbols');
+  unicode-range: U+2192, U+2197-2198, U+21BA;
+}
 
 /* Polices de secours mises à la largeur des nôtres : leur remplacement ne
    déplace presque jamais une ligne. Rapports mesurés sur les textes de la page,
@@ -88,12 +96,17 @@ html::-webkit-scrollbar {
 }
 
 body {
+  /* GSAP y pose un instant une bordure pour mesurer la page : avec l'épaisseur
+     par défaut, un chapitre déjà ouvert glisserait de 3 px. */
+  border-top-width: 0;
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
   line-height: 1.6;
   letter-spacing: 0;
+  /* Aucun paragraphe ne finit sur un mot seul ; les titres s'équilibrent. */
+  text-wrap: pretty;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
@@ -120,7 +133,7 @@ textarea {
   border-radius: 0.5rem;
   background: var(--fg);
   color: var(--bg);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transform: translateY(-150%);
   transition: transform 0.18s var(--ease-out);
@@ -306,7 +319,7 @@ button:focus-visible {
   gap: 0.55rem;
   padding: 0.78rem 1.75rem;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--t-text);
   text-decoration: none;
   transition:
     transform 0.22s var(--ease-out),
@@ -396,7 +409,7 @@ button:focus-visible {
 .contact__links a {
   color: var(--fg-muted);
   text-decoration: none;
-  font-size: 1.1rem;
+  font-size: var(--t-subtitle);
   transition: color 0.2s var(--ease-out);
 }
 
@@ -443,7 +456,7 @@ button:focus-visible {
   display: grid;
   gap: 0.4rem;
   color: var(--fg-muted);
-  font-size: 0.72rem;
+  font-size: var(--t-mark);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -580,7 +593,7 @@ button:focus-visible {
   padding: 0 0.45rem;
   border: 0;
   border-radius: 13px;
-  font: 600 0.79rem/1 var(--font);
+  font: 600 var(--t-label)/1 var(--font);
   letter-spacing: 0.015em;
   color: #e1e6eb;
   background: transparent;
@@ -594,7 +607,7 @@ button:focus-visible {
 .hud .hud__btn--link {
   padding-inline: 1.05rem;
   color: #20170d;
-  font-weight: 700;
+  font-weight: 600;
   background: linear-gradient(115deg, #c59b5c, #f7dda6 48%, #ddba79);
   box-shadow:
     inset 0 1px #fff6d8,
@@ -617,7 +630,7 @@ button:focus-visible {
   padding-inline: 0.8rem;
 }
 .hud__kbd {
-  font: 500 0.67rem/1.2 var(--font);
+  font: 500 var(--t-mark)/1.2 var(--font);
   color: #efd3a1;
   padding: 0.23rem 0.36rem;
   border: 1px solid #deb37747;
@@ -687,7 +700,7 @@ button:focus-visible {
 .controls__title {
   margin: 0;
   padding: 0.5rem 0.6rem;
-  font-size: 0.68rem;
+  font-size: var(--t-mark);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--fg-muted);
@@ -700,7 +713,7 @@ button:focus-visible {
   gap: 1rem;
   padding: 0.55rem 0.6rem;
   border-radius: 0.5rem;
-  font-size: 0.92rem;
+  font-size: var(--t-text);
 }
 
 .controls__row:hover {
@@ -794,7 +807,7 @@ button:focus-visible {
   background: transparent;
   color: var(--fg);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--t-subtitle);
   padding: 1.1rem 1.25rem;
   border-bottom: 1px solid var(--line);
 }
@@ -809,7 +822,7 @@ button:focus-visible {
 
 .palette__group {
   padding: 0.6rem 0.85rem 0.3rem;
-  font-size: 0.68rem;
+  font-size: var(--t-mark);
   color: var(--fg-muted);
 }
 
@@ -817,7 +830,7 @@ button:focus-visible {
   padding: 0.6rem 0.85rem;
   border-radius: 0.5rem;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: var(--t-text);
 }
 
 .palette__empty {
@@ -1150,7 +1163,7 @@ button:focus-visible {
 }
 
 .contact__availability {
-  font-size: 0.95rem;
+  font-size: var(--t-text);
 }
 
 /* Sélecteur du style de transition dans le panneau de réglages. */
@@ -1159,8 +1172,9 @@ button:focus-visible {
 }
 
 .controls__select {
+  flex: none;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--t-label);
   color: var(--fg);
   background: color-mix(in srgb, var(--bg-soft) 90%, transparent);
   border: 1px solid var(--line);
@@ -1205,7 +1219,7 @@ button:focus-visible {
   align-items: center;
   gap: 0.6rem;
   margin: 1.6rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--t-note);
   letter-spacing: 0.02em;
   color: var(--fg-muted);
 }
@@ -1339,6 +1353,7 @@ button:focus-visible {
    Leur place reste réservée tant que le script peut encore démarrer. */
 .no-js .contact__disclosure,
 .no-js .contact__copy,
+.no-js .contact__colophon,
 .no-js .hud button {
   visibility: hidden;
 }
@@ -1348,7 +1363,7 @@ button:focus-visible {
   }
 }
 
-/* Écran d'attente : s'efface seul au bout de 12 s si le script ne répond pas. */
+/* Écran d'attente : 12 s au plus (main.ts, puis BootLoader.ts). */
 .boot-loader {
   position: fixed;
   inset: 0;
@@ -1359,7 +1374,6 @@ button:focus-visible {
   gap: 1.6rem;
   background: var(--bg);
   transition: opacity 0.6s ease;
-  animation: boot-loader-fallback 0.01s 12s forwards;
 }
 
 .boot-loader.is-done {
@@ -1393,8 +1407,8 @@ button:focus-visible {
 
 .boot-loader__ag {
   font-family: var(--font-display, inherit);
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: var(--t-subtitle);
+  font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--titanium);
 }
@@ -1418,6 +1432,21 @@ button:focus-visible {
   animation: boot-loader-slide 1.4s ease-in-out infinite;
 }
 
+/* Une attente brève ne montre que le fond : le repère et le bouton n'entrent que
+   si elle dure. L'écran retiré avant part sans les avoir montrés. */
+.boot-loader > * {
+  animation: boot-loader-enter 0.3s 0.5s ease-out both;
+}
+.boot-loader.is-done > * {
+  animation-play-state: paused;
+}
+
+@keyframes boot-loader-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes boot-loader-spin {
   to {
     transform: rotate(360deg);
@@ -1430,13 +1459,6 @@ button:focus-visible {
   }
   to {
     transform: translateX(250%);
-  }
-}
-
-@keyframes boot-loader-fallback {
-  to {
-    opacity: 0;
-    visibility: hidden;
   }
 }
 
@@ -1460,7 +1482,16 @@ button:focus-visible {
   }
 }
 
-.no-js .boot-loader {
+/* Il attend le premier script (main.ts) : sans lui, la page se lit telle quelle. */
+.no-js:not([data-opening='home']) .boot-loader {
+  display: none;
+}
+
+/* L'application range ces détails dans une fiche à part. La première image se
+   compose déjà sans eux ; si l'application ne vient pas, ils se lisent sur place. */
+[data-opening]
+  :is(#projects, #studies)
+  :is(.ledger, .study__limit, .chapter__links .chapter__link-note) {
   display: none;
 }
 
@@ -1554,11 +1585,10 @@ button:focus-visible {
 .opensource__lead,
 .contact__lead {
   line-height: 1.65;
-  text-wrap: pretty;
 }
 
 .intro__kicker {
-  font-size: var(--label-size);
+  font-size: var(--t-note);
   letter-spacing: 0.1em;
   line-height: 1.5;
 }
@@ -1581,11 +1611,11 @@ button:focus-visible {
 
 .contact__copy {
   min-height: 44px;
-  font-size: var(--label-size);
+  font-size: var(--t-note);
 }
 
 .contact__form-note {
-  font-size: var(--label-size);
+  font-size: var(--t-note);
   line-height: 1.6;
 }
 
@@ -1622,7 +1652,7 @@ button:focus-visible {
   margin-top: 1.3rem;
   padding: 0.35rem 0;
   color: var(--fg);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--accent-warm);
   text-underline-offset: 0.35em;
@@ -1652,7 +1682,7 @@ button:focus-visible {
   border: 1px solid var(--line);
   border-radius: 999px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--t-note);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1696,7 +1726,7 @@ button:focus-visible {
   gap: 0.65rem;
   margin: 0 0 0.9rem 0.5rem;
   color: #e4c487;
-  font: 600 0.615rem/1.4 var(--font);
+  font: 600 var(--t-mark)/1.4 var(--font);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1767,7 +1797,7 @@ button:focus-visible {
 }
 .rail__label {
   padding-left: 0.45rem;
-  font: 500 0.79rem/1.2 var(--font);
+  font: 500 var(--t-label)/1.2 var(--font);
   letter-spacing: 0;
 }
 .rail__dot.is-complete .rail__marker {
@@ -1875,7 +1905,7 @@ button:focus-visible {
   align-items: center;
   gap: 0.5rem;
   padding-left: 0.55rem;
-  font-size: 0.74rem;
+  font-size: var(--t-mark);
 }
 .rail__dot--sub .rail__label::before {
   content: '';
@@ -1954,13 +1984,13 @@ button:focus-visible {
     box-shadow: 0 0 8px #f6ba5880;
   }
   .rail__count {
-    font: 0.72rem/1.4 var(--font-mono);
+    font: var(--t-mark)/1.4 var(--font-mono);
     padding-right: 0.85rem;
     color: #f2ce88;
     border-right: 1px solid #d9e8ff40;
   }
   .rail__chapter {
-    font: 600 0.875rem/1.2 var(--font);
+    font: 600 var(--t-note)/1.2 var(--font);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2031,7 +2061,7 @@ button:focus-visible {
   }
   .rail__label {
     padding-left: 0.25rem;
-    font-size: 0.82rem;
+    font-size: var(--t-label);
   }
   .rail__dot.is-current {
     background: linear-gradient(120deg, #dbb1652e, #dbb1650d);
@@ -2088,7 +2118,7 @@ button:focus-visible {
     max-width: 100%;
     padding-left: 0;
     overflow: hidden;
-    font-size: 0.72rem;
+    font-size: var(--t-mark);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -2098,7 +2128,7 @@ button:focus-visible {
 }
 @media (max-width: 359px) {
   .rail__label {
-    font-size: 0.75rem;
+    font-size: var(--t-mark);
   }
   .rail__dot {
     padding-inline: 0.15rem;
@@ -2127,7 +2157,7 @@ button:focus-visible {
 }
 @media (max-width: 760px) and (orientation: portrait) {
   #projects-intro .project-threshold__title {
-    font-size: min(8vw, 3.8svh);
+    font-size: min(var(--t-title), 3.8svh);
     margin-top: 0.45rem;
   }
   #projects-intro .project-threshold__list {
@@ -2139,15 +2169,15 @@ button:focus-visible {
     grid-template-columns: 1.6rem 1fr auto;
   }
   #projects-intro .project-threshold__name {
-    font-size: 1.19rem;
+    font-size: var(--t-subtitle);
   }
   #projects-intro .project-threshold__thesis {
-    font-size: 0.81rem;
+    font-size: var(--t-label);
   }
 }
 @media (min-width: 981px) {
   #projects-intro .project-threshold__title {
-    font-size: min(4.5vw, 7.2vh);
+    font-size: min(var(--t-title), 7.2vh);
   }
   #projects-intro .project-threshold__list {
     margin-top: 3vh;

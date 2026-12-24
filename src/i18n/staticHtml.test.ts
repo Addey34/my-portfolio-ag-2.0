@@ -10,6 +10,7 @@ import { localizedHtml } from '../../tools/localizedHtml';
 import { localizedSitemap, securityTxt } from '../../tools/siteFiles';
 import { DICTIONARIES, LOCALES } from './dictionary';
 import { LANGUAGE_PATHS, ORIGIN, SEO, localeFromPath } from './seo';
+import { bindWords } from './typography';
 import { CONTRIBUTIONS } from '../content/contributions';
 import { PROJECTS, PUBLIC_STUDIES } from '../content/projects';
 
@@ -83,15 +84,14 @@ describe('documents localisés', () => {
       ]);
       for (const project of PROJECTS) {
         expect(textContent(find('id', project.id))).toContain(
-          project.proof.evidence[locale]
+          bindWords(project.proof.evidence[locale], locale)
         );
       }
       expect(PUBLIC_STUDIES.map((study) => study.name)).toEqual(['AIGen']);
       for (const study of PUBLIC_STUDIES) {
         const content = textContent(find('id', study.id));
-        expect(content).toContain(study.highlight[locale]);
-        expect(content).toContain(study.evidence[locale]);
-        expect(content).toContain(study.limit[locale]);
+        for (const text of [study.highlight, study.evidence, study.limit])
+          expect(content).toContain(bindWords(text[locale], locale));
       }
       const openSource = textContent(find('id', 'opensource'));
       for (const { project, status, title, text, links } of CONTRIBUTIONS) {
@@ -101,7 +101,7 @@ describe('documents localisés', () => {
           title[locale],
           text[locale],
         ])
-          expect(openSource).toContain(part);
+          expect(openSource).toContain(bindWords(part, locale));
         for (const { href } of links) expect(find('href', href)).toBeDefined();
       }
       const graph: Record<string, unknown>[] = JSON.parse(

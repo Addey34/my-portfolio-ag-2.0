@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 for (const [locale, label] of [
   ['fr', 'Voir le portfolio'],
@@ -77,6 +77,135 @@ for (const [locale, label] of [
     }
   });
 }
+
+/** L'application, que le premier script appelle : source en développement, fichier du build. */
+const APPLICATION = /\/(src\/app\.ts|assets\/app-[^/]+\.js)/;
+
+/** Connexion lente : l'application n'arrive qu'à l'appel de la fonction rendue. */
+async function holdApplication(page: Page): Promise<() => void> {
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(APPLICATION, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
+for (const [path, name, display] of [
+  ['/', 'écran d’attente déjà là', 'grid'],
+  ['/#galaxy', 'chapitre lisible, sans écran d’attente', 'none'],
+] as const) {
+  test(`première image de ${path} : ${name}`, async ({ page }) => {
+    const release = await holdApplication(page);
+    await page.addInitScript(() =>
+      requestAnimationFrame(() => {
+        const loader = document.getElementById('boot-loader');
+        document.documentElement.dataset.firstFrame = loader
+          ? getComputedStyle(loader).display
+          : 'absent';
+      })
+    );
+    await page.goto(path, { waitUntil: 'commit' });
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-first-frame', display);
+    await expect(html).toHaveClass(/no-js/);
+    release();
+    await expect(html).toHaveClass(/(^| )js( |$)/);
+    await expect(html).not.toHaveAttribute('data-opening');
+  });
+}
+
+test('un chapitre ouvert par son lien ne bouge pas et reste lisible au démarrage', async ({
+  page,
+}) => {
+  const release = await holdApplication(page);
+  await page.goto('/#opensource', { waitUntil: 'commit' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-opening', 'chapter');
+  await expect(page.locator('.finding').first()).toBeInViewport();
+  // `fonts.ready` attendrait `load` dans WebKit, donc l'application retenue.
+  await page.waitForFunction(() =>
+    [...document.fonts].every(({ status }) => status !== 'loading')
+  );
+  const height = () => html.evaluate((root) => root.scrollHeight);
+  const before = await height();
+  // Opacité la plus basse vue image par image pendant le démarrage.
+  await html.evaluate((root) => {
+    let faintest = 1;
+    const look = () => {
+      const item = document.querySelector('.finding')!;
+      faintest = Math.min(faintest, Number(getComputedStyle(item).opacity));
+      root.dataset.faintest = String(faintest);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  release();
+  await expect(html).toHaveClass(/(^| )js( |$)/);
+  await expect(html).not.toHaveAttribute('data-opening');
+  await page.waitForTimeout(800);
+  expect(Math.abs((await height()) - before)).toBeLessThanOrEqual(2);
+  await expect(html).toHaveAttribute('data-faintest', '1');
+  await expect(page.locator('#galaxy .case-open')).toBeVisible();
+});
+
+test('une lecture commencée avant l’application n’est pas ramenée au début', async ({
+  page,
+}) => {
+  const release = await holdApplication(page);
+  await page.goto('/#opensource', { waitUntil: 'commit' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-opening', 'chapter');
+  await expect(page.locator('.finding').first()).toBeInViewport();
+  const last = page.locator('.finding').last();
+  const top = () => last.evaluate((item) => item.getBoundingClientRect().top);
+  // Un vrai geste, puis le défilement qu'il aurait produit.
+  await page.keyboard.press('ArrowDown');
+  await last.evaluate((item) =>
+    item.scrollIntoView({ block: 'center', behavior: 'instant' })
+  );
+  await page.waitForTimeout(300);
+  const before = await top();
+  release();
+  await expect(html).toHaveClass(/(^| )js( |$)/);
+  await page.waitForTimeout(1200);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+});
+
+test('après 12 s d’attente, la page se lit et l’application ne la recouvre plus', async ({
+  page,
+}) => {
+  const release = await holdApplication(page);
+  await page.clock.install();
+  await page.goto('/', { waitUntil: 'commit' });
+  const html = page.locator('html');
+  const loader = page.locator('#boot-loader');
+  await expect(html).toHaveAttribute('data-opening', 'home');
+  await expect(loader).toBeVisible();
+  await page.clock.runFor(12_000);
+  await expect(html).not.toHaveAttribute('data-opening');
+  await expect(loader).toBeHidden();
+  await expect(page.locator('.hero__title')).toBeVisible();
+  release();
+  await expect(html).toHaveClass(/(^| )js( |$)/);
+  await expect(loader).toHaveCount(0);
+});
+
+test('sans la suite de l’application, le récit se lit aussitôt', async ({
+  page,
+}) => {
+  await page.route(APPLICATION, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveAttribute('data-opening');
+  await expect(page.locator('html')).toHaveClass('no-js');
+  await expect(page.locator('#boot-loader')).toBeHidden();
+  // Les détails, rangés dans une fiche par l'application, se lisent sur place.
+  await expect(page.locator('#galaxy .ledger')).toBeVisible();
+  await expect(page.locator('#galaxy .case-open')).toBeHidden();
+  // L'e-mail reçoit bien le pointeur : rien ne couvre la page.
+  await page.locator('[data-contact-email]').click({ trial: true });
+});
 
 test('fermeture automatique conservée, sans déplacement du focus', async ({
   page,

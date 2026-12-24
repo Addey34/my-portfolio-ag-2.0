@@ -75,7 +75,7 @@ test('trois passages : composition, retour et navigation tactile', async ({
       ),
     });
   });
-  await page.route('**/src/main.ts*', async (route) => {
+  await page.route('**/src/app.ts*', async (route) => {
     const response = await route.fetch();
     const body = await response.text();
     const marker = 'const scroll = new SmoothScroll();';

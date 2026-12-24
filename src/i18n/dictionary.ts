@@ -6,6 +6,8 @@
  * traduction dedans. Les textes de contenu (taglines projet) restent dans
  * `content/projects.ts` sous forme `{ fr, en }` - voir le type `Localized`.
  */
+import { bindWords } from './typography';
+
 export type Locale = 'fr' | 'en';
 
 export const LOCALES: Locale[] = ['fr', 'en'];
@@ -631,4 +633,12 @@ const en: Dict = {
   'solutions.shape.3': 'Backend',
 };
 
-export const DICTIONARIES: Record<Locale, Dict> = { fr, en };
+const typeset = (dict: Dict, locale: Locale): Dict =>
+  Object.fromEntries(
+    Object.entries(dict).map(([key, text]) => [key, bindWords(text, locale)])
+  );
+
+export const DICTIONARIES: Record<Locale, Dict> = {
+  fr: typeset(fr, 'fr'),
+  en: typeset(en, 'en'),
+};

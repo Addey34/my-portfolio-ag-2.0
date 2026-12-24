@@ -1,6 +1,6 @@
 import { expect, test as base } from '@playwright/test';
 import { journey, letterFormed } from './journey';
-import { openRail, waitForScrollEnd } from './scroll-settle';
+import { appStarted, openRail, waitForScrollEnd } from './scroll-settle';
 import { SKILL_FAMILIES } from '../src/content/skills';
 
 /**
@@ -155,10 +155,11 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
       )
     )
     .toBeGreaterThan(0.9);
+  await expect(methodology).toBeInViewport();
+  // En dernier : pendant une capture, WebKit revient à l'ancre de l'adresse.
   await page.screenshot({
     path: testInfo.outputPath('galaxy-methodologie-fr.png'),
   });
-  await expect(methodology).toBeInViewport();
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#galaxy .ledger__row--decision')).toContainText(
     'Educational mode brings planets closer'
@@ -233,14 +234,7 @@ test('stacks visibles et reliées aux projets en FR et EN', async ({
 }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto('/#stack');
-  // Le masque d'entrée verrouille le défilement : on attend sa fermeture avant tout geste.
-  await page.waitForFunction(
-    () => !document.getElementById('boot-loader'),
-    null,
-    {
-      timeout: 90_000,
-    }
-  );
+  await appStarted(page);
   const stacks = page.locator('#stack .stack-node');
   await expect(stacks).toHaveCount(
     SKILL_FAMILIES.reduce((sum, family) => sum + family.skills.length, 0)

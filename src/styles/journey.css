@@ -10,7 +10,7 @@
    `--journey-start` à gauche et `--journey-end` à droite. Aucun chapitre ne
    fixe sa propre largeur.
 
-   `data-journey` est posé dans le HTML et retiré par main.ts si la 3D manque :
+   `data-journey` est posé dans le HTML et retiré par app.ts si la 3D manque :
    la page se referme alors sur le texte. Chargée en dernier.
    ========================================================================= */
 
@@ -210,12 +210,12 @@ body::before {
     margin: 0.6rem 0 0;
   }
   #top .hero__tag {
-    font-size: 0.7rem;
+    font-size: var(--t-mark);
     letter-spacing: 0.06em;
   }
   #top .hero__lead {
     margin-top: 0.5rem;
-    font-size: 0.875rem;
+    font-size: var(--t-note);
     line-height: 1.4;
   }
   #top .hero__ctas {
@@ -224,7 +224,7 @@ body::before {
   }
   #top .hero__status {
     margin-top: 0.5rem;
-    font-size: 0.8125rem;
+    font-size: var(--t-label);
   }
 }
 
@@ -240,6 +240,10 @@ body::before {
   /* La baie est la plus haute, et ses étiquettes doivent rester lisibles. */
   html[data-journey] #stack {
     padding-top: calc(var(--journey-lead) + 0.16 * var(--journey-band));
+  }
+  /* Texte centré : des lignes égales, sans deux mots seuls sur la dernière. */
+  #top .hero__lead {
+    text-wrap: balance;
   }
   /* La disponibilité suit l'axe du nom et des actions, centrés ici. */
   #top .hero__status {

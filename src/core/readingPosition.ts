@@ -1,9 +1,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { GESTURES, hasActed } from '@/core/firstGesture';
 import type { SmoothScroll } from '@/core/SmoothScroll';
 
-/** Gestes par lesquels le visiteur prend la main sur la page. */
-const GESTURES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 /** Fin de l'installation : dernières polices posées, volets repliés (ms). */
 const SETTLED_MS = 1000;
 const PATIENCE_MS = 20_000;
@@ -52,7 +51,8 @@ export function preserveReading(
  * les fiches repliées changent la hauteur des chapitres déjà passés. WebKit
  * n'ancre pas le défilement, et Chrome y renonce dans plusieurs cas.
  *
- * - Une arrivée sur une ancre y reste calée jusqu'au premier mouvement.
+ * - Une arrivée sur une ancre y reste calée jusqu'au premier mouvement, même
+ *   fait avant l'arrivée de l'application.
  * - Ensuite, le texte au centre de l'écran garde sa place.
  *
  * Suivi sur l'horloge unique, sans écouteur de défilement.
@@ -66,9 +66,12 @@ export function holdArrival(scroll: SmoothScroll, root: HTMLElement): void {
     navigation?.type === 'navigate' && location.hash.length > 1
       ? document.getElementById(location.hash.slice(1))
       : null;
-  let target = section && root.contains(section) ? section : null;
+  let target =
+    section && root.contains(section) && !hasActed() ? section : null;
   let anchor: { element: Element; top: number } | undefined;
   let lastY = window.scrollY;
+  /** Place du chapitre visé dans la page : seule la mise en page la change. */
+  let place = Number.NaN;
 
   const capture = () => {
     lastY = window.scrollY;
@@ -83,7 +86,17 @@ export function holdArrival(scroll: SmoothScroll, root: HTMLElement): void {
   };
   const align = () => {
     if (!target) return;
-    moveBy(scroll, target.getBoundingClientRect().top - anchorOffset(target));
+    const { top } = target.getBoundingClientRect();
+    const isSamePlace = Math.abs(top + window.scrollY - place) <= 1;
+    // Le chapitre n'a pas bougé, mais la page a défilé : une recherche ou un
+    // lecteur d'écran vient d'emmener le visiteur ailleurs, sans geste.
+    if (isSamePlace && Math.abs(window.scrollY - lastY) > 2) {
+      target = null;
+      capture();
+      return;
+    }
+    place = top + window.scrollY;
+    moveBy(scroll, top - anchorOffset(target));
     lastY = window.scrollY;
   };
   const follow = () => {

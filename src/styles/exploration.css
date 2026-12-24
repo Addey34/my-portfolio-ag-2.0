@@ -144,7 +144,7 @@ body:has(.ag-view[open]) .ag-lens {
   height: 44px;
   padding: 0 16px 0 4px;
   color: inherit;
-  font: 500 0.8rem var(--font-display);
+  font: 500 var(--t-label) var(--font-display);
   background:
     linear-gradient(45deg, transparent 50%, currentColor 50%) right 8px center /
       4px 4px no-repeat,
@@ -263,7 +263,7 @@ body:has(.ag-view[open]) .ag-lens {
   .ag-tool,
   .ag-choice {
     padding-inline: 0 13px;
-    font-size: 0.75rem;
+    font-size: var(--t-mark);
   }
   .ag-tool {
     flex-basis: 35%;

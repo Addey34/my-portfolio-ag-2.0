@@ -17,12 +17,16 @@ const SEQUENCE_SELECTORS = [
  * Chaque section déroule son kicker, son idée puis ses preuves dans un rythme
  * commun. La coque du chapitre suit le défilement. Toutes les
  * animations restent limitées à transform/opacity et utilisent l’horloge GSAP.
+ *
+ * Si la page se lit déjà (`isRead`), le texte à l'écran ou déjà passé ne se
+ * cache pas pour se révéler ensuite.
  */
-export function initReveals(): void {
+export function initReveals(isRead: boolean): void {
   const reduced = prefersReducedMotion();
+  const isStill: Check = (element) => reduced || (isRead && isReached(element));
   const handled = new Set<HTMLElement>();
 
-  initIntroTitle(reduced);
+  initIntroTitle(isStill);
 
   for (const selector of SEQUENCE_SELECTORS) {
     const section = document.querySelector<HTMLElement>(selector);
@@ -32,20 +36,28 @@ export function initReveals(): void {
     ).filter((item) => !item.matches('[data-reveal-panel]'));
     items.forEach((item) => handled.add(item));
     // Les sections déjà animées au défilement restent synchrones au retour.
-    if (selector === '#contact') revealSequence(section, items, reduced);
+    if (selector === '#contact') revealSequence(section, items, isStill);
     else items.forEach(showImmediately);
   }
 
   const remaining = gsap.utils
     .toArray<HTMLElement>('[data-reveal]')
     .filter((item) => !handled.has(item));
-  revealRemaining(remaining, reduced);
+  const still = remaining.filter(isStill);
+  still.forEach(showImmediately);
+  revealOnScroll(remaining.filter((item) => !still.includes(item)));
 }
 
-function initIntroTitle(reduced: boolean): void {
+type Check = (element: Element) => boolean;
+
+/** À l'écran, ou plus haut dans la page. */
+const isReached: Check = (element) =>
+  element.getBoundingClientRect().top < innerHeight;
+
+function initIntroTitle(isStill: Check): void {
   const title = document.querySelector<HTMLElement>('.intro__title');
   if (!title) return;
-  if (reduced) {
+  if (isStill(title)) {
     gsap.set(title, { opacity: 1, y: 0, scale: 1 });
     return;
   }
@@ -72,10 +84,10 @@ function initIntroTitle(reduced: boolean): void {
 function revealSequence(
   section: HTMLElement,
   items: HTMLElement[],
-  reduced: boolean
+  isStill: Check
 ): void {
   if (items.length === 0) return;
-  if (reduced) {
+  if (isStill(section)) {
     items.forEach(showImmediately);
     return;
   }
@@ -99,13 +111,8 @@ function revealSequence(
   });
 }
 
-function revealRemaining(items: HTMLElement[], reduced: boolean): void {
+function revealOnScroll(items: HTMLElement[]): void {
   if (items.length === 0) return;
-  if (reduced) {
-    items.forEach(showImmediately);
-    return;
-  }
-
   ScrollTrigger.batch(items, {
     start: 'top 85%',
     once: true,

@@ -15,16 +15,14 @@ function initCaseNotes(): void {
     const outcome =
       section?.querySelector<HTMLElement>('.chapter__beat--outcome') ?? section;
     const ledger = outcome?.querySelector<HTMLElement>('.ledger');
-    if (!outcome || !ledger) continue;
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.className = 'case-open';
-    trigger.setAttribute('aria-haspopup', 'dialog');
+    const trigger = outcome?.querySelector<HTMLButtonElement>('.case-open');
+    if (!outcome || !ledger || !trigger) continue;
     const dialog = document.createElement('dialog');
     dialog.className = 'case-notes';
     dialog.setAttribute('aria-modal', 'true');
     dialog.id = project.id + '-notes';
     dialog.setAttribute('data-lenis-prevent', '');
+    // Le bouton paraît une fois relié à sa fiche (voir folio.css).
     trigger.setAttribute('aria-controls', dialog.id);
     const heading = document.createElement('h4');
     heading.id = dialog.id + '-title';
@@ -36,7 +34,6 @@ function initCaseNotes(): void {
     bar.append(heading, close);
     dialog.append(bar);
     const translate = () => {
-      trigger.textContent = t('project.more') + ' →';
       heading.textContent = project.name + ' · ' + t('project.more');
       close.textContent = t('project.close');
     };
@@ -61,12 +58,6 @@ function initCaseNotes(): void {
       )
         dialog.close();
     });
-    // Le détail se lit après l'action principale, dans la même rangée.
-    const action = outcome.querySelector(
-      ':is(.chapter__links, .study__links) a'
-    );
-    if (action) action.after(trigger);
-    else ledger.before(trigger);
     ledger.before(dialog);
     dialog.append(ledger);
     const limit = section?.querySelector('.study__limit');

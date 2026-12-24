@@ -32,20 +32,26 @@
 
   /* Typographie */
   --font:
-    'Inter', 'AG fleches', 'AG lecture', 'AG lecture Android', system-ui,
-    sans-serif;
+    'Inter', 'AG fleches', 'AG fleches secours', 'AG lecture',
+    'AG lecture Android', system-ui, sans-serif;
   --font-display:
-    'Space Grotesk', 'AG fleches', 'AG titre', 'AG titre Android', system-ui,
-    sans-serif;
+    'Space Grotesk', 'AG fleches', 'AG fleches secours', 'AG titre',
+    'AG titre Android', system-ui, sans-serif;
   /* Repères techniques : la police à chasse fixe de l'appareil. */
   --font-mono:
     ui-monospace, 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
-  --reading-size: 1rem;
-  --label-size: 0.875rem;
-  --t-eyebrow: 0.78rem;
-  --t-lead: clamp(1.02rem, 1.5vw, 1.18rem);
-  --t-title: clamp(2rem, 4.2vw, 3.4rem);
-  --t-display: clamp(2.6rem, 6vw, 5.4rem);
+  /* Une taille par rôle, vérifiée par typeScale.test.ts : le même rôle se lit
+     pareil d'un chapitre à l'autre, et le navigateur prépare moins de polices
+     avant d'afficher la page. Les noms de projets gardent la leur. */
+  --t-mark: 0.75rem; /* repères, états */
+  --t-label: 0.8125rem; /* étiquettes, barre haute */
+  --t-note: 0.875rem; /* notes, boutons discrets */
+  --t-text: 0.9375rem; /* texte secondaire, liens d'action */
+  --t-reading: 1rem; /* lecture */
+  --t-lead: clamp(1rem, 1.5vw, 1.125rem); /* chapeaux */
+  --t-subtitle: 1.125rem; /* petits titres */
+  --t-panel: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); /* titres de fenêtre */
+  --t-title: clamp(2rem, 1rem + 3.4vw, 4.25rem); /* titres de section */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Surfaces */
@@ -81,8 +87,8 @@
 .opensource__kicker {
   margin: 0;
   color: var(--accent-warm);
-  font-size: var(--t-eyebrow);
-  font-weight: 700;
+  font-size: var(--t-label);
+  font-weight: 600;
   letter-spacing: 0.2em;
   line-height: 1.5;
   text-transform: uppercase;
@@ -167,7 +173,8 @@
   grid-area: num;
   color: var(--chapter-accent, var(--brass));
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: var(--t-label);
+  font-weight: 500;
   letter-spacing: 0.12em;
 }
 
@@ -182,7 +189,7 @@
 .project-threshold__thesis {
   grid-area: thesis;
   color: var(--fg-muted);
-  font-size: 0.95rem;
+  font-size: var(--t-text);
 }
 
 .project-threshold__arrow {
@@ -237,7 +244,7 @@
 .chapter__status {
   padding: 0.2rem 0.65rem;
   color: var(--fg);
-  font-size: 0.74rem;
+  font-size: var(--t-mark);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -296,7 +303,7 @@
   gap: 1rem;
   padding: 0.55rem 0.85rem;
   color: var(--titanium);
-  font-size: 0.72rem;
+  font-size: var(--t-mark);
   letter-spacing: 0.06em;
   background: rgba(20, 26, 34, 0.96);
   border-bottom: 1px solid var(--editorial-rule);
@@ -336,7 +343,7 @@
 .chapter__exhibit-badge {
   flex: none;
   color: var(--chapter-accent, var(--brass));
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -369,8 +376,8 @@
 
 .ledger__label {
   color: var(--chapter-accent, var(--brass));
-  font-size: var(--t-eyebrow);
-  font-weight: 700;
+  font-size: var(--t-label);
+  font-weight: 600;
   letter-spacing: 0.14em;
   line-height: 1.6;
   text-transform: uppercase;
@@ -379,7 +386,7 @@
 .ledger__value {
   margin: 0;
   color: var(--fg);
-  font-size: var(--reading-size);
+  font-size: var(--t-reading);
   line-height: 1.6;
 }
 
@@ -399,7 +406,7 @@
 .chapter__stack li {
   padding: 0.28rem 0.7rem;
   color: var(--titanium);
-  font-size: 0.8rem;
+  font-size: var(--t-label);
   border: 1px solid var(--editorial-rule);
   border-radius: 0.35rem;
 }
@@ -409,7 +416,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.7rem 1.1rem;
+  gap: 0.7rem 0.9rem;
 }
 
 .chapter__links a,
@@ -418,7 +425,7 @@
   align-items: center;
   min-height: 2.75rem;
   color: var(--fg);
-  font-size: 0.92rem;
+  font-size: var(--t-text);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--hair);
@@ -453,7 +460,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--fg-muted);
-  font-size: 0.85rem;
+  font-size: var(--t-note);
 }
 
 .chapter a:focus-visible,
@@ -493,7 +500,7 @@
 
 #galaxy .chapter__stack li {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: var(--t-mark);
 }
 
 #ludora .chapter__exhibit {
@@ -585,8 +592,8 @@
 
 .study__status {
   color: var(--chapter-accent, var(--brass));
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: var(--t-mark);
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -609,7 +616,7 @@
   margin: 0;
   padding: 0.8rem 1rem;
   color: var(--fg);
-  font-size: 0.92rem;
+  font-size: var(--t-text);
   line-height: 1.55;
   background: color-mix(
     in srgb,
@@ -622,7 +629,7 @@
 .study__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem 1.1rem;
+  gap: 0.7rem 0.9rem;
 }
 
 /* ==========================================================================
@@ -727,13 +734,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.15rem 0.9rem;
-  font-size: 0.8rem;
+  font-size: var(--t-label);
   line-height: 1.4;
 }
 
 .finding__source strong {
   color: var(--fg);
-  font: 600 1.05rem/1.3 var(--font-display);
+  font: 600 var(--t-reading)/1.3 var(--font-display);
 }
 
 .finding__status {
@@ -752,15 +759,14 @@
 }
 
 .finding__title {
-  font: 600 1.05rem/1.3 var(--font-display);
+  font: 600 var(--t-reading)/1.3 var(--font-display);
   text-wrap: balance;
 }
 
 .finding__text {
   color: var(--fg-muted);
-  font-size: 0.92rem;
+  font-size: var(--t-text);
   line-height: 1.5;
-  text-wrap: pretty;
 }
 
 .finding__links {
@@ -774,7 +780,7 @@
   align-items: center;
   min-height: 1.75rem;
   color: var(--fg);
-  font-size: 0.88rem;
+  font-size: var(--t-note);
   font-weight: 600;
   text-decoration-color: var(--finding-color);
   text-underline-offset: 0.35em;
@@ -786,7 +792,7 @@
 
 .opensource__note {
   margin-top: 1.1rem;
-  font-size: 0.85rem;
+  font-size: var(--t-note);
   line-height: 1.5;
 }
 
@@ -821,7 +827,7 @@
   }
 
   .finding__links a {
-    font-size: 0.84rem;
+    font-size: var(--t-label);
   }
 }
 

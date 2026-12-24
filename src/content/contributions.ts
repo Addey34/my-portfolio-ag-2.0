@@ -6,7 +6,9 @@ import type { Localized } from '@/i18n/dictionary';
  * Chaque entrée dit ce qui a été trouvé, ce que le projet en a fait, et mène à
  * la discussion publique. Un correctif écrit par un mainteneur est présenté
  * comme tel : aucun commit amont ne nous est attribué. Statuts relus sur GitHub
- * le 22/12/2026 ; les revoir quand Playwright 1.67 sort ou que Mol* répond.
+ * le 23/12/2026. Pour les revoir, chercher `involves:Addey34` et pas seulement
+ * `author:` (une enquête peut répondre au signalement d'un autre), puis lire les
+ * notes des versions publiées.
  */
 export interface Contribution {
   id: string;
@@ -71,18 +73,18 @@ export const CONTRIBUTIONS: Contribution[] = [
   {
     id: 'webkit-certificate-dates',
     project: 'WebKit',
-    outcome: 'upcoming',
+    outcome: 'shipped',
     status: {
-      fr: 'Corrigé, prévu dans Playwright 1.67',
-      en: 'Fixed, due in Playwright 1.67',
+      fr: 'Corrigé dans Playwright 1.66.1',
+      en: 'Fixed in Playwright 1.66.1',
     },
     title: {
       fr: 'Des dates de certificat décalées d’une heure',
       en: 'Certificate dates off by one hour',
     },
     text: {
-      fr: 'Sous Windows, l’heure d’été faussait ces dates. Le bug a été corrigé dans WebKit, puis j’ai vérifié le résultat sur mon PC : 36 comparaisons, aucun écart.',
-      en: 'On Windows, daylight saving time skewed these dates. The bug was fixed in WebKit, then I checked the result on my PC: 36 comparisons, no difference.',
+      fr: 'Sous Windows, l’heure d’été faussait ces dates. L’équipe de Playwright a corrigé WebKit, puis j’ai vérifié le résultat sur mon PC : 36 comparaisons, aucun écart.',
+      en: 'On Windows, daylight saving time skewed these dates. The Playwright team fixed WebKit, then I checked the result on my PC: 36 comparisons, no difference.',
     },
     links: [
       {
@@ -93,20 +95,27 @@ export const CONTRIBUTIONS: Contribution[] = [
     ],
   },
   {
-    id: 'molstar-culling',
+    id: 'molstar-crystal-symmetry',
     project: 'Mol*',
-    outcome: 'open',
-    status: { fr: 'En attente de réponse', en: 'Awaiting a reply' },
+    outcome: 'shipped',
+    status: { fr: 'Corrigé dans la 5.14', en: 'Fixed in 5.14' },
     title: {
-      fr: 'Une molécule visible pouvait disparaître',
-      en: 'A visible molecule could disappear',
+      fr: 'Des atomes s’affichaient au mauvais endroit',
+      en: 'Atoms were drawn in the wrong place',
     },
     text: {
-      fr: 'Après un changement de taille, le moteur gardait d’anciennes limites et cessait de la dessiner. J’ai proposé une correction testée, vérifiée sur ma carte graphique.',
-      en: 'After a size change, the engine kept outdated bounds and stopped drawing it. I proposed a tested correction, verified on my own graphics card.',
+      fr: 'Un nom de symétrie n’était plus reconnu dans certains fichiers de cristaux. J’ai trouvé la cause et testé un correctif ; l’équipe l’a repris et me remercie dans ses notes de version.',
+      en: 'One symmetry name was no longer recognized in some crystal files. I found the cause and tested a fix; the team picked it up and thanks me in its release notes.',
     },
     links: [
-      { label: report, href: 'https://github.com/molstar/molstar/issues/2098' },
+      {
+        label: { fr: 'Mon analyse', en: 'My analysis' },
+        href: 'https://github.com/molstar/molstar/issues/2090',
+      },
+      {
+        label: { fr: 'Notes de version', en: 'Release notes' },
+        href: 'https://github.com/molstar/molstar/releases/tag/v5.14.0',
+      },
     ],
   },
 ];

@@ -21,8 +21,16 @@ export async function tapInReadingBand(
   await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2);
 }
 
+/** L'application démarre après la première image, parfois après `load`. */
+export async function appStarted(page: Page): Promise<void> {
+  await expect(page.locator('html')).toHaveClass(/(^| )js( |$)/, {
+    timeout: 30_000,
+  });
+}
+
 /** Ouvre l'index tactile avant de choisir un lien, comme un visiteur. */
 export async function openRail(page: Page): Promise<void> {
+  await appStarted(page);
   const toggle = page.locator('.rail__toggle');
   if (
     (await toggle.isVisible()) &&

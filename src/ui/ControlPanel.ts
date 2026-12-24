@@ -1,3 +1,4 @@
+import { readSettings, saveSettings, type Settings } from '@/core/settings';
 import { t } from '@/i18n';
 import type { VisualDirector } from '@/visual/VisualDirector';
 import {
@@ -9,8 +10,7 @@ import {
 /**
  * Panneau de réglages visuels (bouton ⚙ du HUD). Laisse l'utilisateur reprendre
  * la main sur le décor : afficher le monde 3D, régler sa réactivité
- * à la souris et son mouvement. L'état est persisté
- * (localStorage) et réappliqué au chargement.
+ * à la souris et son mouvement. L'état est persisté et réappliqué au chargement.
  *
  * Les libellés portent `data-i18n` → ils suivent la langue automatiquement
  * (applyI18n balaie le document à chaque changement de langue).
@@ -22,22 +22,19 @@ interface Deps {
 }
 
 interface Toggle {
-  key: 'bg' | 'mouse' | 'ambiance';
+  key: keyof Settings;
   i18n: string;
   apply: (on: boolean) => void;
 }
 
-const STORAGE_KEY = 'ag-controls';
-
 export class ControlPanel {
   private readonly root: HTMLDivElement;
   private readonly toggles: Toggle[];
-  private state: Record<string, boolean>;
+  private readonly state = readSettings();
   private open = false;
   private lastFocused: HTMLElement | null = null;
 
   constructor(private readonly deps: Deps) {
-    this.state = this.load();
     this.toggles = [
       {
         key: 'bg',
@@ -130,7 +127,7 @@ export class ControlPanel {
         this.state[tg.key] = next;
         sw.setAttribute('aria-checked', String(next));
         tg.apply(next);
-        this.save();
+        saveSettings(this.state);
       });
 
       row.append(label, sw);
@@ -209,37 +206,5 @@ export class ControlPanel {
       },
       { capture: true }
     );
-  }
-
-  private load(): Record<string, boolean> {
-    const def = { bg: true, mouse: true, ambiance: true };
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const value = parsed as Record<string, unknown>;
-          return {
-            bg: typeof value.bg === 'boolean' ? value.bg : def.bg,
-            mouse: typeof value.mouse === 'boolean' ? value.mouse : def.mouse,
-            ambiance:
-              typeof value.ambiance === 'boolean'
-                ? value.ambiance
-                : def.ambiance,
-          };
-        }
-      }
-    } catch {
-      /* stockage indisponible → valeurs par défaut */
-    }
-    return def;
-  }
-
-  private save(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-    } catch {
-      /* stockage indisponible → on ignore */
-    }
   }
 }
