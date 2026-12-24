@@ -101,18 +101,22 @@ export const PROJECTS: Project[] = [
     stack: ['TypeScript', 'Three.js', 'astronomy-engine', 'Playwright', 'Vite'],
     links: [
       // La démo s'ouvre sur Saturne, racontée ; l'accueil commence par un tutoriel.
+      // L'anglais de Galaxy est à la racine : /en/ n'y est pas une adresse.
       {
         kind: 'demo',
         label: demo,
         href: {
           fr: 'https://galaxy.adrianguichard.dev/fr/?tour=cassini-saturn-titan',
-          en: 'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan',
+          en: 'https://galaxy.adrianguichard.dev/?tour=cassini-saturn-titan',
         },
       },
       { label: code, href: 'https://github.com/Addey34/galaxy-3d' },
       {
         label: { fr: 'Méthodologie', en: 'Methodology' },
-        href: 'https://galaxy.adrianguichard.dev/methodology/',
+        href: {
+          fr: 'https://galaxy.adrianguichard.dev/fr/methodology/',
+          en: 'https://galaxy.adrianguichard.dev/methodology/',
+        },
       },
     ],
     accent: '#e7b95c',

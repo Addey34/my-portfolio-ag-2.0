@@ -13,7 +13,7 @@ const products = {
   galaxy: {
     urls: {
       fr: 'https://galaxy.adrianguichard.dev/fr/?mode=explo&body=saturn&date=2017-05-25T00:00:00Z',
-      en: 'https://galaxy.adrianguichard.dev/en/?mode=explo&body=saturn&date=2017-05-25T00:00:00Z',
+      en: 'https://galaxy.adrianguichard.dev/?mode=explo&body=saturn&date=2017-05-25T00:00:00Z',
     },
     // Témoins de première visite : sans eux, un tutoriel couvre la scène.
     seen: ['ssv-guided-tour-v1', 'ssv-explo-tour-nudge-v1'],
