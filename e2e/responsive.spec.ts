@@ -52,7 +52,7 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
     page.locator(
-      '#galaxy .chapter__links a[href="https://galaxy.adrianguichard.dev/"]'
+      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/"]'
     )
   ).toBeVisible();
   await context.close();
@@ -194,14 +194,14 @@ test('les aperçus des produits sont visibles, accessibles et traduits', async (
   await page.locator('#lang-toggle').click();
   await expect(page.locator('#galaxy .chapter__exhibit img')).toHaveAttribute(
     'alt',
-    'View of the interactive Galaxy solar system.'
+    'Saturn and its rings in Galaxy, next to the planet’s data sheet.'
   );
   await expect(page.locator('#galaxy .chapter__exhibit-badge')).toHaveText(
     'Preview'
   );
   await expect(page.locator('#galaxy .chapter__exhibit')).toHaveAttribute(
     'href',
-    'https://galaxy.adrianguichard.dev/'
+    'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan'
   );
   expect(
     await page.evaluate(
@@ -543,6 +543,13 @@ test('aucun débordement du petit mobile au grand bureau', async ({ page }) => {
         .map((element) => element.id || element.className)
     );
     expect(wide, `${width} × ${height}`).toEqual([]);
+    // Un chiffre de projet ne se coupe pas : il tient dans sa colonne.
+    const cramped = await page.evaluate(() =>
+      [...document.querySelectorAll('.figures li')]
+        .filter((figure) => figure.scrollWidth > figure.clientWidth)
+        .map((figure) => figure.textContent)
+    );
+    expect(cramped, `${width} × ${height}`).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth

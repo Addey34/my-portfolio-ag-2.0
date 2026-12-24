@@ -80,6 +80,7 @@ body::before {
 :is(
   #intro .intro__title,
   #intro .intro__facts,
+  #intro .intro__path,
   #stack .stack__copy,
   #stack .stack-viz,
   #freelance .section-copy,
@@ -122,10 +123,26 @@ body::before {
   #top .hero__cue {
     left: var(--journey-start);
   }
-  /* L'aperçu laisse voir les actions du dossier sans défiler. */
+  /* L'aperçu laisse voir les actions du dossier sans défiler, et une marge à sa
+     droite pour les trois chiffres. */
+  .chapter__beat--context {
+    grid-template-columns: min(100% - 9rem, 30rem, 55svh) minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .chapter__beat--context > .chapter__head {
+    grid-column: 1 / -1;
+  }
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+  }
+  /* Colonne étroite : les chiffres sont plus hauts, l'image remplit sa fenêtre. */
   .chapter__exhibit {
-    width: min(100%, 30rem, 55svh);
-    justify-self: start;
+    display: flex;
+    flex-direction: column;
+  }
+  .chapter__exhibit img {
+    flex: 1 0 auto;
   }
 }
 @media (min-width: 1440px) {
@@ -133,9 +150,6 @@ body::before {
   html[data-journey] {
     --journey-start: max(14vw, calc(36vw - 39rem));
     --journey-end: calc(100vw - var(--journey-start) - min(44vw, 78rem));
-  }
-  .chapter__beat--context {
-    align-items: start;
   }
   :is(.chapter, .study) .ledger {
     display: grid;

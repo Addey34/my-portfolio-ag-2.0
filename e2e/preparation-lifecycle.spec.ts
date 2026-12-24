@@ -53,6 +53,33 @@ async function drawnPixels(page: Page): Promise<number> {
   );
 }
 
+test('préparer une pièce ne touche pas à celle qui est affichée', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Le signal part juste après la pose hors écran de la pièce préparée.
+  await page.addInitScript(() => {
+    const widths: number[] = [];
+    Reflect.set(window, '__widths', widths);
+    window.addEventListener('object-exploration-ready', () => {
+      const { left, right } = window.__journey!.state().box;
+      widths.push(Math.round(right - left));
+    });
+  });
+  await page.goto('/?trace#stack');
+  const widths = () =>
+    page.evaluate(() => Reflect.get(window, '__widths') as number[]);
+  await expect
+    .poll(async () => (await widths()).length, { timeout: 60_000 })
+    .toBeGreaterThan(5);
+  const { shown, box } = (await journey(page))!;
+  expect(shown).toBe('stack');
+  expect([...new Set(await widths())]).toEqual([
+    Math.round(box.right - box.left),
+  ]);
+});
+
 test('la scène se reconstruit après une perte du contexte graphique', async ({
   page,
 }, info) => {

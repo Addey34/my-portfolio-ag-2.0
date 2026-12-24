@@ -8,7 +8,7 @@ import {
 } from 'parse5';
 import { localizedHtml } from '../../tools/localizedHtml';
 import { localizedSitemap, securityTxt } from '../../tools/siteFiles';
-import { DICTIONARIES, LOCALES } from './dictionary';
+import { DICTIONARIES, inLocale, LOCALES } from './dictionary';
 import { LANGUAGE_PATHS, ORIGIN, SEO, localeFromPath } from './seo';
 import { bindWords } from './typography';
 import { CONTRIBUTIONS } from '../content/contributions';
@@ -71,6 +71,9 @@ describe('documents localisés', () => {
       for (const node of nodes) {
         const key = attr(node, 'data-i18n');
         if (key) expect(textContent(node)).toBe(DICTIONARIES[locale][key]);
+        const address = attr(node, 'data-i18n-href');
+        if (address)
+          expect(attr(node, 'href')).toBe(DICTIONARIES[locale][address]);
         for (const name of ['src', 'href']) {
           const value = attr(node, name);
           if (value) expect(value).toMatch(/^(\/|#|https:|mailto:)/);
@@ -134,7 +137,10 @@ describe('documents localisés', () => {
       expect(profile.url).toBe(ORIGIN + LANGUAGE_PATHS[locale]);
       expect(profile.mainEntity).toEqual({ '@id': person['@id'] });
       expect(typed('CreativeWork').map(({ name, url }) => [name, url])).toEqual(
-        PROJECTS.map((project) => [project.name, project.links[0].href])
+        PROJECTS.map((project) => [
+          project.name,
+          inLocale(project.links[0].href, locale),
+        ])
       );
       expect(html).not.toContain('<!-- PROJETS STATIQUES -->');
     });

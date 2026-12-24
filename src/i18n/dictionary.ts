@@ -15,6 +15,10 @@ export const LOCALES: Locale[] = ['fr', 'en'];
 /** Une valeur de contenu declinee par langue (pour la data, pas l'UI). */
 export type Localized = Record<Locale, string>;
 
+/** Une valeur commune aux deux langues, ou celle de la langue demandée. */
+export const inLocale = (value: string | Localized, locale: Locale): string =>
+  typeof value === 'string' ? value : value[locale];
+
 type Dict = Record<string, string>;
 
 const fr: Dict = {
@@ -156,6 +160,12 @@ const fr: Dict = {
     'Je pilote des agents IA avec des missions écrites, des critères d’acceptation et une revue séparée. Les décisions restent les miennes.',
   'intro.fact.3.text':
     'Chaque version de ce site repasse ses tests et ses parcours complets sur Chromium et WebKit, au clavier et en mouvement réduit.',
+  'intro.path.aria': 'Mon parcours',
+  'intro.path.2023':
+    'Je me lance en autodidacte : JavaScript, puis TypeScript.',
+  'intro.path.2025': 'Je commence Galaxy en avril, puis MagNotes en août.',
+  'intro.path.2026':
+    'Ludora, AIGen et mes premières contributions open source.',
   'intro.link': 'Voir mes projets',
   'project.capture': 'Aperçu',
   'project.problem': 'Contexte',
@@ -200,6 +210,9 @@ const fr: Dict = {
   'freelance.cta': 'Discuter de cette mission',
   'freelance.role.text': 'Vous recrutez un développeur full-stack ?',
   'freelance.role.cta': 'Parler d’un poste',
+  // Documents générés par tools/cv.mjs depuis src/content/resume.ts.
+  'cv.href': '/cv/adrian-guichard-cv-fr.pdf',
+  'cv.link': 'Mon CV (PDF)',
   'freelance.card.product.title': 'Sites et interfaces web',
   'freelance.card.product.text':
     'Je simplifie les formulaires et les espaces clients pour faciliter l’inscription et la commande sur mobile.',
@@ -316,6 +329,7 @@ const fr: Dict = {
     '© 2026 Adrian Guichard. Code, design, textes et modèles 3D : tous droits réservés.',
   'palette.colophon': 'Comment ce site est construit',
   'action.lang': 'Basculer FR / EN',
+  'action.cv': 'Ouvrir mon CV (PDF)',
   'action.github': 'Ouvrir GitHub',
   'action.linkedin': 'Ouvrir LinkedIn',
   'action.email': 'Envoyer un email',
@@ -462,6 +476,10 @@ const en: Dict = {
     'I direct AI agents with written briefs, acceptance criteria and a separate review. The decisions stay mine.',
   'intro.fact.3.text':
     'Every version of this site goes back through its tests and full journeys on Chromium and WebKit, by keyboard and with reduced motion.',
+  'intro.path.aria': 'My path',
+  'intro.path.2023': 'I start teaching myself: JavaScript, then TypeScript.',
+  'intro.path.2025': 'I begin Galaxy in April, then MagNotes in August.',
+  'intro.path.2026': 'Ludora, AIGen and my first open-source contributions.',
   'intro.link': 'View my projects',
   'project.capture': 'Preview',
   'project.problem': 'Context',
@@ -507,6 +525,8 @@ const en: Dict = {
   'freelance.cta': 'Discuss this project',
   'freelance.role.text': 'Hiring a full-stack developer?',
   'freelance.role.cta': 'Discuss a role',
+  'cv.href': '/cv/adrian-guichard-cv-en.pdf',
+  'cv.link': 'My résumé (PDF)',
   'freelance.card.product.title': 'Websites and interfaces',
   'freelance.card.product.text':
     'I simplify forms and customer portals so people can sign up and place orders on their phones.',
@@ -623,6 +643,7 @@ const en: Dict = {
     '© 2026 Adrian Guichard. Code, design, text and 3D models: all rights reserved.',
   'palette.colophon': 'How this site is built',
   'action.lang': 'Toggle FR / EN',
+  'action.cv': 'Open my résumé (PDF)',
   'action.github': 'Open GitHub',
   'action.linkedin': 'Open LinkedIn',
   'action.email': 'Send an email',

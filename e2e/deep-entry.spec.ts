@@ -19,29 +19,46 @@ test('un lien profond prépare d’abord sa propre sculpture, puis suit un chang
   await expect(page.locator('#contact')).toBeInViewport();
 });
 
-test('un déplacement sans geste pendant l’arrivée n’est pas annulé', async ({
-  page,
-}) => {
-  // Recherche dans la page, lecteur d'écran : aucun geste ne prévient le site.
-  // La fin du chargement tombe juste après et fait remesurer la page.
-  await page.addInitScript(() => {
-    const leave = () => {
-      if (!document.documentElement.classList.contains('js')) {
-        requestAnimationFrame(leave);
-        return;
-      }
-      document.getElementById('top')!.scrollIntoView();
-      dispatchEvent(new Event('load'));
-      document.documentElement.dataset.left = 'true';
-    };
-    requestAnimationFrame(leave);
+for (const [name, shift] of [
+  ['un déplacement sans geste pendant l’arrivée n’est pas annulé', 0],
+  ['… même si une police décale la page au même instant', 40],
+] as const)
+  test(name, async ({ page, browserName }) => {
+    // Recherche dans la page, lecteur d'écran : aucun geste ne prévient le site.
+    // La fin du chargement tombe juste après et fait remesurer la page.
+    await page.addInitScript((height) => {
+      const leave = () => {
+        const { dataset, classList } = document.documentElement;
+        if (!classList.contains('js')) {
+          requestAnimationFrame(leave);
+          return;
+        }
+        if (height)
+          document.getElementById('intro')!.style.marginBottom = `${height}px`;
+        document.getElementById('top')!.scrollIntoView();
+        const scrollTo = window.scrollTo.bind(window) as (
+          ...to: unknown[]
+        ) => void;
+        window.scrollTo = (...to: unknown[]) => {
+          scrollTo(...to);
+          if (scrollY > innerHeight) dataset.returned = String(scrollY);
+        };
+        dispatchEvent(new Event('load'));
+        dataset.left = 'true';
+      };
+      requestAnimationFrame(leave);
+    }, shift);
+    await page.goto('/#studies');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-left', 'true');
+    await page.waitForTimeout(1200);
+    // Le site ne ramène personne au chapitre de l'adresse…
+    await expect(html).not.toHaveAttribute('data-returned', /./);
+    // … mais WebKit le fait parfois de lui-même, sans aucun script.
+    if (browserName === 'webkit') return;
+    await expect(page.locator('#top')).toBeInViewport();
+    await expect(page.locator('#studies')).not.toBeInViewport();
   });
-  await page.goto('/#studies');
-  await expect(page.locator('html')).toHaveAttribute('data-left', 'true');
-  await page.waitForTimeout(1200);
-  await expect(page.locator('#top')).toBeInViewport();
-  await expect(page.locator('#studies')).not.toBeInViewport();
-});
 
 test('l’accueil ne bouge pas pendant que la page s’installe', async ({
   page,

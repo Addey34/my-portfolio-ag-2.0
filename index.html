@@ -263,6 +263,20 @@
             >
           </li>
         </ul>
+        <ol class="intro__path" data-reveal data-i18n-aria="intro.path.aria" aria-label="Mon parcours">
+          <li>
+            <time datetime="2023">2023</time>
+            <span data-i18n="intro.path.2023">Je me lance en autodidacte : JavaScript, puis TypeScript.</span>
+          </li>
+          <li>
+            <time datetime="2025">2025</time>
+            <span data-i18n="intro.path.2025">Je commence Galaxy en avril, puis MagNotes en août.</span>
+          </li>
+          <li>
+            <time datetime="2026">2026</time>
+            <span data-i18n="intro.path.2026">Ludora, AIGen et mes premières contributions open source.</span>
+          </li>
+        </ol>
         <a class="intro__link" href="#projects" data-i18n="intro.link"
           >Voir mes projets</a
         >
@@ -384,12 +398,22 @@
             <span data-i18n="freelance.role.text"
               >Vous recrutez un développeur full-stack ?</span
             >
-            <a
-              href="#contact"
-              data-contact-intent="role"
-              data-i18n="freelance.role.cta"
-              >Parler d’un poste</a
-            >
+            <span class="offer-aside__links">
+              <a
+                href="#contact"
+                data-contact-intent="role"
+                data-i18n="freelance.role.cta"
+                >Parler d’un poste</a
+              >
+              <a
+                href="/cv/adrian-guichard-cv-fr.pdf"
+                rel="noopener"
+                target="_blank"
+                data-i18n-href="cv.href"
+                data-i18n="cv.link"
+                >Mon CV (PDF)</a
+              >
+            </span>
           </p>
         </div>
       </section>
@@ -535,6 +559,14 @@
             rel="noopener"
             target="_blank"
             >LinkedIn</a
+          >
+          <a
+            href="/cv/adrian-guichard-cv-fr.pdf"
+            rel="noopener"
+            target="_blank"
+            data-i18n-href="cv.href"
+            data-i18n="cv.link"
+            >Mon CV (PDF)</a
           >
           <button
             type="button"

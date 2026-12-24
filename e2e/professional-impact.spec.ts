@@ -178,7 +178,7 @@ uiTest(
     await openPortfolioUI(page, '/#freelance');
     const intents: [string, string][] = [
       ['#freelance .offer-card:nth-child(3) .offer-card__cta', 'mission'],
-      ['#freelance .offer-aside a', 'role'],
+      ['#freelance .offer-aside [data-contact-intent]', 'role'],
     ];
     for (const [selector, intent] of intents) {
       const cta = page.locator(selector);
@@ -314,7 +314,7 @@ test('imprimée, la page devient un dossier complet, sans déplacer le lecteur',
     window.print = () => (document.documentElement.dataset.printed = 'oui');
   });
   await page.locator('#palette-open').click();
-  await page.locator('.palette__input').fill('pdf');
+  await page.locator('.palette__input').fill('imprimer');
   await expect(page.locator('.palette__item')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-printed', 'oui');

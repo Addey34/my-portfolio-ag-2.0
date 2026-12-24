@@ -87,10 +87,10 @@ export function holdArrival(scroll: SmoothScroll, root: HTMLElement): void {
   const align = () => {
     if (!target) return;
     const { top } = target.getBoundingClientRect();
-    const isSamePlace = Math.abs(top + window.scrollY - place) <= 1;
-    // Le chapitre n'a pas bougé, mais la page a défilé : une recherche ou un
-    // lecteur d'écran vient d'emmener le visiteur ailleurs, sans geste.
-    if (isSamePlace && Math.abs(window.scrollY - lastY) > 2) {
+    const shift = Math.abs(top + window.scrollY - place);
+    // La page a défilé plus que le chapitre ne s'est décalé : une recherche ou
+    // un lecteur d'écran vient d'emmener le visiteur ailleurs, sans geste.
+    if (Math.abs(window.scrollY - lastY) > shift + 2) {
       target = null;
       capture();
       return;

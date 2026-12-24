@@ -252,6 +252,11 @@
   border-radius: 999px;
 }
 
+.chapter__start {
+  color: var(--titanium);
+  font-size: var(--t-label);
+}
+
 .chapter__head {
   display: grid;
   gap: 0.35rem;
@@ -330,8 +335,15 @@
   letter-spacing: 0;
 }
 
-/* Petit téléphone : l'adresse entière passe avant les trois pastilles. */
-@media (max-width: 380px) {
+.chapter__exhibit-badge {
+  flex: none;
+  color: var(--chapter-accent, var(--brass));
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Fenêtre étroite : l'adresse entière passe avant les trois pastilles… */
+@media (max-width: 380px), (min-width: 981px) and (max-width: 1140px) {
   .chapter__exhibit-bar {
     gap: 0.6rem;
   }
@@ -339,12 +351,11 @@
     content: none;
   }
 }
-
-.chapter__exhibit-badge {
-  flex: none;
-  color: var(--chapter-accent, var(--brass));
-  font-weight: 600;
-  text-transform: uppercase;
+/* …et avant la mention, quand les chiffres sont à côté. */
+@media (min-width: 981px) and (max-width: 1140px) {
+  .chapter__exhibit-badge {
+    display: none;
+  }
 }
 
 .chapter__exhibit img {
@@ -356,6 +367,31 @@
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top;
+}
+
+/* Trois chiffres : à côté de l'aperçu, ou en ligne dessous quand la place manque */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: 0.9rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figures li {
+  padding-top: 0.6rem;
+  color: var(--fg-muted);
+  font-size: var(--t-label);
+  line-height: 1.4;
+  border-top: 1px solid var(--hair);
+}
+
+.figures strong {
+  display: block;
+  color: var(--chapter-accent, var(--brass));
+  font: 500 var(--t-panel) / 1.15 var(--font-display);
+  white-space: nowrap;
 }
 
 /* Fiche : six entrées du catalogue, lisibles d'un seul tenant */

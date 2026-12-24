@@ -74,7 +74,7 @@ test('dossiers bilingues : décisions, preuves, limites et détails accessibles'
     page.locator('#imagegeneratorlocal .study__limit')
   ).toContainText('public service');
   await expect(page.locator('#imagegeneratorlocal .study__links a')).toHaveText(
-    'Open AIGen'
+    'Open AIGen (in French)'
   );
   await page
     .locator('#contact')

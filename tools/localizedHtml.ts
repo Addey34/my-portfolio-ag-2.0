@@ -48,6 +48,8 @@ export function localizedHtml(html: string, locale: Locale): string {
     if (key) content(node, escape(tr(key)));
     const aria = attr(node, 'data-i18n-aria');
     if (aria) set(node, 'aria-label', tr(aria));
+    const address = attr(node, 'data-i18n-href');
+    if (address) set(node, 'href', tr(address));
     if (node.tagName === 'html') set(node, 'lang', locale);
     if (attr(node, 'id') === 'lang-toggle') {
       const other = locale === 'fr' ? 'en' : 'fr';

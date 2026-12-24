@@ -97,6 +97,14 @@ export interface JourneyView {
   visible: boolean;
 }
 
+/** Emprise d'une sculpture sur l'écran de référence (px). */
+interface Extent {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 interface Target {
   x: number;
   y: number;
@@ -140,8 +148,8 @@ export class JourneyDirector {
   private tilt = 0;
   private swell = -1;
   private pose = '';
-  /** Emprise de la sculpture sur l'écran de référence (px). */
-  private box = { left: 0, right: 0, top: 0, bottom: 0 };
+  /** Emprise de la sculpture affichée : une pièce en préparation n'y touche pas. */
+  private box: Extent = { left: 0, right: 0, top: 0, bottom: 0 };
 
   constructor(
     private readonly scene: Scene,
@@ -336,7 +344,7 @@ export class JourneyDirector {
       notesShown: id === 'magnotes' && !!piece,
     });
     if (piece)
-      this.compose(
+      this.box = this.compose(
         piece,
         id,
         presence,
@@ -425,14 +433,14 @@ export class JourneyDirector {
     return PIECE_IDS.indexOf(to) > PIECE_IDS.indexOf(id) ? 1 : 0;
   }
 
-  /** Position, orientation, lumière et état d'une pièce. */
+  /** Position, orientation, lumière et état d'une pièce ; renvoie son emprise. */
   private compose(
     piece: Piece,
     id: PieceId,
     presence: number,
     input: Omit<JourneyInput, 'accent'> & { accent?: Color },
     gesture: Readonly<Gesture> = STILL
-  ): void {
+  ): Extent {
     const { stage, target, amount, turn } = this;
     const { exploration, pointer } = input;
     const w = this.explored === id ? this.weight : 0;
@@ -519,7 +527,7 @@ export class JourneyDirector {
     }
     const [text, height, edge = text] = REACH[id];
     const size = radius * presence;
-    this.box = {
+    return {
       left: x + dx - size * stretch * text,
       right: x + dx + size * stretch * edge,
       top: y - dy - size * height,
@@ -594,7 +602,7 @@ export class JourneyDirector {
     shown: PieceId;
     arrangement: StageFrame['arrangement'];
     ready: PieceId[];
-    box: { left: number; right: number; top: number; bottom: number };
+    box: Extent;
   } {
     return {
       ...this.story,

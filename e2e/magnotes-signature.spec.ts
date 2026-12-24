@@ -16,7 +16,7 @@ test('MagNotes : structure commune et liens dégagés en FR/EN', async ({
   await page.waitForFunction(() => !document.getElementById('boot-loader'));
   for (const language of ['fr', 'en']) {
     for (const href of [
-      'https://magnotes.adrianguichard.dev/',
+      `https://magnotes.adrianguichard.dev/app/?demo=1&lang=${language}`,
       'https://github.com/Addey34/magnotes-frontend',
     ]) {
       const link = page.locator(`#magnotes .chapter__links a[href="${href}"]`);

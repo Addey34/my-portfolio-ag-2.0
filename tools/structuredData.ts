@@ -1,5 +1,5 @@
 import { PROJECTS } from '../src/content/projects';
-import type { Locale } from '../src/i18n/dictionary';
+import { inLocale, type Locale } from '../src/i18n/dictionary';
 import { LANGUAGE_PATHS, ORIGIN, SEO } from '../src/i18n/seo';
 
 const PERSON = { '@id': `${ORIGIN}/#person` };
@@ -73,17 +73,23 @@ export function structuredData(locale: Locale): Record<string, unknown> {
         isPartOf: SITE,
         mainEntity: PERSON,
       },
-      ...PROJECTS.map(({ id, name, tagline, links, preview, stack }) => ({
-        '@type': 'CreativeWork',
-        '@id': `${ORIGIN}/#${id}`,
-        name,
-        description: tagline[locale],
-        url: links.find((link) => link.kind === 'demo')?.href ?? `${url}#${id}`,
-        image: ORIGIN + preview.src,
-        keywords: stack.join(', '),
-        inLanguage: locale,
-        creator: PERSON,
-      })),
+      ...PROJECTS.map(
+        ({ id, name, tagline, links, preview, stack, start }) => ({
+          '@type': 'CreativeWork',
+          '@id': `${ORIGIN}/#${id}`,
+          name,
+          description: tagline[locale],
+          url: inLocale(
+            links.find((link) => link.kind === 'demo')?.href ?? `${url}#${id}`,
+            locale
+          ),
+          image: ORIGIN + preview.src[locale],
+          keywords: stack.join(', '),
+          dateCreated: start.month,
+          inLanguage: locale,
+          creator: PERSON,
+        })
+      ),
     ],
   };
 }

@@ -1,5 +1,11 @@
 import type { Localized } from '@/i18n/dictionary';
 
+/** Premier commit du projet : le mois pour les machines, la phrase pour la page. */
+export interface Start {
+  month: string;
+  text: Localized;
+}
+
 /**
  * Catalogue des projets - SOURCE UNIQUE.
  *
@@ -25,8 +31,17 @@ export interface Project {
     evidence: Localized;
   };
   stack: string[];
-  links: { label: Localized; href: string; kind?: 'demo' }[];
-  preview: { src: string; height: number; alt: Localized };
+  /** Une adresse par langue quand le produit en propose une. */
+  links: { label: Localized; href: string | Localized; kind?: 'demo' }[];
+  /** Captures de 1280 × 800 refaites par `tools/previews.mjs`, une par langue. */
+  preview: { src: Localized; alt: Localized };
+  start: Start;
+  /**
+   * Trois chiffres vérifiables, relevés le 24/12/2026. Un minimum plutôt qu'un
+   * compte exact : la phrase reste vraie quand le produit grandit. Un écart, lui,
+   * se reprend tel que publié : l'arrondir vers le bas le flatterait.
+   */
+  figures: { value: string | Localized; label: Localized }[];
   /** Precision honnete lorsque le code ou une demo ne sont pas publics. */
   linkNote?: Localized;
   accent: string;
@@ -39,6 +54,10 @@ const showcase: Localized = {
   en: 'Technical overview',
 };
 const live: Localized = { fr: 'Démo en ligne', en: 'Live demo' };
+const preview = (id: string, alt: Localized): Project['preview'] => ({
+  src: { fr: `/previews/${id}-fr.webp`, en: `/previews/${id}-en.webp` },
+  alt,
+});
 
 export const PROJECTS: Project[] = [
   {
@@ -81,7 +100,15 @@ export const PROJECTS: Project[] = [
     },
     stack: ['TypeScript', 'Three.js', 'astronomy-engine', 'Playwright', 'Vite'],
     links: [
-      { kind: 'demo', label: demo, href: 'https://galaxy.adrianguichard.dev/' },
+      // La démo s'ouvre sur Saturne, racontée ; l'accueil commence par un tutoriel.
+      {
+        kind: 'demo',
+        label: demo,
+        href: {
+          fr: 'https://galaxy.adrianguichard.dev/fr/?tour=cassini-saturn-titan',
+          en: 'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan',
+        },
+      },
       { label: code, href: 'https://github.com/Addey34/galaxy-3d' },
       {
         label: { fr: 'Méthodologie', en: 'Methodology' },
@@ -89,14 +116,34 @@ export const PROJECTS: Project[] = [
       },
     ],
     accent: '#e7b95c',
-    preview: {
-      src: '/galaxy-preview.jpg',
-      height: 800,
-      alt: {
-        fr: 'Vue du système solaire interactif Galaxy.',
-        en: 'View of the interactive Galaxy solar system.',
-      },
+    preview: preview('galaxy', {
+      fr: 'Saturne et ses anneaux dans Galaxy, avec la fiche de la planète.',
+      en: 'Saturn and its rings in Galaxy, next to the planet’s data sheet.',
+    }),
+    start: {
+      month: '2025-04',
+      text: { fr: 'Depuis avril 2025', en: 'Since April 2025' },
     },
+    figures: [
+      // Page « Méthodologie » de Galaxy : moyenne de 1900 à 2100.
+      {
+        value: { fr: '3,55 km', en: '3.55 km' },
+        label: {
+          fr: 'd’écart moyen avec la NASA pour Saturne',
+          en: 'average gap with NASA data for Saturn',
+        },
+      },
+      // 106 fiches dans son plan du site.
+      {
+        value: '100+',
+        label: {
+          fr: 'astres et sondes à explorer',
+          en: 'worlds and spacecraft to explore',
+        },
+      },
+      // 29 récits dans son registre.
+      { value: '25+', label: { fr: 'visites guidées', en: 'guided tours' } },
+    ],
   },
   {
     id: 'ludora',
@@ -138,7 +185,14 @@ export const PROJECTS: Project[] = [
     },
     stack: ['TypeScript', 'Vite MPA', 'Nakama', 'Canvas', 'PWA'],
     links: [
-      { kind: 'demo', label: demo, href: 'https://ludora.adrianguichard.dev/' },
+      {
+        kind: 'demo',
+        label: demo,
+        href: {
+          fr: 'https://ludora.adrianguichard.dev/fr/',
+          en: 'https://ludora.adrianguichard.dev/',
+        },
+      },
       { label: showcase, href: 'https://github.com/Addey34/ludora-showcase' },
     ],
     linkNote: {
@@ -146,11 +200,34 @@ export const PROJECTS: Project[] = [
       en: 'The technical overview is public. The client and server code are private.',
     },
     accent: '#7dd3fc',
-    preview: {
-      src: '/ludora-preview.jpg',
-      height: 800,
-      alt: { fr: 'Catalogue de jeux de Ludora.', en: 'Ludora game catalogue.' },
+    preview: preview('ludora', {
+      fr: 'Catalogue de jeux de Ludora.',
+      en: 'Ludora game catalogue.',
+    }),
+    start: {
+      month: '2026-06',
+      text: { fr: 'Depuis juin 2026', en: 'Since June 2026' },
     },
+    figures: [
+      // 152 jeux sur la page d'accueil, chacun marqué « Solo · Multi ».
+      {
+        value: '150+',
+        label: {
+          fr: 'jeux, tous en solo et à plusieurs',
+          en: 'games, all solo and multiplayer',
+        },
+      },
+      // 8 673 tests Vitest à la dernière campagne complète.
+      {
+        value: { fr: '8 000+', en: '8,000+' },
+        label: { fr: 'tests automatisés', en: 'automated tests' },
+      },
+      // 316 adresses dans son plan du site, la moitié en français.
+      {
+        value: '300+',
+        label: { fr: 'pages, en deux langues', en: 'pages, in two languages' },
+      },
+    ],
   },
   {
     id: 'magnotes',
@@ -195,7 +272,10 @@ export const PROJECTS: Project[] = [
       {
         kind: 'demo',
         label: demo,
-        href: 'https://magnotes.adrianguichard.dev/',
+        href: {
+          fr: 'https://magnotes.adrianguichard.dev/app/?demo=1&lang=fr',
+          en: 'https://magnotes.adrianguichard.dev/app/?demo=1&lang=en',
+        },
       },
       { label: code, href: 'https://github.com/Addey34/magnotes-frontend' },
     ],
@@ -204,14 +284,33 @@ export const PROJECTS: Project[] = [
       en: 'The interface code is public. The API code is private.',
     },
     accent: '#f0a6d8',
-    preview: {
-      src: '/magnotes-preview.jpg',
-      height: 704,
-      alt: {
-        fr: 'Tableau de notes dans la vue canvas de MagNotes.',
-        en: 'A notes board in the MagNotes canvas view.',
-      },
+    preview: preview('magnotes', {
+      fr: 'Tableau de notes dans la vue canvas de MagNotes.',
+      en: 'A notes board in the MagNotes canvas view.',
+    }),
+    start: {
+      month: '2025-08',
+      text: { fr: 'Depuis août 2025', en: 'Since August 2025' },
     },
+    figures: [
+      // Canvas, Kanban, agenda et chronologie.
+      {
+        value: '4',
+        label: { fr: 'vues des mêmes cartes', en: 'views of the same cards' },
+      },
+      {
+        value: '3',
+        label: {
+          fr: 'imports : Trello, Notion, Markdown',
+          en: 'imports: Trello, Notion, Markdown',
+        },
+      },
+      // 884 tests dans l'interface et 188 dans l'API.
+      {
+        value: { fr: '1 000+', en: '1,000+' },
+        label: { fr: 'tests automatisés', en: 'automated tests' },
+      },
+    ],
   },
 ];
 
@@ -235,6 +334,7 @@ export interface CaseStudy {
   stack: string[];
   links: Project['links'];
   note: Localized;
+  start?: Start;
 }
 
 /** Dossier conservé, mais retiré de la page publique. */
@@ -325,7 +425,7 @@ const AIGEN: CaseStudy = {
     {
       label: {
         fr: 'Ouvrir AIGen',
-        en: 'Open AIGen',
+        en: 'Open AIGen (in French)',
       },
       href: 'https://app.adrianguichard.dev/',
     },
@@ -333,6 +433,10 @@ const AIGEN: CaseStudy = {
   note: {
     fr: 'Code source privé.',
     en: 'Private source code.',
+  },
+  start: {
+    month: '2026-09',
+    text: { fr: 'Depuis septembre 2026', en: 'Since September 2026' },
   },
 };
 
