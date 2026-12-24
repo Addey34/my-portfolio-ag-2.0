@@ -1,6 +1,6 @@
-// Publie dist/ et la fonction /api/contact sur Cloudflare Pages (projet portfolio).
-// Wrangler est lancé depuis cloudflare/ : il y trouve functions/api/contact.js, et
-// non le dossier functions/ de Firebase à la racine, qu'il compilerait par erreur.
+// Publie dist/ et les fonctions /api/* sur Cloudflare Pages (projet portfolio).
+// Wrangler est lancé depuis cloudflare/ : il y trouve functions/api/, et non le
+// dossier functions/ de Firebase à la racine, qu'il compilerait par erreur.
 // Usage : pnpm build && node tools/deploy-pages.mjs [--preview]
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
