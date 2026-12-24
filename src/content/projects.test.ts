@@ -26,9 +26,16 @@ describe('project catalogue', () => {
       'https://magnotes.adrianguichard.dev/app/?demo=1&lang=fr',
     ]);
     expect(demos.map((href) => inLocale(href, 'en'))).toEqual([
-      'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan',
+      'https://galaxy.adrianguichard.dev/?tour=cassini-saturn-titan',
       'https://ludora.adrianguichard.dev/',
       'https://magnotes.adrianguichard.dev/app/?demo=1&lang=en',
+    ]);
+    const methodology = PROJECTS[0].links.find(
+      ({ label }) => label.fr === 'Méthodologie'
+    )!.href;
+    expect(LOCALES.map((locale) => inLocale(methodology, locale))).toEqual([
+      'https://galaxy.adrianguichard.dev/fr/methodology/',
+      'https://galaxy.adrianguichard.dev/methodology/',
     ]);
     for (const { id, preview } of PROJECTS)
       for (const locale of LOCALES) {

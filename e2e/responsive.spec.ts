@@ -52,7 +52,7 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
     page.locator(
-      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/"]'
+      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/?tour="]'
     )
   ).toBeVisible();
   await context.close();
@@ -137,7 +137,7 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
     .filter({ hasText: 'Méthodologie' });
   await expect(methodology).toHaveAttribute(
     'href',
-    'https://galaxy.adrianguichard.dev/methodology/'
+    'https://galaxy.adrianguichard.dev/fr/methodology/'
   );
   // Le défilement d'arrivée vers #galaxy peut encore courir : on réessaie.
   await expect(async () => {
@@ -166,7 +166,7 @@ test('Galaxy distingue ses échelles et donne accès à la méthodologie en FR e
   );
   await expect(
     page.locator('#galaxy .chapter__links a').filter({ hasText: 'Methodology' })
-  ).toBeVisible();
+  ).toHaveAttribute('href', 'https://galaxy.adrianguichard.dev/methodology/');
   expect(
     await page.evaluate(
       () =>
@@ -201,7 +201,7 @@ test('les aperçus des produits sont visibles, accessibles et traduits', async (
   );
   await expect(page.locator('#galaxy .chapter__exhibit')).toHaveAttribute(
     'href',
-    'https://galaxy.adrianguichard.dev/en/?tour=cassini-saturn-titan'
+    'https://galaxy.adrianguichard.dev/?tour=cassini-saturn-titan'
   );
   expect(
     await page.evaluate(
