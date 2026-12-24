@@ -106,7 +106,7 @@ Ces chiffres comparent deux versions sur un même ordinateur : ils ne prédisent
 
 Ce qui y contribue :
 
-- Un premier script de 3,5 Ko passe avant la première image et y place l’écran d’attente. L’application se télécharge avec les styles ; la 3D part dès que cette image est à l’écran, sans la retarder.
+- Un premier script de moins de 4 Ko passe avant la première image et y place l’écran d’attente. L’application se télécharge avec les styles ; la 3D part dès que cette image est à l’écran, sans la retarder.
 - Un lien vers un chapitre l’ouvre aussitôt, sans écran d’attente et dans sa mise en page finale. Sa sculpture le rejoint.
 - Les sculptures se préparent une à une, en étapes courtes : d’abord celle du chapitre affiché, puis les autres pendant les moments calmes.
 - Le tampon est limité à 3,7 millions de pixels (1 million en économie de données). La définition baisse d’un palier si l’appareil ne suit pas.

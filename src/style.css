@@ -96,6 +96,9 @@ html::-webkit-scrollbar {
 }
 
 body {
+  /* GSAP y pose un instant une bordure pour mesurer la page : avec l'épaisseur
+     par défaut, un chapitre déjà ouvert glisserait de 3 px. */
+  border-top-width: 0;
   margin: 0;
   background: var(--bg);
   color: var(--fg);

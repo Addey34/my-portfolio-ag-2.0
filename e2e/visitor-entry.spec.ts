@@ -124,7 +124,10 @@ test('un chapitre ouvert par son lien ne bouge pas et reste lisible au démarrag
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-opening', 'chapter');
   await expect(page.locator('.finding').first()).toBeInViewport();
-  await page.evaluate(() => document.fonts.ready);
+  // `fonts.ready` attendrait `load` dans WebKit, donc l'application retenue.
+  await page.waitForFunction(() =>
+    [...document.fonts].every(({ status }) => status !== 'loading')
+  );
   const height = () => html.evaluate((root) => root.scrollHeight);
   const before = await height();
   // Opacité la plus basse vue image par image pendant le démarrage.
@@ -145,6 +148,29 @@ test('un chapitre ouvert par son lien ne bouge pas et reste lisible au démarrag
   expect(Math.abs((await height()) - before)).toBeLessThanOrEqual(2);
   await expect(html).toHaveAttribute('data-faintest', '1');
   await expect(page.locator('#galaxy .case-open')).toBeVisible();
+});
+
+test('une lecture commencée avant l’application n’est pas ramenée au début', async ({
+  page,
+}) => {
+  const release = await holdApplication(page);
+  await page.goto('/#opensource', { waitUntil: 'commit' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-opening', 'chapter');
+  await expect(page.locator('.finding').first()).toBeInViewport();
+  const last = page.locator('.finding').last();
+  const top = () => last.evaluate((item) => item.getBoundingClientRect().top);
+  // Un vrai geste, puis le défilement qu'il aurait produit.
+  await page.keyboard.press('ArrowDown');
+  await last.evaluate((item) =>
+    item.scrollIntoView({ block: 'center', behavior: 'instant' })
+  );
+  await page.waitForTimeout(300);
+  const before = await top();
+  release();
+  await expect(html).toHaveClass(/(^| )js( |$)/);
+  await page.waitForTimeout(1200);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
 });
 
 test('après 12 s d’attente, la page se lit et l’application ne la recouvre plus', async ({

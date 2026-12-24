@@ -18,13 +18,12 @@ const SEQUENCE_SELECTORS = [
  * commun. La coque du chapitre suit le défilement. Toutes les
  * animations restent limitées à transform/opacity et utilisent l’horloge GSAP.
  *
- * Si la page se lit déjà (`isRead`), le texte à l'écran ne se cache pas pour se
- * révéler ensuite.
+ * Si la page se lit déjà (`isRead`), le texte à l'écran ou déjà passé ne se
+ * cache pas pour se révéler ensuite.
  */
 export function initReveals(isRead: boolean): void {
   const reduced = prefersReducedMotion();
-  const isStill: Check = (element) =>
-    reduced || (isRead && isOnScreen(element));
+  const isStill: Check = (element) => reduced || (isRead && isReached(element));
   const handled = new Set<HTMLElement>();
 
   initIntroTitle(isStill);
@@ -51,10 +50,9 @@ export function initReveals(isRead: boolean): void {
 
 type Check = (element: Element) => boolean;
 
-const isOnScreen: Check = (element) => {
-  const { top, bottom } = element.getBoundingClientRect();
-  return top < innerHeight && bottom > 0;
-};
+/** À l'écran, ou plus haut dans la page. */
+const isReached: Check = (element) =>
+  element.getBoundingClientRect().top < innerHeight;
 
 function initIntroTitle(isStill: Check): void {
   const title = document.querySelector<HTMLElement>('.intro__title');

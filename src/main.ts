@@ -1,3 +1,4 @@
+import '@/core/firstGesture';
 import { readSettings } from '@/core/settings';
 import { firstPaint, nextFrame, nextTask } from '@/core/turns';
 
