@@ -52,7 +52,7 @@ test('le contenu essentiel reste disponible sans JavaScript', async ({
   ).toHaveAttribute('href', 'mailto:contact@adrianguichard.dev');
   await expect(
     page.locator(
-      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/"]'
+      '#galaxy .chapter__links a[href^="https://galaxy.adrianguichard.dev/fr/?tour="]'
     )
   ).toBeVisible();
   await context.close();
