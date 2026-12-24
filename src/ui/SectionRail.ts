@@ -1,3 +1,4 @@
+import { GITHUB_URL, LINKEDIN_URL } from '@/content/contact';
 import { PROJECTS } from '@/content/projects';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { t, onLocaleChange, replaceStoryHash } from '@/i18n';
@@ -73,6 +74,8 @@ export class SectionRail {
   private chapter!: HTMLElement;
   private count!: HTMLElement;
   private readonly purpose = document.createElement('span');
+  private readonly progress = document.createElement('span');
+  private readonly resume = document.createElement('a');
   private expanded = false;
   private readonly nativePopover =
     typeof HTMLElement.prototype.showPopover === 'function' &&
@@ -150,6 +153,7 @@ export class SectionRail {
   private readonly links = new Map<string, HTMLAnchorElement>();
   private readonly unsubscribeScene: () => void;
   private readonly introTrigger: ScrollTrigger;
+  private readonly progressTrigger: ScrollTrigger;
   private readonly unsubscribeLocale: () => void;
   private scene: VisualScene = 'identity';
   private introVisible = false;
@@ -204,7 +208,10 @@ export class SectionRail {
       { id: 'contact', label: () => t('nav.contact') },
     ];
     this.nav = this.build();
-    document.body.appendChild(this.nav);
+    // Juste après l'en-tête : Tab atteint la navigation avant tout le récit.
+    const header = document.querySelector('body > header');
+    if (header) header.after(this.nav);
+    else document.body.prepend(this.nav);
     this.onLayoutChange();
     this.map.addEventListener('toggle', this.onMapToggle);
     this.map.addEventListener('keydown', this.onMapKey);
@@ -225,6 +232,17 @@ export class SectionRail {
         this.introVisible = self.isActive;
         this.syncActive();
       },
+    });
+    // Écran étroit : le fil du repère suit la lecture, il n'y en a pas d'autre.
+    const showProgress = ({ progress }: ScrollTrigger) => {
+      this.progress.style.transform = `scaleX(${progress.toFixed(4)})`;
+    };
+    this.progressTrigger = ScrollTrigger.create({
+      trigger: '#scroll-root',
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: showProgress,
+      onRefresh: showProgress,
     });
     this.nav.addEventListener('pointermove', this.onPointerMove, {
       passive: false,
@@ -270,7 +288,15 @@ export class SectionRail {
     // Les deux traits forment une croix à l’ouverture.
     indicator.setAttribute('aria-hidden', 'true');
     this.purpose.className = 'visually-hidden';
-    this.toggle.append(this.count, this.chapter, this.purpose, indicator);
+    this.progress.className = 'rail__progress';
+    this.progress.setAttribute('aria-hidden', 'true');
+    this.toggle.append(
+      this.count,
+      this.chapter,
+      this.purpose,
+      indicator,
+      this.progress
+    );
     nav.append(this.act, this.toggle, this.map);
 
     this.items.forEach((item) => {
@@ -310,7 +336,32 @@ export class SectionRail {
       this.links.set(item.id, link);
       this.map.appendChild(link);
     });
+    this.map.appendChild(this.buildFoot());
     return nav;
+  }
+
+  /** CV et profils, au pied du sommaire : l'en-tête étroit n'a pas leur place. */
+  private buildFoot(): HTMLElement {
+    const foot = document.createElement('p');
+    foot.className = 'rail__foot';
+    const github = document.createElement('a');
+    github.href = GITHUB_URL;
+    github.textContent = 'GitHub';
+    const linkedin = document.createElement('a');
+    linkedin.href = LINKEDIN_URL;
+    linkedin.textContent = 'LinkedIn';
+    this.syncResume();
+    foot.append(this.resume, github, linkedin);
+    foot.querySelectorAll('a').forEach((link) => {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    });
+    return foot;
+  }
+
+  private syncResume(): void {
+    this.resume.href = t('cv.href');
+    this.resume.textContent = t('cv.link');
   }
 
   private syncActive(): void {
@@ -616,6 +667,7 @@ export class SectionRail {
       if (label) label.textContent = text;
     });
     this.nav.setAttribute('aria-label', t('rail.aria'));
+    this.syncResume();
     this.renderFocus(this.activeId);
   }
 
@@ -649,6 +701,7 @@ export class SectionRail {
     document.removeEventListener('pointerdown', this.onOutsidePointer);
     this.unsubscribeScene();
     this.introTrigger.kill();
+    this.progressTrigger.kill();
     this.nav.removeEventListener('pointermove', this.onPointerMove);
     this.nav.removeEventListener('pointerdown', this.onPointerDown);
     this.nav.removeEventListener('pointerup', this.onPointerUp);

@@ -86,6 +86,14 @@
 .studies__kicker,
 .opensource__kicker {
   margin: 0;
+}
+
+/* Un seul surtitre pour tous les chapitres. */
+.intro__kicker,
+.project-threshold__kicker,
+.studies__kicker,
+.opensource__kicker,
+.contact__folio {
   color: var(--accent-warm);
   font-size: var(--t-label);
   font-weight: 600;

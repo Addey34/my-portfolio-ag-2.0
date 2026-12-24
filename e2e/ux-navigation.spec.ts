@@ -133,6 +133,69 @@ test('barre de navigation, sommaire et raccourcis', async ({
   await expect(page.locator('.rail')).toHaveAccessibleName(/navigation/i);
 });
 
+test('le CV et les profils sont à portée de la navigation', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  const compact = await page.locator('.rail__toggle').isVisible();
+  await openRail(page);
+  const foot = page.locator('.rail__foot');
+  await expect(foot).toBeVisible({ visible: compact });
+  const resume = compact
+    ? foot.locator('a').first()
+    : page.locator('.hud__btn--cv');
+  await expect(resume).toBeVisible();
+  await expect(resume).toHaveAccessibleName(/CV \(PDF/);
+  await expect(resume).toHaveAttribute('href', '/cv/adrian-guichard-cv-fr.pdf');
+  if (compact) {
+    await expect(foot.locator('a')).toHaveText([
+      'Mon CV (PDF)',
+      'GitHub',
+      'LinkedIn',
+    ]);
+    // Le texte de la page ne transparaît pas sous le sommaire.
+    await expect(page.locator('#rail-map')).toHaveCSS(
+      'background-color',
+      /^rgb\(/
+    );
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#lang-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await openRail(page);
+  await expect(resume).toHaveAccessibleName(/résumé \(PDF/);
+  await expect(resume).toHaveAttribute('href', '/cv/adrian-guichard-cv-en.pdf');
+});
+
+test('la navigation précède le récit et n’affiche qu’une progression', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('#boot-loader')).toBeHidden({ timeout: 30000 });
+  // Ordre du document, donc de la touche Tab : en-tête, navigation, contenu.
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('body > header, .rail, main')].map(
+        (element) => element.localName
+      )
+    )
+  ).toEqual(['header', 'nav', 'main']);
+  const compact = await page.locator('.rail__toggle').isVisible();
+  await expect(page.locator('.scroll-progress')).toBeVisible({
+    visible: !compact,
+  });
+  const bar = page.locator(
+    compact ? '.rail__progress' : '.scroll-progress__bar'
+  );
+  const reached = () =>
+    bar.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).a);
+  expect(await reached()).toBeLessThan(0.05);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(reached).toBeGreaterThan(0.95);
+});
+
 test('un lien interne emmène aussi le focus à destination', async ({
   page,
   browserName,

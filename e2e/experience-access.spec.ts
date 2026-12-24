@@ -77,7 +77,8 @@ for (const missing of ['api', 'selector']) {
     await toggle.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(map).toHaveClass(/rail__map--fallback/);
-    await expect(map.getByRole('link')).toHaveCount(11);
+    // Onze chapitres, puis le CV et les deux profils au pied du sommaire.
+    await expect(map.getByRole('link')).toHaveCount(14);
     await expect(map.locator('[aria-current]')).toBeFocused();
     await page.screenshot({ path: info.outputPath('index.png') });
     await page.keyboard.press('Escape');

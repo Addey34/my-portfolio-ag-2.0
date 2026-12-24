@@ -274,10 +274,6 @@
 }
 .contact__folio {
   margin: 0 0 1.1rem;
-  color: var(--brass);
-  font: 500 var(--t-label) var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 #contact .contact__letter .contact__title {
   margin: 0;
@@ -1013,6 +1009,9 @@
 @media (max-width: 399px) {
   .hud .hud__btn--github {
     display: none;
+  }
+  .hud #controls-open::before {
+    content: none;
   }
 }
 
