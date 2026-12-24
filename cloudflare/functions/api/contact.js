@@ -52,26 +52,37 @@ function limited(ip, now) {
   return false;
 }
 
-async function deliver(mail, key, send) {
-  const response = await send(endpoint, {
-    method: 'POST',
-    headers: {
-      'api-key': key,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      sender: { name: 'Portfolio', email: mail.from },
-      to: [{ email: mail.to }],
-      replyTo: { email: mail.replyTo },
-      subject: mail.subject,
-      textContent: mail.text,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) return false;
-  const result = await response.json().catch(() => null);
-  return typeof result?.messageId === 'string';
+/**
+ * Confie le courriel à Brevo ; vrai s'il l'accepte. Avec `trial`, Brevo valide
+ * la demande comme une vraie, puis la jette sans l'expédier. Le motif d'un refus
+ * ne va que dans les journaux de Cloudflare, jamais au visiteur.
+ */
+export async function deliver(mail, key, send, trial = false) {
+  try {
+    const response = await send(endpoint, {
+      method: 'POST',
+      headers: {
+        'api-key': key,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'Portfolio', email: mail.from },
+        to: [{ email: mail.to }],
+        replyTo: { email: mail.replyTo },
+        subject: mail.subject,
+        textContent: mail.text,
+        headers: trial ? { 'X-Sib-Sandbox': 'drop' } : undefined,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const result = await response.json().catch(() => null);
+    if (response.ok && typeof result?.messageId === 'string') return true;
+    console.error('Envoi refusé par Brevo :', response.status, result?.message);
+  } catch (error) {
+    console.error('Brevo ne répond pas :', error);
+  }
+  return false;
 }
 
 export async function handleContact(request, env, send = fetch) {
@@ -91,11 +102,7 @@ export async function handleContact(request, env, send = fetch) {
   if (limited(ip, Date.now())) return finish(429);
   const key = env?.BREVO_API_KEY;
   if (!key || mail.to !== mailbox) return finish(503);
-  try {
-    return finish((await deliver(mail, key, send)) ? 200 : 503);
-  } catch {
-    return finish(503);
-  }
+  return finish((await deliver(mail, key, send)) ? 200 : 503);
 }
 
 export const onRequest = ({ request, env }) => handleContact(request, env);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error module JavaScript de la fonction Pages, sans déclaration de types
 import { handleHealth } from './health.js';
 
@@ -27,25 +27,33 @@ function store(): Store & { kept: Map<string, Response> } {
   };
 }
 
-function brevo(status = 200) {
+function brevo(status = 201, result: object = { messageId: '<essai@brevo>' }) {
   const calls: { url: string; init: RequestInit }[] = [];
   const send: Send = async (address, init) => {
     calls.push({ url: address, init });
-    return new Response('{"email":"prive@example.invalid"}', { status });
+    return new Response(JSON.stringify(result), { status });
   };
   return { calls, send };
 }
 
 describe('fonction Pages /api/health', () => {
-  it('interroge le compte Brevo sans rien envoyer ni rien divulguer', async () => {
+  beforeEach(() => void vi.spyOn(console, 'error').mockReturnValue());
+  afterEach(() => void vi.restoreAllMocks());
+
+  it('fait valider un envoi d’essai, jamais expédié, sans rien divulguer', async () => {
     const api = brevo();
     const answer = await handle(new Request(url), env, store(), api.send);
     expect(answer.status).toBe(200);
     expect(await answer.text()).toBe('{"ready":true}');
     expect(api.calls).toHaveLength(1);
-    expect(api.calls[0].url).toBe('https://api.brevo.com/v3/account');
-    expect(api.calls[0].init.method ?? 'GET').toBe('GET');
-    expect(api.calls[0].init.headers).toMatchObject({ 'api-key': 'cle-test' });
+    const [call] = api.calls;
+    expect(call.url).toBe('https://api.brevo.com/v3/smtp/email');
+    expect(call.init.method).toBe('POST');
+    expect(call.init.headers).toMatchObject({ 'api-key': 'cle-test' });
+    expect(JSON.parse(call.init.body as string)).toMatchObject({
+      headers: { 'X-Sib-Sandbox': 'drop' },
+      to: [{ email: 'contact@adrianguichard.dev' }],
+    });
   });
 
   it('garde la réponse une heure, même si l’adresse change de paramètres', async () => {
@@ -63,7 +71,13 @@ describe('fonction Pages /api/health', () => {
 
   it('signale une clé refusée ou un service muet, sans le retenir longtemps', async () => {
     const silent: Send = () => Promise.reject(new Error('muet'));
-    for (const send of [brevo(401).send, brevo(500).send, silent]) {
+    const refused = { message: 'Access denied for resource' };
+    for (const send of [
+      brevo(403, refused).send,
+      brevo(500).send,
+      brevo(200, {}).send,
+      silent,
+    ]) {
       const answer = await handle(new Request(url), env, store(), send);
       expect(answer.status).toBe(503);
       expect(answer.headers.get('Cache-Control')).toBe('public, max-age=60');

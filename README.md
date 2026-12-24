@@ -158,7 +158,9 @@ En production, la route est servie par la fonction Cloudflare Pages [`contact.js
 
 ### Garder la clé d’envoi active
 
-Brevo désactive une clé restée 90 jours sans appel réussi, et un formulaire de portfolio peut attendre plus longtemps que cela. Chaque lundi, [`contact-key.yml`](.github/workflows/contact-key.yml) interroge `GET /api/health` ([`health.js`](cloudflare/functions/api/health.js)), qui demande à Brevo si la clé est acceptée. Aucun courriel ne part, et la réponse ne dit que `ready: true` ou `false`. Si la clé est refusée, la tâche échoue et GitHub prévient par courriel.
+Brevo désactive une clé restée 90 jours sans appel réussi, et un formulaire de portfolio peut attendre plus longtemps que cela. Chaque lundi, [`contact-key.yml`](.github/workflows/contact-key.yml) interroge `GET /api/health` ([`health.js`](cloudflare/functions/api/health.js)), qui confie à Brevo un envoi d’essai par le même chemin que le formulaire. Brevo le valide sans l’expédier, et la réponse ne dit que `ready: true` ou `false`. En cas de refus, la tâche échoue et GitHub prévient par courriel ; le motif s’affiche dans les journaux en temps réel du déploiement, sur Cloudflare.
+
+La clé n’a besoin que d’un accès restreint : la ressource « Transactional email », au niveau All.
 
 GitHub suspend les tâches planifiées d’un dépôt public après 60 jours sans activité. Il prévient avant ; un bouton de l’onglet Actions la relance.
 

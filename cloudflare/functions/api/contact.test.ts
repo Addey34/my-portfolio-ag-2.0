@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error module JavaScript de la fonction Pages, sans déclaration de types
 import { handleContact } from './contact.js';
 
@@ -45,6 +45,9 @@ async function sent(response: Response) {
 }
 
 describe('fonction Pages /api/contact', () => {
+  beforeEach(() => void vi.spyOn(console, 'error').mockReturnValue());
+  afterEach(() => void vi.restoreAllMocks());
+
   it('envoie un courriel texte par Brevo, réponse au visiteur', async () => {
     const api = brevo();
     const result = await sent(
@@ -57,6 +60,7 @@ describe('fonction Pages /api/contact', () => {
     expect((init.headers as Record<string, string>)['api-key']).toBe(
       'cle-test'
     );
+    // Égalité stricte : un vrai message ne part jamais en mode essai.
     expect(JSON.parse(init.body as string)).toEqual({
       sender: { name: 'Portfolio', email: 'contact@adrianguichard.dev' },
       to: [{ email: 'contact@adrianguichard.dev' }],
@@ -167,5 +171,19 @@ describe('fonction Pages /api/contact', () => {
       status: 503,
       body: { sent: false },
     });
+  });
+
+  it('garde le motif d’un refus pour les journaux, sans clé ni visiteur', async () => {
+    const refused = brevo(401, { message: 'unrecognised IP address' });
+    const answer = await handle(
+      post(),
+      { BREVO_API_KEY: 'cle-test' },
+      refused.send
+    );
+    expect(await sent(answer)).toEqual({ status: 503, body: { sent: false } });
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain('unrecognised IP address');
+    expect(logged).toContain('401');
+    expect(logged).not.toMatch(/cle-test|emilie|Bonjour/i);
   });
 });
