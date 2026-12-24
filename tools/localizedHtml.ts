@@ -31,6 +31,25 @@ function elements(node: Node): Element[] {
   return tree.isElementNode(node) ? [node, ...children] : children;
 }
 
+const VERBATIM = ['script', 'style', 'pre', 'textarea'];
+
+/**
+ * Retire ce qui ne sert qu'au source, commentaires et indentation : compressée,
+ * la page tient ainsi dans le premier envoi du réseau (environ 14 Ko, en-têtes
+ * compris). Les espaces insécables restent.
+ */
+function compact(node: Node): void {
+  if (!('childNodes' in node)) return;
+  node.childNodes = node.childNodes.filter(
+    (child) => !tree.isCommentNode(child)
+  );
+  for (const child of node.childNodes)
+    if (tree.isTextNode(child))
+      child.value = child.value.replace(/[ \t\r\n\f]+/g, ' ');
+    else if (!tree.isElementNode(child) || !VERBATIM.includes(child.tagName))
+      compact(child);
+}
+
 /** Transformation structurelle : aucune traduction par remplacement de prose. */
 export function localizedHtml(html: string, locale: Locale): string {
   const document = parse(html);
@@ -105,5 +124,6 @@ export function localizedHtml(html: string, locale: Locale): string {
     ])
       tree.appendChild(head, child);
   }
+  compact(document);
   return serialize(document);
 }
