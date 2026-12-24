@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   parse,
@@ -144,6 +145,21 @@ describe('documents localisés', () => {
       );
       expect(html).not.toContain('<!-- PROJETS STATIQUES -->');
     });
+
+  it.each(LOCALES)(
+    'tient dans le premier envoi du réseau, sans rien du source : %s',
+    (locale) => {
+      const html = localizedHtml(template, locale);
+      expect(html.match(/<!--|\n[ \t]/g)).toBeNull();
+      // Un envoi porte environ 14,6 Ko. Les en-têtes en prennent un, les liens
+      // ajoutés par le build le reste : au-delà, un aller-retour de plus.
+      const { BROTLI_PARAM_QUALITY } = constants;
+      const { length } = brotliCompressSync(html, {
+        params: { [BROTLI_PARAM_QUALITY]: 4 },
+      });
+      expect(length).toBeLessThan(13_200);
+    }
+  );
 
   it('sitemap déterministe et chemins linguistiques explicites', () => {
     const xml = localizedSitemap('2026-12-22');
