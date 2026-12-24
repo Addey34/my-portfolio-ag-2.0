@@ -72,9 +72,6 @@ describe('documents localisés', () => {
       for (const node of nodes) {
         const key = attr(node, 'data-i18n');
         if (key) expect(textContent(node)).toBe(DICTIONARIES[locale][key]);
-        const address = attr(node, 'data-i18n-href');
-        if (address)
-          expect(attr(node, 'href')).toBe(DICTIONARIES[locale][address]);
         for (const name of ['src', 'href']) {
           const value = attr(node, name);
           if (value) expect(value).toMatch(/^(\/|#|https:|mailto:)/);

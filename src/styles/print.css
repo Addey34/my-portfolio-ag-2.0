@@ -62,7 +62,6 @@
       .stack-lens,
       .offer-card__cta,
       .offer-aside,
-      a[href^='/cv/'],
       .project-threshold__list,
       .chapter__status,
       .chapter__exhibit-bar,
@@ -321,7 +320,7 @@
     margin-top: 2mm !important;
     font-weight: 600 !important;
   }
-  main .contact__links a:not([href^='/cv/']) {
+  main .contact__links a {
     display: block !important;
   }
 }

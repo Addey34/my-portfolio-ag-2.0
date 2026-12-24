@@ -210,9 +210,6 @@ const fr: Dict = {
   'freelance.cta': 'Discuter de cette mission',
   'freelance.role.text': 'Vous recrutez un développeur full-stack ?',
   'freelance.role.cta': 'Parler d’un poste',
-  // Documents générés par tools/cv.mjs depuis src/content/resume.ts.
-  'cv.href': '/cv/adrian-guichard-cv-fr.pdf',
-  'cv.link': 'Mon CV (PDF)',
   'freelance.card.product.title': 'Sites et interfaces web',
   'freelance.card.product.text':
     'Je simplifie les formulaires et les espaces clients pour faciliter l’inscription et la commande sur mobile.',
@@ -329,7 +326,6 @@ const fr: Dict = {
     '© 2026 Adrian Guichard. Code, design, textes et modèles 3D : tous droits réservés.',
   'palette.colophon': 'Comment ce site est construit',
   'action.lang': 'Basculer FR / EN',
-  'action.cv': 'Ouvrir mon CV (PDF)',
   'action.github': 'Ouvrir GitHub',
   'action.linkedin': 'Ouvrir LinkedIn',
   'action.email': 'Envoyer un email',
@@ -525,8 +521,6 @@ const en: Dict = {
   'freelance.cta': 'Discuss this project',
   'freelance.role.text': 'Hiring a full-stack developer?',
   'freelance.role.cta': 'Discuss a role',
-  'cv.href': '/cv/adrian-guichard-cv-en.pdf',
-  'cv.link': 'My résumé (PDF)',
   'freelance.card.product.title': 'Websites and interfaces',
   'freelance.card.product.text':
     'I simplify forms and customer portals so people can sign up and place orders on their phones.',
@@ -643,7 +637,6 @@ const en: Dict = {
     '© 2026 Adrian Guichard. Code, design, text and 3D models: all rights reserved.',
   'palette.colophon': 'How this site is built',
   'action.lang': 'Toggle FR / EN',
-  'action.cv': 'Open my résumé (PDF)',
   'action.github': 'Open GitHub',
   'action.linkedin': 'Open LinkedIn',
   'action.email': 'Send an email',

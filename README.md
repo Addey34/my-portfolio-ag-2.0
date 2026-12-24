@@ -9,7 +9,7 @@ Un récit à faire défiler, en français et en anglais, accompagné d’une seu
 - **Une seule horloge.** Le défilement, les animations et la 3D avancent sur le même ticker GSAP.
 - **Un geste par passage.** Entre deux chapitres, chaque sculpture entre et sort à sa façon : l’ascenseur, la toupie, la page qu’on tourne…
 - **Aucun service tiers côté visiteur.** Ni mesure d’audience, ni police distante, ni script externe.
-- **Un dossier prêt à envoyer.** Un CV d’une page, en français et en anglais, reprend le contenu du site. Imprimée, la page elle-même devient un document de trois ou quatre feuilles, détails des projets et adresses compris.
+- **Un dossier prêt à envoyer.** Imprimée ou enregistrée en PDF, la page devient un document de trois ou quatre feuilles, détails des projets et adresses compris.
 
 ## Démarrer
 
@@ -30,7 +30,6 @@ pnpm dev        # ouvrir l’adresse affichée par Vite
 | `node tools/measure.mjs [url] [essais]` | Mesurer un build : affichage, blocage, cadence par chapitre |
 | `node tools/share-images.mjs [url]` | Refaire l’aperçu de partage et les icônes depuis le site |
 | `node tools/previews.mjs [projet]` | Refaire les aperçus des projets depuis leurs sites, en français et en anglais |
-| `node tools/cv.mjs` | Refaire les deux CV en PDF depuis le contenu du site |
 | `pnpm deploy:pages` | Publier sur Cloudflare Pages |
 
 Avant la première campagne Playwright : `pnpm exec playwright install chromium webkit`.
@@ -75,10 +74,7 @@ En développement, `?fps` affiche la cadence de la page et celle de la 3D pendan
 | Un projet | Une entrée dans [`projects.ts`](src/content/projects.ts) ; le chapitre, la palette et les données structurées en découlent. Sa sculpture va dans `visual/sculptures/`, puis dans [`pieces.ts`](src/visual/journey/pieces.ts). |
 | Une compétence | [`skills.ts`](src/content/skills.ts) ; la page et la baie de serveurs la reprennent. |
 | Une contribution open source | [`contributions.ts`](src/content/contributions.ts), avec les liens qui la prouvent. |
-| Une ligne du CV | [`resume.ts`](src/content/resume.ts). Projets, compétences et contributions y sont repris. |
 | Un texte d’interface | Une clé par langue dans [`dictionary.ts`](src/i18n/dictionary.ts). |
-
-Après un changement qui touche le CV, lancer `node tools/cv.mjs` : `pnpm verify` échoue tant que les PDF ne correspondent plus au contenu.
 
 ## Performances
 
