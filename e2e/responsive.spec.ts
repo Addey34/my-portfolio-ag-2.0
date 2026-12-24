@@ -465,7 +465,8 @@ test('le fil de progression est centré sur les repères du rail', async ({
     };
   });
   expect(alignment.count).toBeGreaterThan(0);
-  expect(Math.max(...alignment.distances)).toBeLessThan(1);
+  // Un demi-pixel d'écart se voit : le fil doit passer au centre exact.
+  expect(Math.max(...alignment.distances)).toBeLessThan(0.1);
 });
 
 test('le contenu reste lisible si la scène 3D ne se télécharge pas', async ({
